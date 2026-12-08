@@ -154,6 +154,59 @@ export function peopleLoaded() {
   return _people !== null;
 }
 
+// ── Universal threads data (countries, wars, dynasties, movements, institutions, crises) ──
+
+let _threads = null;
+
+/**
+ * Fetch and cache universal historical span threads (prefers compact columnar payload).
+ * @returns {Promise<object[]>}
+ */
+export async function loadThreads() {
+  try {
+    const resp = await fetch("/data/threads.compact.json");
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.v === 1 && Array.isArray(data.names)) {
+        const { types, names, qids, typeIdx, starts, ends, ongoing, sitelinks, hashes } = data;
+        const n = names.length;
+        const threads = new Array(n);
+        for (let i = 0; i < n; i++) {
+          const qRaw = qids[i];
+          const qid = typeof qRaw === "number" ? `Q${qRaw}` : qRaw;
+          threads[i] = {
+            name: names[i],
+            qid,
+            type: types[typeIdx[i]],
+            start: starts[i],
+            end: ends[i],
+            ongoing: Boolean(ongoing[i]),
+            sitelinks: sitelinks[i],
+            sourceUrl: `https://www.wikidata.org/wiki/${qid}`,
+            _idHash: hashes[i],
+          };
+        }
+        _threads = threads;
+        return _threads;
+      }
+    }
+  } catch {
+    // fall back to full JSON
+  }
+
+  const resp = await fetch("/data/threads.json");
+  if (!resp.ok) {
+    throw new Error(`Failed to load threads: ${resp.status}`);
+  }
+  const data = await resp.json();
+  _threads = data.threads || [];
+  return _threads;
+}
+
+export function getThreads() {
+  return _threads || [];
+}
+
 // ── Events data ─────────────────────────────────────────────
 
 /**

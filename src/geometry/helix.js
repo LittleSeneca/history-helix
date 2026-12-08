@@ -1,8 +1,10 @@
-// Helix geometry — the single source of truth for all coordinates (DESIGN.md §2.1)
+// Helix geometry — the single source of truth for all 2D & 3D coordinates
 // No drawing code. No DOM access. Pure math.
 //
-// C-1: R(u) now varies with local population density so the coil widens
+// C-1: R(u) varies with local population density so the coil widens
 // in the crowded modern era and narrows in the sparse ancient turns.
+// 3D: project3D / pointOnSurface3D / pointOnSurface3DInto expose true 3D
+// world coordinates (+X right, -Y up, +Z toward viewer) for orbit rotation.
 
 import { TURNS, LEAN_DEG, SQUASH, R_BASE, DENSITY_GAIN, SPREAD, tMin, tMax } from "../config.js";
 
@@ -16,6 +18,7 @@ let _densityCache = null;
 /** @type {Float64Array|null} — cumulative axial rise cache matched to local R(u) */
 let _riseCache = null;
 let _boundsCache = null;
+let _bounds3DCache = null;
 
 const PITCH_PER_RADIUS_BASE = 1.80; // open 3D loop spacing along the slender neck
 const PITCH_PER_RADIUS_TOP = 1.55;  // generous open separation between wide modern funnel turns
@@ -52,6 +55,7 @@ function _rebuildRiseCache() {
   }
   _riseCache = cache;
   _boundsCache = null;
+  _bounds3DCache = null;
 }
 
 /**
@@ -70,15 +74,12 @@ export function buildDensityCache(popFn) {
   const logMin = Math.log10(Math.min(...pops));
   const logMax = Math.log10(Math.max(...pops));
   const logRange = logMax - logMin || 1;
-  _densityCache = pops.map(p => (Math.log10(p) - logMin) / logRange);
+  _densityCache = pops.map((p) => (Math.log10(p) - logMin) / logRange);
   _rebuildRiseCache();
 }
 
 /**
  * Smooth funnel expansion factor 0..1 across time u.
- * Blends continuous time flare (u^2.35) with log-normalized population density (d^1.8)
- * so the 15-turn helix opens from a needle-thin ancient neck and flares dramatically
- * into a wide modern funnel mouth.
  * @param {number} uVal — normalised time 0..1
  * @returns {number} 0..1
  */
@@ -89,7 +90,6 @@ export function funnelFactor(uVal) {
 
 /**
  * Coil radius at normalised position u — flares dramatically like a funnel.
- * R(u) = R_BASE + DENSITY_GAIN * funnelFactor(u)
  * @param {number} u — normalised time 0..1
  * @returns {number} radius in scene px
  */
@@ -98,9 +98,7 @@ export function R(u) {
 }
 
 /**
- * Local braid cross-section scale 0.012..1.0 along the funnel:
- * tight gossamer neck (~14 px) at 2,000 BCE blooming into a 5× wider
- * billowing cloud (SPREAD = 1150 px) at the modern funnel mouth.
+ * Local braid cross-section scale 0.012..1.0 along the funnel.
  * @param {number} uVal — normalised time 0..1
  * @returns {number}
  */
@@ -118,10 +116,8 @@ export const THETA = 2 * Math.PI * TURNS;
 
 /**
  * Axial rise along the helix spine (scene px, negative = upward).
- * Integrated proportionally to local R(u) so every single turn — from the tiny
- * ancient neck to the huge flared mouth — forms a clean, proportional 3D helical ring.
  */
-function riseY(uVal) {
+export function riseY(uVal) {
   if (!_riseCache) _rebuildRiseCache();
   const uc = uVal < 0 ? 0 : uVal > 1 ? 1 : uVal;
   const last = _riseCache.length - 1;
@@ -140,13 +136,13 @@ export function u(t) {
 }
 
 // ── Angular position (radians) ─────────────────────────────
-export function theta(u) {
-  return THETA * u;
+export function theta(uVal) {
+  return THETA * uVal;
 }
 
 // ── Depth signal: +1 at camera, −1 behind (sin phase) ──────
-export function depth(u) {
-  return Math.sin(THETA * u);
+export function depth(uVal) {
+  return Math.sin(THETA * uVal);
 }
 
 // ── Rotate a local (x,y) by LEAN ───────────────────────────
@@ -157,32 +153,23 @@ function rotate(lx, ly) {
   };
 }
 
-// ── Scene-space projection of the spine at u ───────────────
-// C-1: now uses R(u) instead of constant R — the spine bulges
-// where population density is high.
-export function project(u) {
-  const th = THETA * u;
-  const r = R(u);
+// ── Legacy 2D pseudo-3D projection (preserved for tests & 2D helpers) ──
+
+export function project(uVal) {
+  const th = THETA * uVal;
+  const r = R(uVal);
   const lx = r * Math.cos(th);
-  const ly = riseY(u) + SQUASH * r * Math.sin(th);
+  const ly = riseY(uVal) + SQUASH * r * Math.sin(th);
   return rotate(lx, ly);
 }
 
-// ── Point on the coil surface at given radius and phase ────
-// C-1: radius is the FULL radius (callers compute R(u) + rho).
-export function pointOnSurface(u, radius, phaseOffset) {
-  const th = THETA * u + phaseOffset;
+export function pointOnSurface(uVal, radius, phaseOffset) {
+  const th = THETA * uVal + phaseOffset;
   const lx = radius * Math.cos(th);
-  const ly = riseY(u) + SQUASH * radius * Math.sin(th);
+  const ly = riseY(uVal) + SQUASH * radius * Math.sin(th);
   return rotate(lx, ly);
 }
 
-/**
- * Zero-allocation variant of pointOnSurface that writes (x, y) into a
- * Float32Array at out[offset] and out[offset + 1].
- * Optional `axialOffset` shifts along the coil's local vertical axis so threads
- * occupy a cylindrical 3D braid cross-section around the spine.
- */
 export function pointOnSurfaceInto(uVal, radius, phaseOffset, out, offset, axialOffset = 0) {
   const th = THETA * uVal + phaseOffset;
   const lx = radius * Math.cos(th);
@@ -191,7 +178,62 @@ export function pointOnSurfaceInto(uVal, radius, phaseOffset, out, offset, axial
   out[offset + 1] = lx * SIN_LEAN + ly * COS_LEAN;
 }
 
-// ── Bounding box of the projected spine ─────────────────────
+// ── True 3D world-space coordinates ────────────────────────
+// World space: funnel spine leans up-and-right in the XY plane by LEAN_DEG,
+// while the coil loops extend out into true ±Z depth (no SQUASH flatten).
+
+/**
+ * 3D world coordinates of the helix spine at u.
+ * @param {number} uVal
+ * @returns {{x:number, y:number, z:number}}
+ */
+export function project3D(uVal) {
+  const th = THETA * uVal;
+  const r = R(uVal);
+  const lx = r * Math.cos(th);
+  const ly = riseY(uVal);
+  const lz = r * Math.sin(th);
+  return {
+    x: lx * COS_LEAN - ly * SIN_LEAN,
+    y: lx * SIN_LEAN + ly * COS_LEAN,
+    z: lz,
+  };
+}
+
+/**
+ * 3D world coordinates on the coil surface at given radius, phase, and axial offset.
+ * @param {number} uVal
+ * @param {number} radius
+ * @param {number} [phaseOffset=0]
+ * @param {number} [axialOffset=0]
+ * @returns {{x:number, y:number, z:number}}
+ */
+export function pointOnSurface3D(uVal, radius, phaseOffset = 0, axialOffset = 0) {
+  const th = THETA * uVal + phaseOffset;
+  const lx = radius * Math.cos(th);
+  const ly = riseY(uVal) + axialOffset;
+  const lz = radius * Math.sin(th);
+  return {
+    x: lx * COS_LEAN - ly * SIN_LEAN,
+    y: lx * SIN_LEAN + ly * COS_LEAN,
+    z: lz,
+  };
+}
+
+/**
+ * Zero-allocation variant of pointOnSurface3D writing (x, y, z) into a Float32Array.
+ */
+export function pointOnSurface3DInto(uVal, radius, phaseOffset, out, offset, axialOffset = 0) {
+  const th = THETA * uVal + phaseOffset;
+  const lx = radius * Math.cos(th);
+  const ly = riseY(uVal) + axialOffset;
+  const lz = radius * Math.sin(th);
+  out[offset] = lx * COS_LEAN - ly * SIN_LEAN;
+  out[offset + 1] = lx * SIN_LEAN + ly * COS_LEAN;
+  out[offset + 2] = lz;
+}
+
+// ── Bounding boxes (2D legacy & 3D world) ───────────────────
 
 export function getBounds() {
   if (!_boundsCache) {
@@ -210,4 +252,30 @@ export function getBounds() {
     _boundsCache = { xMin, xMax, yMin, yMax, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2 };
   }
   return _boundsCache;
+}
+
+export function getBounds3D() {
+  if (!_bounds3DCache) {
+    const N = 1200;
+    let xMin = Infinity, xMax = -Infinity;
+    let yMin = Infinity, yMax = -Infinity;
+    let zMin = Infinity, zMax = -Infinity;
+    for (let i = 0; i <= N; i++) {
+      const up = i / N;
+      const p = project3D(up);
+      const pad = SPREAD * spreadScale(up) * 1.02;
+      if (p.x - pad < xMin) xMin = p.x - pad;
+      if (p.x + pad > xMax) xMax = p.x + pad;
+      if (p.y - pad < yMin) yMin = p.y - pad;
+      if (p.y + pad > yMax) yMax = p.y + pad;
+      if (p.z - pad < zMin) zMin = p.z - pad;
+      if (p.z + pad > zMax) zMax = p.z + pad;
+    }
+    const cx = (xMin + xMax) / 2;
+    const cy = (yMin + yMax) / 2;
+    const cz = (zMin + zMax) / 2;
+    const radius = Math.hypot((xMax - xMin) / 2, (yMax - yMin) / 2, (zMax - zMin) / 2);
+    _bounds3DCache = { xMin, xMax, yMin, yMax, zMin, zMax, cx, cy, cz, radius };
+  }
+  return _bounds3DCache;
 }

@@ -3,10 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>History Helix</title>
+    <title>History Helix 3D</title>
     <link rel="preload" as="fetch" crossorigin href="/data/demographics.compact.json" />
     <link rel="preload" as="fetch" crossorigin href="/data/events.compact.json" />
     <link rel="preload" as="fetch" crossorigin href="/data/people.compact.json" />
+    <link rel="preload" as="fetch" crossorigin href="/data/threads.compact.json" />
     <style>
       *, *::before, *::after {
         margin: 0;
@@ -18,7 +19,7 @@
         height: 100%;
         overflow: hidden;
         background: #0b0b0e;
-        font-family: sans-serif;
+        font-family: system-ui, -apple-system, sans-serif;
       }
       #scene {
         display: block;
@@ -38,10 +39,11 @@
         height: 100%;
         pointer-events: none;
       }
-      /* Focus-visible ring for keyboard users on SVG interactive elements */
-      #overlay circle[tabindex="0"]:focus-visible {
+      #overlay circle[tabindex="0"]:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
         outline: 2px solid #d4a853;
-        outline-offset: 4px;
+        outline-offset: 2px;
       }
 
       /* ── Reduced motion ────────────────────────────────── */
@@ -53,43 +55,50 @@
         }
       }
 
-      /* ── Responsive: small screens (≤ 480px, covers 320px) ── */
-      @media (max-width: 480px) {
+      /* ── Responsive: small screens (≤ 600px, covers 320px) ── */
+      @media (max-width: 600px) {
         #helix-search {
           top: 8px;
           right: 8px;
         }
         #helix-search input {
-          width: 130px;
-          padding: 10px 8px;
-          font-size: 16px;           /* prevent iOS zoom on focus */
-          min-height: 44px;
+          width: 132px;
+          padding: 8px;
+          font-size: 16px;
+          min-height: 40px;
         }
         #helix-filters {
-          left: 4px;
-          gap: 6px;
+          left: 6px;
+          top: auto;
+          bottom: 92px;
+          transform: none;
+          min-width: 150px;
+          max-width: 180px;
+          max-height: 44vh;
+          overflow-y: auto;
+          padding: 6px;
         }
-        #helix-filters button {
-          padding: 10px 12px;
-          font-size: 13px;
-          min-height: 44px;
-          min-width: 64px;
+        #helix-camera-controls {
+          bottom: 8px;
+          right: 6px;
+          left: 6px;
+          padding: 6px 8px;
+        }
+        #helix-camera-readout {
+          display: none !important;
         }
         #helix-era-banner {
-          top: 6px;
+          top: 8px;
+          left: 8px;
+          transform: none;
           font-size: 11px;
-          padding: 4px 10px;
+          padding: 4px 8px;
         }
         #helix-legend {
-          bottom: 6px;
-          left: 4px;
-          font-size: 9px;
-          gap: 4px;
-          flex-wrap: wrap;
-          max-width: calc(100vw - 8px);
+          display: none !important;
         }
         #helix-tooltip {
-          max-width: 200px;
+          max-width: 210px;
           font-size: 11px;
         }
       }
@@ -97,7 +106,7 @@
   </head>
   <body>
     <canvas id="scene"></canvas>
-    <svg id="overlay" role="img" aria-label="History Helix — a corkscrew visualization of 12,000 years of human history. Use Arrow keys to pan, plus and minus keys to zoom."></svg>
+    <svg id="overlay" role="img" aria-label="History Helix 3D — a rotatable 3D corkscrew visualization of human history. Drag to orbit in 3D, Shift+drag or Right-drag to pan, scroll to zoom, Q/E/W/S or Shift+Arrows to orbit, Arrow keys to pan, 1-5 for camera presets, R to reset."></svg>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

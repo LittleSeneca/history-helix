@@ -1,12 +1,24 @@
 # History Helix
 
-One corkscrew through 12,000 years of human history.
+One rotatable 3D corkscrew through human history.
 
-Time is the coil's angle. Every major event fires a leader line into the thread. And the thread
-itself is the **aggregate of human lives** — each strand a sampled person, bundled by birth
-cohort, its thickness the real population curve and its length the real life expectancy of its
-era. The Industrial Revolution lengthens the strands; the population boom thickens the bundle.
-Nobody styled that. It is the data.
+Time is the coil's angle, expanding from a slender ancient neck into a wide modern funnel. Every
+major event fires a leader line into the thread, and the funnel itself weaves together **seven
+universal historical thread categories** — **People** (27,944 real biographies), **Countries &
+Empires**, **Wars & Conflicts**, **Dynasties & Civilizations**, **Movements & Religions**,
+**Institutions & Alliances**, and **Pandemics & Crises** — all sourced directly from Wikidata with
+full provenance.
+
+## Interactive 3D & Filtering
+
+- **3D Orbit & Pan:** Left-drag (or 1-finger drag) orbits the helix in 3D; Right-drag or Shift+drag
+  pans; scroll / pinch zooms; `Orbit`/`Pan` and `3D Persp`/`Ortho` toggles plus 5 camera presets
+  (`Classic`, `Tunnel`, `Side`, `Top`, `Origin`) live in the bottom-right dock.
+- **Universal Thread-Type Filters:** Toggle any combination of the 7 thread types in the left rail,
+  click **Only** to solo a single category (e.g. just Wars or just Countries), toggle between
+  color-coded thread types and the 64-color pastel mosaic, or hide/show point-in-time event labels.
+- **Unified Search:** Jump directly to any event or historical thread (`Roman Empire`, `World War II`,
+  `Tang dynasty`, `Black Death`, notable individuals, etc.).
 
 ## Honesty statement
 

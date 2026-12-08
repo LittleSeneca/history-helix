@@ -176,3 +176,28 @@ The same human curation phase planned for events will address people bias:
 Until curation, treat this dataset as *the biographical record — notable,
 written, and heavily skewed toward modern Western men.*
 
+---
+
+## Universal Threads — Wikidata Query Service
+
+**Source:** Wikidata Query Service (`https://query.wikidata.org/sparql`)
+**Pipeline:** `pipeline/fetch_threads.py` · class definitions in `pipeline/thread_classes.json`
+**Output:** `data/threads.json` (columnar compact build: `threads.compact.json`)
+**License:** CC0 1.0 Universal (public domain dedication)
+**Query scope:** Notable duration-based entities overlapping 2000 BCE – 2026 CE across six universal historical thread categories (complementing `data/people.json`):
+- **Countries & Empires** (`countries`): historical countries (`Q3024240`), empires (`Q48349`), colonial empires (`Q1790360`), kingdoms (`Q417175`) with start (`P571`/`P580`) and end (`P576`/`P582`) dates (`sitelinks >= 15`); plus contemporary sovereign states (`Q3624078`, `Q6256`, `sitelinks >= 35`) with inception (`P571`) marked `ongoing: true` through `2026`.
+- **Wars & Conflicts** (`wars`): wars (`Q198`), world wars (`Q103495`), religious wars (`Q1827102`), series of wars (`Q104212151`), armed conflicts (`Q350604`), civil wars (`Q8465`), revolutions (`Q10931`), rebellions (`Q124734`), wars of independence (`Q2001676`), military campaigns (`Q831663`), and conflicts (`Q180684`) with both `P580` and `P582` (`sitelinks >= 12`).
+- **Dynasties & Civilizations** (`dynasties`): dynasties (`Q164950`, `Q12857432`), royal houses (`Q2006518`), civilizations (`Q8432`, `Q28171280`), archaeological cultures (`Q465299`), caliphates (`Q131401`), and shogunates (`Q12769112`) with bounded start/end dates (`sitelinks >= 10`).
+- **Movements & Religions** (`movements`): bounded art/cultural/social/political/philosophical/literary movements and historical periods (`Q968159`, `Q2198855`, `Q49773`, `Q2738074`, `Q1387659`, `Q11514315`, `Q189203`, `sitelinks >= 12`), plus enduring religions and major religious groups (`Q9174`, `Q6957341`, `Q13414953`, `sitelinks >= 30`, ongoing if no dissolution date).
+- **Institutions & Alliances** (`institutions`): international/intergovernmental organizations, military alliances, religious/military orders, chartered companies (`sitelinks >= 20`), and historic/major universities (`Q3918`, `sitelinks >= 45`), ongoing if no dissolution date.
+- **Pandemics & Crises** (`crises`): pandemics (`Q12184`), epidemics (`Q44512`), disease outbreaks (`Q3241045`, excluding per-country sub-articles of COVID-19 via `P361`), famines (`Q168247`), and financial/economic crises (`Q114380`, `Q290178`, `Q176494`, `Q190258`) with `P580`+`P582` or single-year `P585` (`sitelinks >= 8`).
+
+### Transformations & Known Caveats
+
+1. **Deduplication priority:** Items belonging to multiple Wikidata classes (e.g., World War II is both a world war and a historical period) are deduplicated by QID using category priority (`wars > crises > countries > dynasties > institutions > movements`).
+2. **Signed-year convention:** All dates use the same no-year-zero convention as `events.json` and `people.json` (`1 BCE = -1`, `1 CE = +1`). Entities beginning before 2000 BCE (e.g., Sumer, Ancient Egypt) retain their true start year in metadata/tooltips while their rendered helix arc is clamped to `[2000 BCE, 2026 CE]`.
+3. **No fabricated end dates:** Historical entities missing a dissolution/end date on Wikidata are excluded unless the class explicitly models ongoing modern entities (sovereign states, enduring religions, active institutions) or single-year crises (`P585`).
+4. **Fictional entity exclusion:** Items typed as fictional countries/territories/entities (`Q3895768`, `Q1145276`, `Q14897293`) are filtered out in SPARQL.
+5. **Same Wikidata biases apply:** Western, modern, and English-Wikipedia sitelink biases persist; see Events and People sections above.
+
+

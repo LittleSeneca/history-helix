@@ -1,0 +1,152 @@
+{
+  "_comment": "Wikidata class definitions for universal historical thread categories (start→end spans). Category order sets deduplication priority when an entity has multiple P31 classes (e.g. wars/crises take priority over generic historical periods).",
+  "categories": [
+    {
+      "id": "wars",
+      "label": "Wars & Conflicts",
+      "groups": [
+        {
+          "name": "armed_conflicts",
+          "qids": [
+            "Q198",
+            "Q103495",
+            "Q1827102",
+            "Q104212151",
+            "Q350604",
+            "Q8465",
+            "Q10931",
+            "Q124734",
+            "Q2001676",
+            "Q831663",
+            "Q180684"
+          ],
+          "sitelink_min": 12,
+          "date_mode": "start_end",
+          "allow_ongoing": false
+        }
+      ]
+    },
+    {
+      "id": "crises",
+      "label": "Pandemics & Crises",
+      "groups": [
+        {
+          "name": "bounded_crises",
+          "qids": [
+            "Q12184",
+            "Q44512",
+            "Q3241045",
+            "Q168247",
+            "Q114380",
+            "Q290178",
+            "Q176494",
+            "Q190258"
+          ],
+          "sitelink_min": 8,
+          "date_mode": "start_end_or_pit",
+          "allow_ongoing": false,
+          "exclude_part_of": ["Q81068910"]
+        }
+      ]
+    },
+    {
+      "id": "countries",
+      "label": "Countries & Empires",
+      "groups": [
+        {
+          "name": "historical_polities",
+          "qids": ["Q3024240", "Q48349", "Q1790360", "Q417175"],
+          "sitelink_min": 15,
+          "date_mode": "either_both",
+          "allow_ongoing": false
+        },
+        {
+          "name": "sovereign_states",
+          "qids": ["Q3624078", "Q6256"],
+          "sitelink_min": 35,
+          "date_mode": "inception_dissolved",
+          "allow_ongoing": true,
+          "exclude_qids": ["Q3024240"]
+        }
+      ]
+    },
+    {
+      "id": "dynasties",
+      "label": "Dynasties & Civilizations",
+      "groups": [
+        {
+          "name": "dynasties_and_civilizations",
+          "qids": [
+            "Q164950",
+            "Q2006518",
+            "Q8432",
+            "Q28171280",
+            "Q465299",
+            "Q12857432",
+            "Q131401",
+            "Q12769112"
+          ],
+          "sitelink_min": 10,
+          "date_mode": "either_both",
+          "allow_ongoing": false
+        }
+      ]
+    },
+    {
+      "id": "institutions",
+      "label": "Institutions & Alliances",
+      "groups": [
+        {
+          "name": "orgs_and_alliances",
+          "qids": [
+            "Q484652",
+            "Q245065",
+            "Q1127126",
+            "Q878249",
+            "Q2061186",
+            "Q474717",
+            "Q160255"
+          ],
+          "sitelink_min": 20,
+          "date_mode": "inception_dissolved",
+          "allow_ongoing": true
+        },
+        {
+          "name": "historic_universities",
+          "qids": ["Q3918"],
+          "sitelink_min": 45,
+          "date_mode": "inception_dissolved",
+          "allow_ongoing": true
+        }
+      ]
+    },
+    {
+      "id": "movements",
+      "label": "Movements & Religions",
+      "groups": [
+        {
+          "name": "bounded_movements",
+          "qids": [
+            "Q968159",
+            "Q2198855",
+            "Q49773",
+            "Q2738074",
+            "Q1387659",
+            "Q11514315",
+            "Q189203"
+          ],
+          "sitelink_min": 12,
+          "date_mode": "either_both",
+          "allow_ongoing": false
+        },
+        {
+          "name": "enduring_religions",
+          "qids": ["Q9174", "Q6957341", "Q13414953"],
+          "sitelink_min": 30,
+          "date_mode": "inception_dissolved",
+          "allow_ongoing": true
+        }
+      ]
+    }
+  ]
+}

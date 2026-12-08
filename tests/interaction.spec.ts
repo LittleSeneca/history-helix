@@ -166,74 +166,76 @@ test("ArrowRight key changes the era readout", async ({ page }) => {
 test("category filter toggle hides event markers", async ({ page }) => {
   await waitForApp(page);
 
-  // Count initial circles
   const initialCount = await page.evaluate(() => {
     return document.querySelectorAll("#overlay circle[data-event-id]").length;
   });
   expect(initialCount).toBeGreaterThan(0);
 
-  // Find a filter button and click it to hide a category
-  const filterClicked = await page.evaluate(() => {
-    const filterRail = document.getElementById("helix-filters");
-    if (!filterRail) return false;
-    const buttons = filterRail.querySelectorAll("button");
-    if (buttons.length === 0) return false;
-    // Click the first button
-    (buttons[0] as HTMLButtonElement).click();
-    return true;
-  });
+  // Click the Wars thread-type toggle (hides both War threads and War event markers)
+  const warBtn = page.locator('#helix-filters button[data-thread-type="wars"]');
+  await expect(warBtn).toBeVisible();
+  await warBtn.click();
+  await page.waitForTimeout(400);
 
-  if (!filterClicked) {
-    console.log("No filter buttons found, skipping filter test");
-    return;
-  }
-
-  await page.waitForTimeout(500);
-
-  // Count circles after — should be fewer (or at least not more)
   const afterCount = await page.evaluate(() => {
     return document.querySelectorAll("#overlay circle[data-event-id]").length;
   });
-
-  // After hiding a category, count should decrease or stay same
-  expect(afterCount).toBeLessThanOrEqual(initialCount);
+  expect(afterCount).toBeLessThan(initialCount);
 });
 
-// ── Pan/zoom ────────────────────────────────────────────────
+// ── 3D Orbit, Pan & Zoom ────────────────────────────────────
 
-test("mouse drag pans the scene — content follows pointer (direction)", async ({ page }) => {
+test("left-drag orbits the 3D helix (yaw and pitch follow pointer)", async ({ page }) => {
   await waitForApp(page);
+
+  const before = await page.evaluate(() => (window as any).__getOrientation());
+  const cx = page.viewportSize()!.width / 2;
+  const cy = page.viewportSize()!.height / 2;
+
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 120, cy + 80, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+
+  const after = await page.evaluate(() => (window as any).__getOrientation());
+  expect(after.yaw).toBeGreaterThan(before.yaw);
+  expect(after.pitch).toBeGreaterThan(before.pitch);
+});
+
+test("Shift+drag pans the 3D scene — content follows pointer (direction)", async ({ page }) => {
+  await waitForApp(page);
+
+  // Switch to Side preset (yaw=0, pitch=0) so world X/Y aligns with screen X/Y for exact delta verification
+  await page.evaluate(() => (window as any).__setPreset("side", false));
+  await page.waitForTimeout(250);
 
   const before = await page.evaluate(() => (window as any).__getViewCenter());
   const zoom = await page.evaluate(() => (window as any).__getZoom());
   expect(zoom).toBeGreaterThan(0);
 
-  // Drag from center to top-left (negative dx, negative dy)
   const centerX = page.viewportSize()!.width / 2;
   const centerY = page.viewportSize()!.height / 2;
   const dragDx = -100;
   const dragDy = -100;
 
+  await page.keyboard.down("Shift");
   await page.mouse.move(centerX, centerY);
   await page.mouse.down();
   await page.mouse.move(centerX + dragDx, centerY + dragDy, { steps: 5 });
   await page.mouse.up();
+  await page.keyboard.up("Shift");
   await page.waitForTimeout(300);
 
   const after = await page.evaluate(() => (window as any).__getViewCenter());
 
-  // Content follows pointer: drag left → content left → _viewX increases;
-  // drag up → content up → _viewY increases.
   const actualDx = after.x - before.x;
   const actualDy = after.y - before.y;
   const expectedDx = -dragDx / zoom;
   const expectedDy = -dragDy / zoom;
 
-  console.log(`[mouse-drag] drag=(${dragDx},${dragDy}) view-delta=(${actualDx.toFixed(2)},${actualDy.toFixed(2)}) expected=(${expectedDx.toFixed(2)},${expectedDy.toFixed(2)})`);
-
-  // DIRECTION assertions — a reversed drag FAILS these:
-  expect(actualDx).toBeGreaterThan(0); // dragged left → content left → viewX up
-  expect(actualDy).toBeGreaterThan(0); // dragged up   → content up   → viewY up
+  expect(actualDx).toBeGreaterThan(0);
+  expect(actualDy).toBeGreaterThan(0);
 
   const tol = Math.abs(expectedDx) * 0.1 + 0.5;
   expect(Math.abs(actualDx - expectedDx)).toBeLessThanOrEqual(tol);
@@ -516,24 +518,36 @@ async function dispatchTouchSequence(
   }, events);
 }
 
-test("C-5: one-finger touch drag pans the view", async ({ page }) => {
+test("C-5: one-finger touch drag pans in Pan mode and orbits in Orbit mode", async ({ page }) => {
   await waitForApp(page);
 
   const W = page.viewportSize()!.width;
   const H = page.viewportSize()!.height;
   const cx = W / 2;
   const cy = H / 2;
-
-  // Record view center before pan
-  const before = await page.evaluate(() => {
-    const fn = (window as any).__getViewCenter;
-    return fn ? fn() : { x: 0, y: 0 };
-  });
-
-  // One-finger drag: move right 100px, down 60px
   const dragDx = 100;
   const dragDy = 60;
 
+  // 1. Default mode is Orbit: one-finger touch orbits 3D camera
+  const orientBefore = await page.evaluate(() => (window as any).__getOrientation());
+  await dispatchTouchSequence(page, [
+    { type: "pointerdown", pointerId: 1, clientX: cx, clientY: cy },
+    { type: "pointermove", pointerId: 1, clientX: cx + dragDx, clientY: cy + dragDy },
+    { type: "pointerup",   pointerId: 1, clientX: cx + dragDx, clientY: cy + dragDy },
+  ]);
+  await page.waitForTimeout(250);
+  const orientAfter = await page.evaluate(() => (window as any).__getOrientation());
+  expect(orientAfter.yaw).toBeGreaterThan(orientBefore.yaw);
+  expect(orientAfter.pitch).toBeGreaterThan(orientBefore.pitch);
+
+  // 2. Switch to Pan mode & Side view: one-finger touch pans accurately
+  await page.evaluate(() => {
+    (window as any).__setDragMode("pan");
+    (window as any).__setPreset("side", false);
+  });
+  await page.waitForTimeout(250);
+
+  const before = await page.evaluate(() => (window as any).__getViewCenter());
   await dispatchTouchSequence(page, [
     { type: "pointerdown", pointerId: 1, clientX: cx, clientY: cy },
     { type: "pointermove", pointerId: 1, clientX: cx + dragDx, clientY: cy + dragDy },
@@ -541,32 +555,18 @@ test("C-5: one-finger touch drag pans the view", async ({ page }) => {
   ]);
   await page.waitForTimeout(300);
 
-  // Record view center after pan
-  const after = await page.evaluate(() => {
-    const fn = (window as any).__getViewCenter;
-    return fn ? fn() : { x: 0, y: 0 };
-  });
+  const after = await page.evaluate(() => (window as any).__getViewCenter());
+  const zoom = await page.evaluate(() => (window as any).__getZoom());
 
-  // Convention (viewport.js pan docstring): pan(dx,dy) moves the CONTENT
-  // by (dx,dy) screen px. Dragging right (+dx) → content moves right →
-  // the view-center scene coordinate _viewX DECREASES by dx/zoom.
-  const zoom = await page.evaluate(() => {
-    const fn = (window as any).__getZoom;
-    return fn ? fn() : 1;
-  });
-
-  // drag right → content right → _viewX decreases; drag down → _viewY decreases
   const expectedDx = -dragDx / zoom;
   const expectedDy = -dragDy / zoom;
   const actualDx = after.x - before.x;
   const actualDy = after.y - before.y;
 
-  console.log(`[one-finger-pan] zoom=${zoom.toFixed(4)} drag=(${dragDx},${dragDy}) view-delta=(${actualDx.toFixed(2)},${actualDy.toFixed(2)}) expected=(${expectedDx.toFixed(2)},${expectedDy.toFixed(2)})`);
-  // DIRECTION assertions — a reversed drag FAILS these:
-  expect(actualDx).toBeLessThan(0); // dragging right must NOT move content left
-  expect(actualDy).toBeLessThan(0); // dragging down must NOT move content up
+  expect(actualDx).toBeLessThan(0);
+  expect(actualDy).toBeLessThan(0);
   const tolerance = Math.abs(expectedDx) * 0.1;
-  expect(Math.abs(actualDx - expectedDx)).toBeLessThanOrEqual(tolerance + 0.5); // +0.5px for rounding
+  expect(Math.abs(actualDx - expectedDx)).toBeLessThanOrEqual(tolerance + 0.5);
   expect(Math.abs(actualDy - expectedDy)).toBeLessThanOrEqual(tolerance + 0.5);
 });
 
@@ -783,8 +783,14 @@ async function canvasCenterOfMass(page): Promise<{ x: number; y: number }> {
   });
 }
 
-test("C-7: drag right 120px moves content right ≈120px (centre-of-mass)", async ({ page }) => {
+test("C-7: drag right 120px in Pan mode moves content right ≈120px (centre-of-mass)", async ({ page }) => {
   await waitForApp(page);
+
+  await page.evaluate(() => {
+    (window as any).__setDragMode("pan");
+    (window as any).__setPreset("side", false);
+  });
+  await page.waitForTimeout(250);
 
   const before = await canvasCenterOfMass(page);
   const beforeVC = await page.evaluate(() => (window as any).__getViewCenter());
@@ -802,17 +808,21 @@ test("C-7: drag right 120px moves content right ≈120px (centre-of-mass)", asyn
   const afterVC = await page.evaluate(() => (window as any).__getViewCenter());
   const shift = after.x - before.x;
   console.log(`[drag-right-120] COM.x ${before.x.toFixed(1)} → ${after.x.toFixed(1)}  shift=${shift.toFixed(1)}px  (expect ≈ +120)`);
-  expect(shift).toBeGreaterThan(0); // direction: content moved RIGHT
+  expect(shift).toBeGreaterThan(0);
 
-  // Exact magnitude via view center — content shift = −(view-center shift) * zoom,
-  // immune to the edge-clipping that biases centre-of-mass on large drags.
   const contentShift = (beforeVC.x - afterVC.x) * zoom;
-  expect(contentShift).toBeGreaterThan(108); // within 10% of +120
+  expect(contentShift).toBeGreaterThan(108);
   expect(contentShift).toBeLessThan(132);
 });
 
-test("C-7: drag down 120px moves content down ≈120px (centre-of-mass)", async ({ page }) => {
+test("C-7: drag down 120px in Pan mode moves content down ≈120px (centre-of-mass)", async ({ page }) => {
   await waitForApp(page);
+
+  await page.evaluate(() => {
+    (window as any).__setDragMode("pan");
+    (window as any).__setPreset("side", false);
+  });
+  await page.waitForTimeout(250);
 
   const before = await canvasCenterOfMass(page);
   const beforeVC = await page.evaluate(() => (window as any).__getViewCenter());
@@ -830,16 +840,18 @@ test("C-7: drag down 120px moves content down ≈120px (centre-of-mass)", async 
   const afterVC = await page.evaluate(() => (window as any).__getViewCenter());
   const shift = after.y - before.y;
   console.log(`[drag-down-120] COM.y ${before.y.toFixed(1)} → ${after.y.toFixed(1)}  shift=${shift.toFixed(1)}px  (expect ≈ +120)`);
-  expect(shift).toBeGreaterThan(0); // direction: content moved DOWN
+  expect(shift).toBeGreaterThan(0);
 
-  // Exact magnitude via view center (clipping-immune, see drag-right test).
   const contentShift = (beforeVC.y - afterVC.y) * zoom;
-  expect(contentShift).toBeGreaterThan(108); // within 10% of +120
+  expect(contentShift).toBeGreaterThan(108);
   expect(contentShift).toBeLessThan(132);
 });
 
 test("C-7: ArrowLeft moves content left, ArrowUp moves content up (direction)", async ({ page }) => {
   await waitForApp(page);
+
+  await page.evaluate(() => (window as any).__setPreset("side", false));
+  await page.waitForTimeout(200);
 
   // Click empty canvas to give the page keyboard focus (not an input)
   await page.mouse.click(100, 100);
@@ -851,12 +863,82 @@ test("C-7: ArrowLeft moves content left, ArrowUp moves content up (direction)", 
   const afterLeft = await page.evaluate(() => (window as any).__getViewCenter());
   const leftShift = afterLeft.x - before.x;
   console.log(`[key-left] viewX ${before.x.toFixed(2)} → ${afterLeft.x.toFixed(2)}  shift=${leftShift.toFixed(2)}  (expect > 0 = content left)`);
-  expect(leftShift).toBeGreaterThan(0); // content left → viewX increases
+  expect(leftShift).toBeGreaterThan(0);
 
   await page.keyboard.press("ArrowUp");
   await page.waitForTimeout(100);
   const afterUp = await page.evaluate(() => (window as any).__getViewCenter());
   const upShift = afterUp.y - afterLeft.y;
   console.log(`[key-up] viewY ${afterLeft.y.toFixed(2)} → ${afterUp.y.toFixed(2)}  shift=${upShift.toFixed(2)}  (expect > 0 = content up)`);
-  expect(upShift).toBeGreaterThan(0); // content up → viewY increases
+  expect(upShift).toBeGreaterThan(0);
+});
+
+// ── 3D Presets & Universal Thread-Type Filtering ────────────
+
+test("all 7 universal thread types load and Solo/All/Color controls work", async ({ page }) => {
+  await waitForApp(page);
+
+  const counts = await page.evaluate(() => (window as any).__threadCounts);
+  for (const id of ["people", "countries", "wars", "dynasties", "movements", "institutions", "crises"]) {
+    expect(counts[id]).toBeGreaterThan(0);
+  }
+
+  // Solo on Wars → only bit 2 (mask === 4) active
+  await page.locator('#helix-filters button[data-solo-type="wars"]').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as any).__getVisibleThreadMask())).toBe(1 << 2);
+
+  // Solo on Countries → only bit 1 (mask === 2) active
+  await page.locator('#helix-filters button[data-solo-type="countries"]').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as any).__getVisibleThreadMask())).toBe(1 << 1);
+
+  // Show all → all 7 bits active (127)
+  await page.locator('#helix-filters button[data-action="show-all"]').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as any).__getVisibleThreadMask())).toBe(0b1111111);
+
+  // Color mode toggle: type ↔ pastel
+  expect(await page.evaluate(() => (window as any).__getColorMode())).toBe("type");
+  await page.locator('#helix-filters button[data-action="toggle-color-mode"]').click();
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => (window as any).__getColorMode())).toBe("pastel");
+
+  // Event markers toggle: hides all event circles
+  await page.locator('#helix-filters button[data-action="toggle-events"]').click();
+  await page.waitForTimeout(300);
+  const circleCountOff = await page.evaluate(() => document.querySelectorAll("#overlay circle[data-event-id]").length);
+  expect(circleCountOff).toBe(0);
+});
+
+test("camera presets & perspective toggle update 3D orientation cleanly", async ({ page }) => {
+  await waitForApp(page);
+
+  await page.locator('#helix-camera-controls button[data-preset="tunnel"]').click();
+  await page.waitForTimeout(600);
+  const tunnel = await page.evaluate(() => (window as any).__getOrientation());
+  expect(tunnel.yawDeg).toBeCloseTo(-90, 0);
+  expect(tunnel.pitchDeg).toBeCloseTo(32, 0);
+
+  await page.locator('#helix-camera-controls button[data-action="toggle-perspective"]').click();
+  await page.waitForTimeout(200);
+  const ortho = await page.evaluate(() => (window as any).__getOrientation());
+  expect(ortho.perspective).toBe(false);
+
+  await page.locator('#helix-camera-controls button[data-action="reset-view"]').click();
+  await page.waitForTimeout(600);
+  const reset = await page.evaluate(() => (window as any).__getOrientation());
+  expect(reset.yawDeg).toBeCloseTo(-24, 0);
+  expect(reset.pitchDeg).toBeCloseTo(16, 0);
+});
+
+test("unified search finds universal threads like Roman Empire", async ({ page }) => {
+  await waitForApp(page);
+
+  const searchInput = page.locator("#helix-search input");
+  await searchInput.fill("Roman Empire");
+  await page.waitForTimeout(250);
+
+  const dropdownText = await page.locator("#helix-search-results").textContent();
+  expect(dropdownText).toContain("Roman Empire");
 });

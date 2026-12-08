@@ -50,6 +50,18 @@ def main() -> None:
         print("ERROR: people pipeline failed", file=sys.stderr)
         sys.exit(result.returncode)
 
+    # Universal Threads (countries, wars, dynasties, movements, institutions, crises)
+    threads_script = REPO_ROOT / "pipeline" / "fetch_threads.py"
+    print(f"Running {threads_script}...", flush=True)
+    result = subprocess.run(
+        [sys.executable, str(threads_script)],
+        cwd=REPO_ROOT,
+        capture_output=False,
+    )
+    if result.returncode != 0:
+        print("ERROR: threads pipeline failed", file=sys.stderr)
+        sys.exit(result.returncode)
+
     print("Build complete.", flush=True)
 
 

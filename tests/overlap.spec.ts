@@ -306,3 +306,17 @@ test("B-8: leader lines terminate at label positions", async ({ page }) => {
     expect(ratio).toBeGreaterThanOrEqual(0.9);
   }
 });
+
+test("3D orbit: zero overlapping label pairs after rotating into Tunnel & Top views", async ({ page }) => {
+  await waitForApp(page);
+
+  for (const preset of ["tunnel", "top", "side"]) {
+    await page.evaluate((p) => (window as any).__setPreset(p, false), preset);
+    await page.waitForTimeout(350);
+    const result = await measureOverlaps(page);
+    if (result.count > 0) {
+      console.log(`PRESET ${preset} OVERLAPPING PAIRS:`, result.pairs);
+    }
+    expect(result.count).toBe(0);
+  }
+});

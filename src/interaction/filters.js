@@ -1,20 +1,141 @@
-// Interaction filters — category toggles, era banner, search-jump
-// (DESIGN.md §5.3)
-//
-// Optimized:
-// - Precomputed 101-sample spine cache for O(1) era/time-range lookup (zero project() per frame).
-// - Pre-sorted lowercase search index with early-exit at 10 results (zero filter+sort per keystroke).
+// Interaction filters — universal thread-type toggles, solo mode, color mode,
+// event overlay sync, 3D era banner, and unified thread + event search.
 
-import { getViewCenter, getZoom, jumpTo } from "./viewport.js";
-import { u as toU, project, tMin, tMax } from "../geometry/helix.js";
+import { getViewCenter, getZoom, jumpTo, animateTo } from "./viewport.js";
+import { u as toU, project3D, tMin, tMax } from "../geometry/helix.js";
+import { THREAD_TYPES, THREAD_TYPE_BY_ID, ALL_THREAD_TYPES_MASK } from "../config.js";
 
-// ── Category filter state ───────────────────────────────────
+// ── Thread-type filter state ────────────────────────────────
 
-/** @type {Set<string>} categories currently hidden */
+/** @type {Set<string>} thread types currently hidden */
+const hiddenThreadTypes = new Set();
+
+/** @type {"type"|"pastel"} */
+let _colorMode = "type";
+
+/** @type {boolean} master toggle for SVG event overlay markers */
+let _showEventMarkers = true;
+
+/** @type {Set<string>} explicitly hidden SVG event categories */
 const hiddenCategories = new Set();
 
-/** @type {function|null} callback fired when filters change */
 let _onFiltersChanged = null;
+let _onThreadFiltersChanged = null;
+
+function _fireFiltersChanged() {
+  if (_onFiltersChanged) _onFiltersChanged();
+}
+
+function _fireThreadFiltersChanged() {
+  if (_onThreadFiltersChanged) _onThreadFiltersChanged();
+  if (_onFiltersChanged) _onFiltersChanged();
+}
+
+export function onFiltersChanged(cb) {
+  _onFiltersChanged = cb;
+}
+
+export function onThreadFiltersChanged(cb) {
+  _onThreadFiltersChanged = cb;
+}
+
+// ── Universal thread-type toggles ───────────────────────────
+
+export function toggleThreadType(typeId) {
+  if (!THREAD_TYPE_BY_ID[typeId]) return true;
+  let nowVisible;
+  if (hiddenThreadTypes.has(typeId)) {
+    hiddenThreadTypes.delete(typeId);
+    nowVisible = true;
+  } else {
+    hiddenThreadTypes.add(typeId);
+    nowVisible = false;
+  }
+  _fireThreadFiltersChanged();
+  return nowVisible;
+}
+
+/**
+ * Solo a single thread type (hides all other types). If `typeId` is already
+ * the sole visible type, restores all thread types.
+ * @param {string} typeId
+ * @returns {boolean} true if now soloed on `typeId`, false if restored to all
+ */
+export function soloThreadType(typeId) {
+  if (!THREAD_TYPE_BY_ID[typeId]) return false;
+  const isAlreadySolo =
+    !hiddenThreadTypes.has(typeId) &&
+    hiddenThreadTypes.size === THREAD_TYPES.length - 1;
+
+  hiddenThreadTypes.clear();
+  if (!isAlreadySolo) {
+    for (const t of THREAD_TYPES) {
+      if (t.id !== typeId) hiddenThreadTypes.add(t.id);
+    }
+  }
+  _fireThreadFiltersChanged();
+  return !isAlreadySolo;
+}
+
+export function showAllThreadTypes() {
+  hiddenThreadTypes.clear();
+  _fireThreadFiltersChanged();
+}
+
+export function isThreadTypeVisible(typeId) {
+  return !hiddenThreadTypes.has(typeId);
+}
+
+export function getHiddenThreadTypes() {
+  return [...hiddenThreadTypes];
+}
+
+export function getVisibleThreadTypeMask() {
+  let mask = 0;
+  for (const t of THREAD_TYPES) {
+    if (!hiddenThreadTypes.has(t.id)) {
+      mask |= 1 << t.index;
+    }
+  }
+  return mask;
+}
+
+export function isSoloedOn(typeId) {
+  return (
+    !hiddenThreadTypes.has(typeId) &&
+    hiddenThreadTypes.size === THREAD_TYPES.length - 1
+  );
+}
+
+// ── Color mode ("type" | "pastel") ──────────────────────────
+
+export function getColorMode() {
+  return _colorMode;
+}
+
+export function setColorMode(mode) {
+  if (mode !== "type" && mode !== "pastel") return;
+  if (_colorMode === mode) return;
+  _colorMode = mode;
+  _fireThreadFiltersChanged();
+}
+
+export function toggleColorMode() {
+  setColorMode(_colorMode === "type" ? "pastel" : "type");
+  return _colorMode;
+}
+
+// ── Event marker visibility & category sync ─────────────────
+
+export function areEventMarkersVisible() {
+  return _showEventMarkers;
+}
+
+export function toggleEventMarkers() {
+  _showEventMarkers = !_showEventMarkers;
+  _fireFiltersChanged();
+  return _showEventMarkers;
+}
 
 export function toggleCategory(category) {
   if (hiddenCategories.has(category)) {
@@ -32,8 +153,23 @@ export function isCategoryVisible(category) {
   return !hiddenCategories.has(category);
 }
 
+/**
+ * Effective hidden event categories combining explicit event-category toggles,
+ * master event-marker visibility, and hidden thread types' mapped event categories.
+ */
 export function getHiddenCategories() {
-  return [...hiddenCategories];
+  if (!_showEventMarkers) {
+    return ["war", "politics", "science", "exploration", "religion", "culture", "disaster", "economy"];
+  }
+  const hidden = new Set(hiddenCategories);
+  for (const t of THREAD_TYPES) {
+    if (hiddenThreadTypes.has(t.id) && t.eventCategories) {
+      for (const cat of t.eventCategories) {
+        hidden.add(cat);
+      }
+    }
+  }
+  return [...hidden];
 }
 
 export function getCategories(events) {
@@ -44,47 +180,39 @@ export function getCategories(events) {
   return [...cats].sort();
 }
 
-export function onFiltersChanged(cb) {
-  _onFiltersChanged = cb;
-}
+// ── Precomputed 3D spine samples for era banner ─────────────
 
-function _fireFiltersChanged() {
-  if (_onFiltersChanged) _onFiltersChanged();
-}
+const ERA_SAMPLES = 120;
+let _spineCoords3D = null;
 
-// ── Precomputed spine samples for era banner ────────────────
-
-const ERA_SAMPLES = 100;
-let _spineCoords = null; // Float32Array((ERA_SAMPLES + 1) * 2)
-
-/**
- * Invalidate cached era spine coordinates (call after buildDensityCache(pop)).
- */
 export function invalidateEraSpineCache() {
-  _spineCoords = null;
+  _spineCoords3D = null;
 }
 
-function _ensureEraSpine() {
-  if (_spineCoords) return _spineCoords;
-  const coords = new Float32Array((ERA_SAMPLES + 1) * 2);
+function _ensureEraSpine3D() {
+  if (_spineCoords3D) return _spineCoords3D;
+  const coords = new Float32Array((ERA_SAMPLES + 1) * 3);
   for (let i = 0; i <= ERA_SAMPLES; i++) {
-    const p = project(i / ERA_SAMPLES);
-    coords[i * 2] = p.x;
-    coords[i * 2 + 1] = p.y;
+    const p = project3D(i / ERA_SAMPLES);
+    coords[i * 3] = p.x;
+    coords[i * 3 + 1] = p.y;
+    coords[i * 3 + 2] = p.z;
   }
-  _spineCoords = coords;
+  _spineCoords3D = coords;
   return coords;
 }
 
-function _nearestSpineU(cx, cy) {
-  const coords = _ensureEraSpine();
+function _nearestSpineU3D(cx, cy, cz = 0) {
+  const coords = _ensureEraSpine3D();
   let bestI = 0;
   let bestDist = Infinity;
 
   for (let i = 0; i <= ERA_SAMPLES; i++) {
-    const dx = coords[i * 2] - cx;
-    const dy = coords[i * 2 + 1] - cy;
-    const dist = dx * dx + dy * dy;
+    const o = i * 3;
+    const dx = coords[o] - cx;
+    const dy = coords[o + 1] - cy;
+    const dz = coords[o + 2] - cz;
+    const dist = dx * dx + dy * dy + dz * dz;
     if (dist < bestDist) {
       bestDist = dist;
       bestI = i;
@@ -97,7 +225,7 @@ function _nearestSpineU(cx, cy) {
 
 export function getCurrentEra() {
   const center = getViewCenter();
-  const bestU = _nearestSpineU(center.x, center.y);
+  const bestU = _nearestSpineU3D(center.x, center.y, center.z || 0);
 
   const year = Math.round(tMin + bestU * (tMax - tMin));
   const eraKey = _eraKeyForYear(year);
@@ -132,37 +260,91 @@ function _eraLabel(key) {
   return labels[key] || key;
 }
 
-// ── Search ──────────────────────────────────────────────────
+// ── Unified Search (Threads + Events) ───────────────────────
 
-/** @type {Array<{event: object, titleLower: string}>} pre-sorted by sitelinks desc */
-let _searchIndex = [];
+let _eventSearchIndex = [];
+let _threadSearchIndex = [];
 
-/**
- * Set the event list for search indexing. Pre-sorts once by sitelinks desc
- * and caches lowercase titles for instant early-exit queries.
- * @param {object[]} events
- */
 export function setSearchEvents(events) {
-  _searchIndex = events
+  _eventSearchIndex = (events || [])
     .filter((e) => e && e.title)
-    .map((event) => ({ event, titleLower: event.title.toLowerCase() }))
-    .sort((a, b) => (b.event.sitelinks || 0) - (a.event.sitelinks || 0));
+    .map((event) => ({
+      kind: "event",
+      item: event,
+      title: event.title,
+      titleLower: event.title.toLowerCase(),
+      year: event.year,
+      endYear: null,
+      badge: event.category || "event",
+      sitelinks: event.sitelinks || 0,
+    }))
+    .sort((a, b) => b.sitelinks - a.sitelinks);
+}
+
+export function setSearchThreads(strands) {
+  _threadSearchIndex = (strands || [])
+    .filter((s) => s && (s.entity || s.person))
+    .map((strand) => {
+      const ent = strand.entity || {
+        type: "people",
+        name: strand.person.name,
+        start: strand.person.birth,
+        end: strand.person.death,
+        ongoing: false,
+        sitelinks: 0,
+      };
+      return {
+        kind: "thread",
+        item: strand,
+        title: ent.name,
+        titleLower: ent.name.toLowerCase(),
+        year: ent.start,
+        endYear: ent.end,
+        ongoing: Boolean(ent.ongoing),
+        badge: ent.type || "people",
+        sitelinks: ent.sitelinks || (ent.type === "people" ? 25 : 10),
+      };
+    })
+    .sort((a, b) => b.sitelinks - a.sitelinks);
 }
 
 /**
- * Search events by name substring. Returns top 10 matches sorted by sitelinks desc.
- * @param {string} query
- * @returns {object[]}
+ * Search both historical threads and events by substring.
+ * Returns up to 12 top matches sorted by notability (sitelinks desc).
+ */
+export function searchCatalog(query) {
+  if (!query || query.length < 2) return [];
+  const q = query.toLowerCase();
+  const matches = [];
+
+  for (let i = 0; i < _threadSearchIndex.length && matches.length < 8; i++) {
+    const entry = _threadSearchIndex[i];
+    if (entry.titleLower.includes(q)) {
+      matches.push(entry);
+    }
+  }
+  for (let i = 0; i < _eventSearchIndex.length && matches.length < 14; i++) {
+    const entry = _eventSearchIndex[i];
+    if (entry.titleLower.includes(q)) {
+      matches.push(entry);
+    }
+  }
+
+  matches.sort((a, b) => b.sitelinks - a.sitelinks);
+  return matches.slice(0, 12);
+}
+
+/**
+ * Backward-compatible event-only search helper.
  */
 export function searchEvents(query) {
   if (!query || query.length < 2) return [];
-
   const q = query.toLowerCase();
   const matches = [];
-  for (let i = 0; i < _searchIndex.length; i++) {
-    const entry = _searchIndex[i];
+  for (let i = 0; i < _eventSearchIndex.length; i++) {
+    const entry = _eventSearchIndex[i];
     if (entry.titleLower.includes(q)) {
-      matches.push(entry.event);
+      matches.push(entry.item);
       if (matches.length === 10) break;
     }
   }
@@ -170,27 +352,39 @@ export function searchEvents(query) {
 }
 
 /**
- * Jump the view to a specific event's anchor on the helix.
+ * Smoothly jump the 3D camera to an event's position on the helix.
  */
 export function jumpToEvent(event) {
   if (!event || event.year === undefined) return null;
-
   const up = toU(event.year);
   if (up < 0 || up > 1) return null;
-
-  const p = project(up);
-  jumpTo(p.x, p.y);
+  const p = project3D(up);
+  animateTo({ tx: p.x, ty: p.y, tz: p.z, durationMs: 360 });
   return event;
 }
 
-// ── Time range display ──────────────────────────────────────
+/**
+ * Smoothly jump the 3D camera to a thread's midpoint on the helix (and ensure its type is visible).
+ */
+export function jumpToThread(strand) {
+  if (!strand) return null;
+  if (strand.type && hiddenThreadTypes.has(strand.type)) {
+    hiddenThreadTypes.delete(strand.type);
+    _fireThreadFiltersChanged();
+  }
+  const uMid = Math.max(0, Math.min(1, (strand.u0 + strand.u1) * 0.5));
+  const p = project3D(uMid);
+  animateTo({ tx: p.x, ty: p.y, tz: p.z, durationMs: 360 });
+  return strand;
+}
 
 export function getTimeRangeLabel() {
   getZoom();
   const center = getViewCenter();
-  const bestU = _nearestSpineU(center.x, center.y);
-
+  const bestU = _nearestSpineU3D(center.x, center.y, center.z || 0);
   const year = Math.round(tMin + bestU * (tMax - tMin));
   const absY = Math.abs(year);
   return year < 0 ? `${absY} BCE` : `${year} CE`;
 }
+
+export { ALL_THREAD_TYPES_MASK };

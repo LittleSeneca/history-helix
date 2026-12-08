@@ -1,19 +1,98 @@
-// Geometry and render constants — single source of truth (DESIGN.md §2)
+// Geometry, thread-type taxonomy, and render constants — single source of truth
 
 export const TURNS = 15;
 export const R_BASE = 32;            // slender ancient funnel neck (scene px)
 export const DENSITY_GAIN = 1718;    // R(u) flares 55× from R_BASE (32) to 1750 at 2026 CE
-export const SPREAD = 1150;          // ~5× wider on-screen billowing thread spread at the top of the funnel
+export const SPREAD = 1150;          // billowing thread spread at the top of the funnel
 export const LEAN_DEG = 58;
 export const SQUASH = 0.46;
 export const BUDGET = 60_000;
 
-// Timeline span (astronomical year numbering: BCE = negative, no year zero)
+// Timeline span (signed-year numbering: BCE = negative, no year zero)
 export const tMin = -2000;
 export const tMax = 2026;
 
-// Era-based color map (DESIGN.md §5 question 4: color-by-era recommended).
-// Keys are era start years (BCE negative, no year zero). Values are CSS hex.
+// Universal thread types (index 0..6 matches GPU bitmask bit positions)
+export const THREAD_TYPES = [
+  {
+    id: "people",
+    index: 0,
+    label: "People",
+    shortLabel: "People",
+    color: "#d8c8e8",
+    widthScale: 1.0,
+    alphaScale: 0.78,
+    eventCategories: [],
+  },
+  {
+    id: "countries",
+    index: 1,
+    label: "Countries & Empires",
+    shortLabel: "Countries",
+    color: "#e8b84b",
+    widthScale: 1.9,
+    alphaScale: 0.94,
+    eventCategories: ["politics"],
+  },
+  {
+    id: "wars",
+    index: 2,
+    label: "Wars & Conflicts",
+    shortLabel: "Wars",
+    color: "#e65548",
+    widthScale: 2.0,
+    alphaScale: 0.96,
+    eventCategories: ["war"],
+  },
+  {
+    id: "dynasties",
+    index: 3,
+    label: "Dynasties & Civilizations",
+    shortLabel: "Dynasties",
+    color: "#a678e2",
+    widthScale: 1.85,
+    alphaScale: 0.94,
+    eventCategories: [],
+  },
+  {
+    id: "movements",
+    index: 4,
+    label: "Movements & Religions",
+    shortLabel: "Movements",
+    color: "#4ec48b",
+    widthScale: 1.8,
+    alphaScale: 0.92,
+    eventCategories: ["religion", "culture", "science"],
+  },
+  {
+    id: "institutions",
+    index: 5,
+    label: "Institutions & Alliances",
+    shortLabel: "Institutions",
+    color: "#56a8e8",
+    widthScale: 1.8,
+    alphaScale: 0.92,
+    eventCategories: ["economy", "exploration"],
+  },
+  {
+    id: "crises",
+    index: 6,
+    label: "Pandemics & Crises",
+    shortLabel: "Crises",
+    color: "#e68a3e",
+    widthScale: 2.0,
+    alphaScale: 0.96,
+    eventCategories: ["disaster"],
+  },
+];
+
+export const THREAD_TYPE_BY_ID = Object.fromEntries(
+  THREAD_TYPES.map((t) => [t.id, t]),
+);
+
+export const ALL_THREAD_TYPES_MASK = (1 << THREAD_TYPES.length) - 1;
+
+// Era-based color map (DESIGN.md §5 question 4).
 export const colors = {
   prehistory:  "#8b9a8b",  // –10000 .. –3000  (muted sage)
   ancient:     "#c49a6c",  //  –3000 ..   500  (warm clay)
