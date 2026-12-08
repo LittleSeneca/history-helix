@@ -1,101 +1,100 @@
 // Data loading and interpolation layer (DESIGN.md §3.2)
 //
-// Fetches demographics.json at runtime and provides
-// linear-interpolated accessors: pop(year), lifeExp(year).
+// Fetches compact columnar datasets first (/data/*.compact.json, >20x smaller over the wire)
+// with automatic fallback to canonical /data/*.json.
 
-let _popData = null; // sorted array of {year, value}
-let _leData = null; // sorted array of {year, value, estimated}
+let _popYears = null;
+let _popValues = null;
+let _leYears = null;
+let _leValues = null;
+
+function _hydrateSeries(years, values) {
+  const n = years.length;
+  const out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    out[i] = { year: years[i], value: values[i] };
+  }
+  return out;
+}
 
 /**
  * Fetch and cache the demographics dataset.
- * Call once at bootstrap; returns the raw data.
  * @returns {Promise<object>}
  */
 export async function loadDemographics() {
+  try {
+    const resp = await fetch("/data/demographics.compact.json");
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.v === 1 && Array.isArray(data.pop) && Array.isArray(data.le)) {
+        _popYears = data.pop[0];
+        _popValues = data.pop[1];
+        _leYears = data.le[0];
+        _leValues = data.le[1];
+        return {
+          population: _hydrateSeries(_popYears, _popValues),
+          lifeExpectancy: _hydrateSeries(_leYears, _leValues),
+        };
+      }
+    }
+  } catch {
+    // fall back to full JSON
+  }
+
   const resp = await fetch("/data/demographics.json");
   if (!resp.ok) {
     throw new Error(`Failed to load demographics: ${resp.status}`);
   }
   const data = await resp.json();
 
-  _popData = data.population;
-  _leData = data.lifeExpectancy;
+  _popYears = data.population.map((r) => r.year);
+  _popValues = data.population.map((r) => r.value);
+  _leYears = data.lifeExpectancy.map((r) => r.year);
+  _leValues = data.lifeExpectancy.map((r) => r.value);
 
   return data;
 }
 
 // ── Linear interpolation helpers ────────────────────────────
 
-/**
- * Linear interpolation over a sorted array of {year, value} points.
- * Clamps to the first/last value outside the range.
- *
- * @param {{year:number, value:number}[]} points - sorted by year ascending
- * @param {number} year
- * @returns {number}
- */
-function lerp(points, year) {
-  if (!points || points.length === 0) return 0;
+function lerpArrays(years, values, year) {
+  const len = years ? years.length : 0;
+  if (len === 0) return 0;
 
-  // Below the range
-  if (year <= points[0].year) return points[0].value;
+  if (year <= years[0]) return values[0];
+  if (year >= years[len - 1]) return values[len - 1];
 
-  // Above the range
-  const last = points[points.length - 1];
-  if (year >= last.year) return last.value;
-
-  // Binary search for the interval
   let lo = 0;
-  let hi = points.length - 1;
+  let hi = len - 1;
   while (lo < hi - 1) {
     const mid = (lo + hi) >> 1;
-    if (points[mid].year <= year) {
+    if (years[mid] <= year) {
       lo = mid;
     } else {
       hi = mid;
     }
   }
 
-  const a = points[lo];
-  const b = points[hi];
-  const t = (year - a.year) / (b.year - a.year);
-  return a.value + t * (b.value - a.value);
+  const t = (year - years[lo]) / (years[hi] - years[lo]);
+  return values[lo] + t * (values[hi] - values[lo]);
 }
 
-/**
- * Interpolated world population at the given year.
- * Requires loadDemographics() to have been called first.
- *
- * @param {number} year
- * @returns {number}
- */
 export function pop(year) {
-  if (!_popData) {
+  if (!_popYears) {
     throw new Error("Demographics not loaded. Call loadDemographics() first.");
   }
-  return lerp(_popData, year);
+  return lerpArrays(_popYears, _popValues, year);
 }
 
-/**
- * Interpolated life expectancy at the given year.
- * Requires loadDemographics() to have been called first.
- *
- * @param {number} year
- * @returns {number}
- */
 export function lifeExp(year) {
-  if (!_leData) {
+  if (!_leYears) {
     throw new Error("Demographics not loaded. Call loadDemographics() first.");
   }
-  return lerp(_leData, year);
+  return lerpArrays(_leYears, _leValues, year);
 }
 
-/**
- * True if demographics have been loaded.
- * @returns {boolean}
- */
 export function isLoaded() {
-  return _popData !== null && _leData !== null;
+  return _popYears !== null && _leYears !== null;
 }
 
 // ── People data (real individuals, B-3) ─────────────────────
@@ -103,11 +102,38 @@ export function isLoaded() {
 let _people = null;
 
 /**
- * Fetch and cache the people dataset (data/people.json).
- * Call once at bootstrap; returns the raw data.
- * @returns {Promise<object>}
+ * Fetch and cache the people dataset (prefers compact columnar payload).
+ * @returns {Promise<object[]>}
  */
 export async function loadPeople() {
+  try {
+    const resp = await fetch("/data/people.compact.json");
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.v === 1 && Array.isArray(data.names)) {
+        const { names, qids, births, spans, hashes } = data;
+        const n = names.length;
+        const people = new Array(n);
+        for (let i = 0; i < n; i++) {
+          const birth = births[i];
+          const qRaw = qids[i];
+          const qid = typeof qRaw === "number" ? `Q${qRaw}` : qRaw;
+          people[i] = {
+            name: names[i],
+            qid,
+            birth,
+            death: birth + spans[i],
+            _idHash: hashes[i],
+          };
+        }
+        _people = people;
+        return _people;
+      }
+    }
+  } catch {
+    // fall back to full JSON
+  }
+
   const resp = await fetch("/data/people.json");
   if (!resp.ok) {
     throw new Error(`Failed to load people: ${resp.status}`);
@@ -117,11 +143,6 @@ export async function loadPeople() {
   return _people;
 }
 
-/**
- * Return the loaded people array.
- * Requires loadPeople() to have been called first.
- * @returns {object[]}
- */
 export function getPeople() {
   if (!_people) {
     throw new Error("People not loaded. Call loadPeople() first.");
@@ -129,10 +150,59 @@ export function getPeople() {
   return _people;
 }
 
-/**
- * True if people have been loaded.
- * @returns {boolean}
- */
 export function peopleLoaded() {
   return _people !== null;
+}
+
+// ── Events data ─────────────────────────────────────────────
+
+/**
+ * Fetch and normalize historical events (prefers compact columnar payload).
+ * @param {number} minYear
+ * @param {number} maxYear
+ * @returns {Promise<{events: object[], filteredOut: number}>}
+ */
+export async function loadEventsData(minYear, maxYear) {
+  try {
+    const resp = await fetch("/data/events.compact.json");
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.v === 1 && Array.isArray(data.titles)) {
+        const { categories, ids, titles, years, catIdx, sitelinks, qids } = data;
+        const n = titles.length;
+        const events = [];
+        let filteredOut = 0;
+        for (let i = 0; i < n; i++) {
+          const year = years[i];
+          if (year < minYear || year > maxYear) {
+            filteredOut++;
+            continue;
+          }
+          const qRaw = qids[i];
+          const qid = typeof qRaw === "number" ? `Q${qRaw}` : qRaw;
+          events.push({
+            id: ids[i],
+            title: titles[i],
+            year,
+            category: categories[catIdx[i]],
+            sitelinks: sitelinks[i],
+            qid,
+            sourceUrl: `https://www.wikidata.org/wiki/${qid}`,
+          });
+        }
+        return { events, filteredOut };
+      }
+    }
+  } catch {
+    // fall back to full JSON
+  }
+
+  const resp = await fetch("/data/events.json");
+  if (!resp.ok) {
+    throw new Error(`Failed to load events: ${resp.status}`);
+  }
+  const data = await resp.json();
+  const rawEvents = data.events || [];
+  const events = rawEvents.filter((e) => e.year >= minYear && e.year <= maxYear);
+  return { events, filteredOut: rawEvents.length - events.length };
 }

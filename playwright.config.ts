@@ -5,11 +5,11 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   timeout: 30000,
   use: {
-    baseURL: "http://localhost:5199",
+    baseURL: "http://127.0.0.1:5199",
   },
   webServer: {
-    command: "node node_modules/vite/bin/vite.js --port 5199 --strictPort",
-    url: "http://localhost:5199",
+    command: "node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5199 --strictPort",
+    url: "http://127.0.0.1:5199",
     reuseExistingServer: true,
     cwd: ".",
   },

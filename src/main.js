@@ -1,20 +1,30 @@
 // History Helix — main bootstrap
 //
-// Loads data, initializes viewport + interaction, orchestrates rendering.
-// Canvas: population envelope → batched strands. SVG overlay: helix guides + event markers + labels.
-//
-// B-4: id-buffer strand picking with hover highlight and person tooltip.
+// Loads data in parallel, builds typed-array strand geometry + spatial index,
+// initializes WebGL2/cached canvas + persistent SVG overlay, and coalesces
+// interactive updates via requestAnimationFrame dirty flags.
 
-import { loadDemographics, loadPeople, pop } from "./data/load.js";
+import { loadDemographics, loadPeople, loadEventsData, pop } from "./data/load.js";
 import { peopleStrands } from "./geometry/coil.js";
-import { buildStrandBatches, renderScene } from "./render/strands.js";
-import { drawOverlay, onAnchorsRendered } from "./render/overlay.js";
+import { buildStrandGeometry } from "./geometry/strand-geometry.js";
+import {
+  initStrandRenderer,
+  invalidateStaticPaths,
+  onStrandsCacheRefreshed,
+  renderScene,
+} from "./render/strands.js";
+import {
+  drawOverlay,
+  invalidateOverlayGeometry,
+  onAnchorsRendered,
+} from "./render/overlay.js";
 import { tMin, tMax, buildDensityCache } from "./geometry/helix.js";
 import * as viewport from "./interaction/viewport.js";
 import {
   initHover,
   setEventAnchors,
   setStrands,
+  setStrandGeometry,
   invalidatePicking,
   rebuildPickingBuffer,
   getHoveredIndex,
@@ -26,6 +36,7 @@ import {
   getCategories,
   getHiddenCategories,
   getCurrentEra,
+  invalidateEraSpineCache,
   onFiltersChanged,
   setSearchEvents,
   searchEvents,
@@ -42,11 +53,96 @@ const ctx = canvas.getContext("2d");
 
 // ── State ───────────────────────────────────────────────────
 
-let strandBatches = null;
-let strandData = [];   // full strand array for picking / highlight
+let strandHandle = null;
+let strandData = [];
 let eventData = [];
+let demographicsReady = false;
 let panel = null;
 let _pickingSettleTimer = null;
+
+// ── Dirty-flag rAF render scheduler ─────────────────────────
+
+let _dirtyCanvas = false;
+let _dirtyOverlay = false;
+let _dirtyEra = false;
+let _forceCrisp = false;
+let _rafId = 0;
+
+function _flushRender() {
+  _rafId = 0;
+  const doCanvas = _dirtyCanvas;
+  const doOverlay = _dirtyOverlay;
+  const doEra = _dirtyEra;
+  const forceCrisp = _forceCrisp;
+
+  _dirtyCanvas = false;
+  _dirtyOverlay = false;
+  _dirtyEra = false;
+  _forceCrisp = false;
+
+  if (!doCanvas && !doOverlay && !doEra) return;
+
+  const t0 = performance.now();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  if (doCanvas && demographicsReady) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (strandHandle) {
+      const hoveredIdx = getHoveredIndex();
+      renderScene(ctx, strandHandle, vw, vh, {
+        hoveredIndex: hoveredIdx >= 0 ? hoveredIdx : undefined,
+        strands: strandData,
+        forceCrisp,
+      });
+    }
+    ctx.restore();
+  }
+
+  if (doOverlay) {
+    const hiddenSet = new Set(getHiddenCategories());
+    drawOverlay(svg, vw, vh, eventData, hiddenSet);
+  }
+
+  if (doEra && panel) {
+    const eraInfo = getCurrentEra();
+    updateEraBanner(panel.eraBanner, eraInfo);
+  }
+
+  const elapsed = performance.now() - t0;
+  if (doCanvas && strandHandle && !window.__frameReported) {
+    window.__frameReported = true;
+    console.log(
+      `[history-helix] frame: ${elapsed.toFixed(1)} ms, strands: ${window.__strandCount || 0}, backend: ${strandHandle.backend}`,
+    );
+  }
+}
+
+function scheduleRender({ canvas: c = false, overlay: o = false, era: e = false, forceCrisp = false } = {}) {
+  if (c) _dirtyCanvas = true;
+  if (o) _dirtyOverlay = true;
+  if (e) _dirtyEra = true;
+  if (forceCrisp) _forceCrisp = true;
+
+  if (!_rafId) {
+    _rafId = requestAnimationFrame(_flushRender);
+  }
+}
+
+function renderNow({ canvas: c = true, overlay: o = true, era: e = true, forceCrisp = false } = {}) {
+  if (_rafId) {
+    cancelAnimationFrame(_rafId);
+    _rafId = 0;
+  }
+  _dirtyCanvas = _dirtyCanvas || c;
+  _dirtyOverlay = _dirtyOverlay || o;
+  _dirtyEra = _dirtyEra || e;
+  _forceCrisp = _forceCrisp || forceCrisp;
+  _flushRender();
+}
 
 // ── Viewport sizing ─────────────────────────────────────────
 
@@ -60,7 +156,6 @@ function resize() {
   canvas.style.width = `${w}px`;
   canvas.style.height = `${h}px`;
 
-  // Reset DPR transform for crisp text — the viewport handles zoom/pan
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   svg.setAttribute("width", w);
@@ -68,125 +163,56 @@ function resize() {
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
 
   viewport.resize(w, h);
-
-  // Picking buffer needs rebuild after resize
   invalidatePicking();
   _schedulePickingRebuild();
 }
 
-// ── Render ──────────────────────────────────────────────────
-
-function render() {
-  const t0 = performance.now();
-
-  // Canvas: clear the full backing store, then draw
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  if (strandBatches) {
-    const hoveredIdx = getHoveredIndex();
-    renderScene(ctx, strandBatches, window.innerWidth, window.innerHeight, {
-      hoveredIndex: hoveredIdx >= 0 ? hoveredIdx : undefined,
-      strands: strandData,
-    });
-  }
-  ctx.restore();
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-
-  // SVG overlay
-  const hiddenSet = new Set(getHiddenCategories());
-  drawOverlay(svg, vw, vh, eventData, hiddenSet);
-
-  // Update era banner
-  if (panel) {
-    const eraInfo = getCurrentEra();
-    updateEraBanner(panel.eraBanner, eraInfo);
-  }
-
-  const elapsed = performance.now() - t0;
-  if (!window.__frameReported) {
-    window.__frameReported = true;
-    console.log(
-      `[history-helix] frame: ${elapsed.toFixed(1)} ms, strands: ${window.__strandCount || 0}`,
-    );
-  }
-}
-
-// ── Picking buffer lifecycle ────────────────────────────────
+// ── Picking mirror lifecycle ────────────────────────────────
 
 function _schedulePickingRebuild() {
   clearTimeout(_pickingSettleTimer);
   _pickingSettleTimer = setTimeout(() => {
     rebuildPickingBuffer();
-  }, 300);
-}
-
-// ── Data loading ────────────────────────────────────────────
-
-async function loadEvents() {
-  try {
-    const resp = await fetch("data/events.json");
-    if (!resp.ok) {
-      console.warn("events.json not found or fetch failed, overlay will be minimal");
-      return;
-    }
-    const data = await resp.json();
-    const rawEvents = data.events || [];
-
-    // Filter events to the configured timeline span
-    eventData = rawEvents.filter(
-      (e) => e.year >= tMin && e.year <= tMax,
-    );
-    const filteredOut = rawEvents.length - eventData.length;
-    console.log(
-      `Loaded ${eventData.length} events (${filteredOut} outside [${tMin}, ${tMax}] filtered out)`,
-    );
-
-    // Populate search index and filter rail
-    setSearchEvents(eventData);
-
-    if (panel) {
-      const cats = getCategories(eventData);
-      updateFilterRail(panel.filterRail, cats, new Set(), (cat) => {
-        const nowVisible = toggleCategory(cat);
-        render();
-        return nowVisible;
-      });
-    }
-  } catch (err) {
-    console.warn("Could not load events.json:", err.message);
-  }
+  }, 140);
 }
 
 // ── Bootstrap ───────────────────────────────────────────────
 
 async function init() {
-  // 1. Create UI panel (elements are appended to body by createPanel)
+  // 1. Create UI panel
   panel = createPanel(document.body);
 
   // 2. Initialize viewport
   resize();
   window.__getZoom = () => viewport.getZoom();
   window.__getViewCenter = () => viewport.getViewCenter();
-  viewport.onUpdate(() => {
-    // Invalidate picking buffer immediately; rebuild on settle
-    invalidatePicking();
-    _schedulePickingRebuild();
-    render();
+
+  viewport.onUpdate(
+    () => {
+      invalidatePicking();
+      _schedulePickingRebuild();
+      scheduleRender({ canvas: true, overlay: true, era: true });
+    },
+    () => {
+      // LOD threshold changed after zoom settle → refresh overlay only
+      scheduleRender({ overlay: true });
+    },
+  );
+
+  // When a deferred crisp strands cache finishes rasterizing, re-composite canvas
+  onStrandsCacheRefreshed(() => {
+    scheduleRender({ canvas: true });
+    rebuildPickingBuffer();
   });
 
-  // 3. Wire hover
+  // 3. Wire hover (strand highlight only needs canvas composite — never SVG rebuild)
   initHover(canvas, panel.tooltip);
   onAnchorsRendered((anchors) => {
     setEventAnchors(anchors);
   });
 
-  // Hover state changes (strand highlight on/off) need re-render
   onHoverRenderRequest(() => {
-    render();
+    scheduleRender({ canvas: true });
   });
 
   // 4. Wire viewport to canvas events
@@ -194,21 +220,17 @@ async function init() {
 
   // 5. Keyboard navigation
   window.addEventListener("keydown", (e) => {
-    // Don't capture when typing in search box
     if (e.target.tagName === "INPUT") return;
 
     if (viewport.handleKeyboard(e)) {
-      // Viewport already fires onUpdate → render
       return;
     }
 
-    // Custom keys
     if (e.key === "Escape" && panel.searchInput.input.value) {
       panel.searchInput.input.value = "";
       panel.searchInput.dropdown.style.display = "none";
     }
 
-    // Enter/Space on a focused event marker → show tooltip
     if ((e.key === "Enter" || e.key === " ") && e.target.tagName === "circle") {
       e.preventDefault();
       const eventId = e.target.getAttribute("data-event-id");
@@ -223,9 +245,9 @@ async function init() {
     }
   });
 
-  // 6. Filter change → re-render
+  // 6. Filter change → refresh overlay only (canvas strands unchanged)
   onFiltersChanged(() => {
-    render();
+    scheduleRender({ overlay: true });
   });
 
   // 7. Search box
@@ -249,6 +271,7 @@ async function init() {
 
     dropdown.style.display = "block";
     dropdown.innerHTML = "";
+    const frag = document.createDocumentFragment();
     for (const ev of matches) {
       const row = document.createElement("div");
       const yearLabel = ev.year < 0 ? `${Math.abs(ev.year)} BCE` : `${ev.year} CE`;
@@ -271,74 +294,78 @@ async function init() {
         dropdown.style.display = "none";
         panel.searchInput.input.value = ev.title;
         jumpToEvent(ev);
-        render();
       });
-      dropdown.appendChild(row);
+      frag.appendChild(row);
     }
+    dropdown.appendChild(frag);
   });
 
-  // Close search dropdown on outside click
   document.addEventListener("click", (e) => {
     if (!panel.searchInput.wrapper.contains(e.target)) {
       panel.searchInput.dropdown.style.display = "none";
     }
   });
 
-  // 8. Load data — people + demographics + events in parallel
-  const eventsPromise = loadEvents();
+  // 8. Fetch ALL datasets in parallel (no serial waterfall)
+  const demoPromise = loadDemographics();
+  const peoplePromise = loadPeople();
+  const eventsPromise = loadEventsData(tMin, tMax).catch((err) => {
+    console.warn("Could not load events:", err.message);
+    return { events: [], filteredOut: 0 };
+  });
 
-  // Load demographics first (needed for population envelope)
-  console.log("[history-helix] loading demographics…");
-  await loadDemographics();
-  console.log("[history-helix] demographics loaded — pop envelope ready");
+  const [_, people, eventsRes] = await Promise.all([
+    demoPromise,
+    peoplePromise.catch((err) => {
+      console.error("[history-helix] people load failed:", err);
+      return [];
+    }),
+    eventsPromise,
+  ]);
 
-  // C-1: build density cache for density-driven coil radius R(u)
+  demographicsReady = true;
+
+  // Build density cache and invalidate geometry caches derived from R(u)
   buildDensityCache(pop);
-  console.log("[history-helix] density cache built for R(u)");
+  invalidateStaticPaths();
+  invalidateOverlayGeometry();
+  invalidateEraSpineCache();
 
-  // Load real people
-  try {
-    console.log("[history-helix] loading people…");
-    const people = await loadPeople();
-    console.log(`[history-helix] people loaded: ${people.length} records`);
+  // Populate events & filter rail
+  eventData = eventsRes.events;
+  setSearchEvents(eventData);
+  if (panel) {
+    const cats = getCategories(eventData);
+    updateFilterRail(panel.filterRail, cats, new Set(), (cat) => {
+      return toggleCategory(cat);
+    });
+  }
 
-    // Generate strands from real people, filtered to [tMin, tMax]
+  // Build typed-array strand geometry + CSR spatial grid + WebGL2 renderer
+  if (people.length > 0) {
     const { strands, filtered } = peopleStrands(people, tMin, tMax, SPREAD);
     strandData = strands;
     window.__strandCount = strands.length;
     window.__filteredOut = filtered;
 
-    console.log(
-      `[history-helix] people strands: ${strands.length}, filtered out: ${filtered}`,
-    );
-
-    // Build batched Path2Ds (one per palette entry)
-    strandBatches = buildStrandBatches(strands);
-    console.log(
-      `[history-helix] batches: ${strandBatches.size} palette entries → ${strandBatches.size} stroke() calls`,
-    );
-
-    // Pass strand data to hover system for picking
+    const geom = buildStrandGeometry(strands);
+    strandHandle = initStrandRenderer(geom);
     setStrands(strands);
-  } catch (err) {
-    console.error("[history-helix] people init failed:", err);
+    setStrandGeometry(geom);
   }
 
-  // Ensure events are loaded
-  await eventsPromise;
+  // Initial synchronous render so first frame paints immediately
+  renderNow({ canvas: true, overlay: true, era: true, forceCrisp: true });
 
-  // Initial render
-  render();
-
-  // Build picking buffer after first render (viewport is settled)
-  _schedulePickingRebuild();
+  // Picking is already live via spatial grid; sync mirror canvas right after first paint
+  rebuildPickingBuffer();
 }
 
 // ── Event listeners ─────────────────────────────────────────
 
 window.addEventListener("resize", () => {
   resize();
-  render();
+  renderNow({ canvas: true, overlay: true, era: true });
 });
 
 // Kick off

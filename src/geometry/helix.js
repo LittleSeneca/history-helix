@@ -15,29 +15,6 @@ export { R_BASE, tMin, tMax };
 let _densityCache = null;
 
 /**
- * Build a cache of log-normalised population density values
- * across the timeline span. Called lazily; falls back to a
- * linear ramp u→u when demographics have not been loaded.
- */
-function _ensureDensityCache() {
-  if (_densityCache) return;
-  try {
-    // Dynamic import guard: pop() only works after loadDemographics()
-    const { pop } = require("../src/data/load.js"); // eslint-disable-line
-    // won't work in ES modules — use a dynamic approach
-  } catch {
-    // not available
-  }
-
-  // Try the static import approach by checking if the module is loaded
-  try {
-    // We'll populate via the _buildDensityCache export instead
-  } catch {
-    // fall through to linear fallback
-  }
-}
-
-/**
  * Normalized population density at position u (0..1).
  * Falls back to linear ramp u when demographics are not yet loaded.
  * @param {number} u — normalised time 0..1
@@ -45,9 +22,11 @@ function _ensureDensityCache() {
  */
 export function densityNorm(u) {
   if (!_densityCache) return u; // linear fallback (tests, early render)
-  const idx = Math.round(u * (_densityCache.length - 1));
-  const i = Math.max(0, Math.min(_densityCache.length - 1, idx));
-  return _densityCache[i];
+  const last = _densityCache.length - 1;
+  let idx = Math.round(u * last);
+  if (idx < 0) idx = 0;
+  else if (idx > last) idx = last;
+  return _densityCache[idx];
 }
 
 /**
@@ -83,9 +62,11 @@ export function R(u) {
 
 // LEN uses R_BASE so the coil's vertical pitch stays constant even
 // as the local radius bulges with density.
-const LEN = R_BASE * TURNS * 0.45; // total coil height in local space before rotation
+export const LEN = R_BASE * TURNS * 0.45; // total coil height in local space before rotation
 const LEAN_RAD = (LEAN_DEG * Math.PI) / 180;
-const THETA = 2 * Math.PI * TURNS;
+export const COS_LEAN = Math.cos(LEAN_RAD);
+export const SIN_LEAN = Math.sin(LEAN_RAD);
+export const THETA = 2 * Math.PI * TURNS;
 
 // ── Normalized position 0..1 ───────────────────────────────
 export function u(t) {
@@ -99,16 +80,14 @@ export function theta(u) {
 
 // ── Depth signal: +1 at camera, −1 behind (sin phase) ──────
 export function depth(u) {
-  return Math.sin(theta(u));
+  return Math.sin(THETA * u);
 }
 
 // ── Rotate a local (x,y) by LEAN ───────────────────────────
 function rotate(lx, ly) {
-  const cosL = Math.cos(LEAN_RAD);
-  const sinL = Math.sin(LEAN_RAD);
   return {
-    x: lx * cosL - ly * sinL,
-    y: lx * sinL + ly * cosL,
+    x: lx * COS_LEAN - ly * SIN_LEAN,
+    y: lx * SIN_LEAN + ly * COS_LEAN,
   };
 }
 
@@ -116,7 +95,7 @@ function rotate(lx, ly) {
 // C-1: now uses R(u) instead of constant R — the spine bulges
 // where population density is high.
 export function project(u) {
-  const th = theta(u);
+  const th = THETA * u;
   const r = R(u);
   const lx = r * Math.cos(th);
   const ly = -LEN * u + SQUASH * r * Math.sin(th);
@@ -126,10 +105,22 @@ export function project(u) {
 // ── Point on the coil surface at given radius and phase ────
 // C-1: radius is the FULL radius (callers compute R(u) + rho).
 export function pointOnSurface(u, radius, phaseOffset) {
-  const th = theta(u) + phaseOffset;
+  const th = THETA * u + phaseOffset;
   const lx = radius * Math.cos(th);
   const ly = -LEN * u + SQUASH * radius * Math.sin(th);
   return rotate(lx, ly);
+}
+
+/**
+ * Zero-allocation variant of pointOnSurface that writes (x, y) into a
+ * Float32Array at out[offset] and out[offset + 1].
+ */
+export function pointOnSurfaceInto(uVal, radius, phaseOffset, out, offset) {
+  const th = THETA * uVal + phaseOffset;
+  const lx = radius * Math.cos(th);
+  const ly = -LEN * uVal + SQUASH * radius * Math.sin(th);
+  out[offset] = lx * COS_LEAN - ly * SIN_LEAN;
+  out[offset + 1] = lx * SIN_LEAN + ly * COS_LEAN;
 }
 
 // ── Bounding box of the projected spine ─────────────────────

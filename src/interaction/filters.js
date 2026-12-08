@@ -1,13 +1,9 @@
 // Interaction filters — category toggles, era banner, search-jump
 // (DESIGN.md §5.3)
 //
-// Category filters: toggle event categories on/off. Hidden categories
-// remove their markers and leader lines from both canvas and SVG.
-//
-// Era banner: shows the current era at the view center (or cursor).
-// Arrow key scrub moves the era readout.
-//
-// Search: jump the view to an event by name substring.
+// Optimized:
+// - Precomputed 101-sample spine cache for O(1) era/time-range lookup (zero project() per frame).
+// - Pre-sorted lowercase search index with early-exit at 10 results (zero filter+sort per keystroke).
 
 import { getViewCenter, getZoom, jumpTo } from "./viewport.js";
 import { u as toU, project, tMin, tMax } from "../geometry/helix.js";
@@ -20,11 +16,6 @@ const hiddenCategories = new Set();
 /** @type {function|null} callback fired when filters change */
 let _onFiltersChanged = null;
 
-/**
- * Toggle visibility of a category.
- * @param {string} category
- * @returns {boolean} true if now visible
- */
 export function toggleCategory(category) {
   if (hiddenCategories.has(category)) {
     hiddenCategories.delete(category);
@@ -37,28 +28,14 @@ export function toggleCategory(category) {
   }
 }
 
-/**
- * Check if a category is currently visible.
- * @param {string} category
- * @returns {boolean}
- */
 export function isCategoryVisible(category) {
   return !hiddenCategories.has(category);
 }
 
-/**
- * Get all hidden categories.
- * @returns {string[]}
- */
 export function getHiddenCategories() {
   return [...hiddenCategories];
 }
 
-/**
- * Get all known categories from the current event data.
- * @param {object[]} events
- * @returns {string[]} unique sorted category names
- */
 export function getCategories(events) {
   const cats = new Set();
   for (const e of events) {
@@ -67,10 +44,6 @@ export function getCategories(events) {
   return [...cats].sort();
 }
 
-/**
- * Register a callback for when filters change.
- * @param {function} cb
- */
 export function onFiltersChanged(cb) {
   _onFiltersChanged = cb;
 }
@@ -79,31 +52,52 @@ function _fireFiltersChanged() {
   if (_onFiltersChanged) _onFiltersChanged();
 }
 
-// ── Era banner ──────────────────────────────────────────────
+// ── Precomputed spine samples for era banner ────────────────
+
+const ERA_SAMPLES = 100;
+let _spineCoords = null; // Float32Array((ERA_SAMPLES + 1) * 2)
 
 /**
- * Get the era at the current view center.
- * @returns {{label:string, years:string, eraKey:string}}
+ * Invalidate cached era spine coordinates (call after buildDensityCache(pop)).
  */
-export function getCurrentEra() {
-  const center = getViewCenter();
+export function invalidateEraSpineCache() {
+  _spineCoords = null;
+}
 
-  // Find the u value closest to the view center
-  let bestU = 0;
+function _ensureEraSpine() {
+  if (_spineCoords) return _spineCoords;
+  const coords = new Float32Array((ERA_SAMPLES + 1) * 2);
+  for (let i = 0; i <= ERA_SAMPLES; i++) {
+    const p = project(i / ERA_SAMPLES);
+    coords[i * 2] = p.x;
+    coords[i * 2 + 1] = p.y;
+  }
+  _spineCoords = coords;
+  return coords;
+}
+
+function _nearestSpineU(cx, cy) {
+  const coords = _ensureEraSpine();
+  let bestI = 0;
   let bestDist = Infinity;
-  const N = 100;
 
-  for (let i = 0; i <= N; i++) {
-    const up = i / N;
-    const p = project(up);
-    const dx = p.x - center.x;
-    const dy = p.y - center.y;
+  for (let i = 0; i <= ERA_SAMPLES; i++) {
+    const dx = coords[i * 2] - cx;
+    const dy = coords[i * 2 + 1] - cy;
     const dist = dx * dx + dy * dy;
     if (dist < bestDist) {
       bestDist = dist;
-      bestU = up;
+      bestI = i;
     }
   }
+  return bestI / ERA_SAMPLES;
+}
+
+// ── Era banner ──────────────────────────────────────────────
+
+export function getCurrentEra() {
+  const center = getViewCenter();
+  const bestU = _nearestSpineU(center.x, center.y);
 
   const year = Math.round(tMin + bestU * (tMax - tMin));
   const eraKey = _eraKeyForYear(year);
@@ -140,38 +134,43 @@ function _eraLabel(key) {
 
 // ── Search ──────────────────────────────────────────────────
 
-/** @type {object[]} current event list for search */
-let _searchEvents = [];
+/** @type {Array<{event: object, titleLower: string}>} pre-sorted by sitelinks desc */
+let _searchIndex = [];
 
 /**
- * Set the event list for search indexing.
+ * Set the event list for search indexing. Pre-sorts once by sitelinks desc
+ * and caches lowercase titles for instant early-exit queries.
  * @param {object[]} events
  */
 export function setSearchEvents(events) {
-  _searchEvents = events;
+  _searchIndex = events
+    .filter((e) => e && e.title)
+    .map((event) => ({ event, titleLower: event.title.toLowerCase() }))
+    .sort((a, b) => (b.event.sitelinks || 0) - (a.event.sitelinks || 0));
 }
 
 /**
- * Search events by name substring. Returns matches sorted by sitelinks desc.
+ * Search events by name substring. Returns top 10 matches sorted by sitelinks desc.
  * @param {string} query
- * @returns {object[]} matching events (up to 10)
+ * @returns {object[]}
  */
 export function searchEvents(query) {
   if (!query || query.length < 2) return [];
 
   const q = query.toLowerCase();
-  const matches = _searchEvents.filter(
-    (e) => e.title && e.title.toLowerCase().includes(q),
-  );
-
-  matches.sort((a, b) => (b.sitelinks || 0) - (a.sitelinks || 0));
-  return matches.slice(0, 10);
+  const matches = [];
+  for (let i = 0; i < _searchIndex.length; i++) {
+    const entry = _searchIndex[i];
+    if (entry.titleLower.includes(q)) {
+      matches.push(entry.event);
+      if (matches.length === 10) break;
+    }
+  }
+  return matches;
 }
 
 /**
  * Jump the view to a specific event's anchor on the helix.
- * @param {object} event
- * @returns {object|null} the event if jumped, null if invalid
  */
 export function jumpToEvent(event) {
   if (!event || event.year === undefined) return null;
@@ -186,28 +185,10 @@ export function jumpToEvent(event) {
 
 // ── Time range display ──────────────────────────────────────
 
-/**
- * Get human-readable description of the visible time span.
- * @returns {string}
- */
 export function getTimeRangeLabel() {
-  const z = getZoom();
+  getZoom();
   const center = getViewCenter();
-
-  // Approximate: find years near the edges of the viewport
-  let bestU = 0;
-  let bestDist = Infinity;
-  for (let i = 0; i <= 100; i++) {
-    const up = i / 100;
-    const p = project(up);
-    const dx = p.x - center.x;
-    const dy = p.y - center.y;
-    const dist = dx * dx + dy * dy;
-    if (dist < bestDist) {
-      bestDist = dist;
-      bestU = up;
-    }
-  }
+  const bestU = _nearestSpineU(center.x, center.y);
 
   const year = Math.round(tMin + bestU * (tMax - tMin));
   const absY = Math.abs(year);
