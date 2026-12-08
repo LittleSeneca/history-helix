@@ -6,7 +6,7 @@
 //   - segData / segColorIdx: contiguous segment buffers for zero-copy WebGL2 upload
 //   - CSR 64×64 uniform grid: O(1) exact geometric strand picking + viewport culling
 
-import { R, THETA, pointOnSurfaceInto } from "./helix.js";
+import { R, THETA, pointOnSurfaceInto, spreadScale } from "./helix.js";
 import { colorIndex } from "../render/palette.js";
 
 const GRID_W = 64;
@@ -100,8 +100,9 @@ export function buildStrandGeometry(strands) {
       const cOff = (pStart + k) * 2;
       if (hasBraid) {
         const phi = braidA + braidTwist * uVal;
-        const dr = braidR * Math.cos(phi);
-        const dz = braidR * Math.sin(phi);
+        const localR = braidR * spreadScale(uVal);
+        const dr = localR * Math.cos(phi);
+        const dz = localR * Math.sin(phi);
         pointOnSurfaceInto(uVal, R(uVal) + dr, phase, coords, cOff, dz);
       } else {
         pointOnSurfaceInto(uVal, R(uVal) + rho, phase, coords, cOff);
