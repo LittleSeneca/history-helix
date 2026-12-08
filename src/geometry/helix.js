@@ -4,7 +4,7 @@
 // C-1: R(u) now varies with local population density so the coil widens
 // in the crowded modern era and narrows in the sparse ancient turns.
 
-import { TURNS, LEAN_DEG, SQUASH, R_BASE, DENSITY_GAIN, tMin, tMax } from "../config.js";
+import { TURNS, LEAN_DEG, SQUASH, R_BASE, DENSITY_GAIN, SPREAD, tMin, tMax } from "../config.js";
 
 // Re-export for consumers (coil.js, tests)
 export { R_BASE, tMin, tMax };
@@ -13,6 +13,12 @@ export { R_BASE, tMin, tMax };
 
 /** @type {number[]|null} — cached density norm values along u */
 let _densityCache = null;
+/** @type {Float64Array|null} — cumulative axial rise cache matched to local R(u) */
+let _riseCache = null;
+let _boundsCache = null;
+
+const PITCH_PER_RADIUS_BASE = 1.80; // open 3D loop spacing along the slender neck
+const PITCH_PER_RADIUS_TOP = 1.55;  // generous open separation between wide modern funnel turns
 
 /**
  * Normalized population density at position u (0..1).
@@ -27,6 +33,25 @@ export function densityNorm(u) {
   if (idx < 0) idx = 0;
   else if (idx > last) idx = last;
   return _densityCache[idx];
+}
+
+function _rebuildRiseCache() {
+  const N = 500;
+  const cache = new Float64Array(N + 1);
+  const du = 1 / N;
+  let acc = 0;
+  let prevR = R(0);
+  cache[0] = 0;
+  for (let i = 1; i <= N; i++) {
+    const up = i * du;
+    const curR = R(up);
+    const pitchPerR = PITCH_PER_RADIUS_BASE + (PITCH_PER_RADIUS_TOP - PITCH_PER_RADIUS_BASE) * up;
+    acc += 0.5 * (prevR + curR) * TURNS * pitchPerR * du;
+    cache[i] = -acc;
+    prevR = curR;
+  }
+  _riseCache = cache;
+  _boundsCache = null;
 }
 
 /**
@@ -46,23 +71,24 @@ export function buildDensityCache(popFn) {
   const logMax = Math.log10(Math.max(...pops));
   const logRange = logMax - logMin || 1;
   _densityCache = pops.map(p => (Math.log10(p) - logMin) / logRange);
+  _rebuildRiseCache();
 }
 
 /**
  * Smooth funnel expansion factor 0..1 across time u.
- * Blends continuous time flare (u^1.5) with log-normalized population density
- * so the helix opens steadily from a narrow ancient neck and flares dramatically
- * through the modern population explosion.
+ * Blends continuous time flare (u^2.35) with log-normalized population density (d^1.8)
+ * so the 15-turn helix opens from a needle-thin ancient neck and flares dramatically
+ * into a wide modern funnel mouth.
  * @param {number} uVal — normalised time 0..1
  * @returns {number} 0..1
  */
 export function funnelFactor(uVal) {
   const uc = uVal < 0 ? 0 : uVal > 1 ? 1 : uVal;
-  return 0.40 * Math.pow(uc, 1.5) + 0.60 * densityNorm(uc);
+  return 0.24 * Math.pow(uc, 2.35) + 0.76 * Math.pow(densityNorm(uc), 1.8);
 }
 
 /**
- * Coil radius at normalised position u — expands forward in time like a funnel.
+ * Coil radius at normalised position u — flares dramatically like a funnel.
  * R(u) = R_BASE + DENSITY_GAIN * funnelFactor(u)
  * @param {number} u — normalised time 0..1
  * @returns {number} radius in scene px
@@ -72,19 +98,19 @@ export function R(u) {
 }
 
 /**
- * Local braid cross-section scale 0.16..1.0 along the funnel:
- * tight and focused at the ancient neck, opening into a loose airy plume at the mouth.
+ * Local braid cross-section scale 0.012..1.0 along the funnel:
+ * tight gossamer neck (~14 px) at 2,000 BCE blooming into a 5× wider
+ * billowing cloud (SPREAD = 1150 px) at the modern funnel mouth.
  * @param {number} uVal — normalised time 0..1
  * @returns {number}
  */
 export function spreadScale(uVal) {
-  return 0.16 + 0.84 * funnelFactor(uVal);
+  const f = funnelFactor(uVal);
+  return 0.012 + 0.988 * Math.pow(f, 1.35);
 }
 
 // ── Coil dimensions (scene pixels) ─────────────────────────
 
-// Explicit elongated corkscrew axis (decoupled from slender R_BASE)
-export const LEN = 2700;
 const LEAN_RAD = (LEAN_DEG * Math.PI) / 180;
 export const COS_LEAN = Math.cos(LEAN_RAD);
 export const SIN_LEAN = Math.sin(LEAN_RAD);
@@ -92,13 +118,21 @@ export const THETA = 2 * Math.PI * TURNS;
 
 /**
  * Axial rise along the helix spine (scene px, negative = upward).
- * Pitch expands smoothly along the funnel so narrow ancient coils form clean 3D loops
- * while wide modern turns spread out with generous breathing room.
+ * Integrated proportionally to local R(u) so every single turn — from the tiny
+ * ancient neck to the huge flared mouth — forms a clean, proportional 3D helical ring.
  */
 function riseY(uVal) {
+  if (!_riseCache) _rebuildRiseCache();
   const uc = uVal < 0 ? 0 : uVal > 1 ? 1 : uVal;
-  return -LEN * (0.35 * uc + 0.65 * Math.pow(uc, 1.65));
+  const last = _riseCache.length - 1;
+  const pos = uc * last;
+  const i0 = Math.floor(pos);
+  const i1 = i0 < last ? i0 + 1 : last;
+  const frac = pos - i0;
+  return _riseCache[i0] + (_riseCache[i1] - _riseCache[i0]) * frac;
 }
+
+export const LEN = Math.abs(riseY(1));
 
 // ── Normalized position 0..1 ───────────────────────────────
 export function u(t) {
@@ -159,19 +193,21 @@ export function pointOnSurfaceInto(uVal, radius, phaseOffset, out, offset, axial
 
 // ── Bounding box of the projected spine ─────────────────────
 
-const _boundsCache = (() => {
-  const N = 2000;
-  let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
-  for (let i = 0; i <= N; i++) {
-    const p = project(i / N);
-    if (p.x < xMin) xMin = p.x;
-    if (p.x > xMax) xMax = p.x;
-    if (p.y < yMin) yMin = p.y;
-    if (p.y > yMax) yMax = p.y;
-  }
-  return { xMin, xMax, yMin, yMax, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2 };
-})();
-
 export function getBounds() {
+  if (!_boundsCache) {
+    const N = 2000;
+    let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+    for (let i = 0; i <= N; i++) {
+      const up = i / N;
+      const p = project(up);
+      const pad = SPREAD * spreadScale(up) * 1.05;
+      const topExtra = pad * 0.25;
+      if (p.x - pad < xMin) xMin = p.x - pad;
+      if (p.x + pad > xMax) xMax = p.x + pad;
+      if (p.y - pad - topExtra < yMin) yMin = p.y - pad - topExtra;
+      if (p.y + pad > yMax) yMax = p.y + pad;
+    }
+    _boundsCache = { xMin, xMax, yMin, yMax, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2 };
+  }
   return _boundsCache;
 }

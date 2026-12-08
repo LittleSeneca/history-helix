@@ -14,9 +14,9 @@ const GRID_H = 64;
 const MAX_ARC_STEP_RAD = 0.11; // ~6.3° → < 0.52 scene-px sagitta error at R=350
 const MIN_SEGMENTS = 2;
 const MAX_SEGMENTS = 12;
-// Loose, relaxed helical braid twist: ~5 gentle weaves across the 4,026-year helix
-// (~0.83 twists/turn) with per-strand drift so threads cross lazily with breathing room.
-const BRAID_TWIST = 2 * Math.PI * 5;
+// Loose, flowing helical braid twist: ~3.5 gentle weaves across the 4,026-year helix
+// with per-strand drift so wide outer funnel threads sweep smoothly without bristling.
+const BRAID_TWIST = 2 * Math.PI * 3.5;
 
 /**
  * Compute adaptive segment count for a strand spanning [u0, u1].

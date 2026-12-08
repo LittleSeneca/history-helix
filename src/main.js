@@ -327,6 +327,7 @@ async function init() {
 
   // Build density cache and invalidate geometry caches derived from R(u)
   buildDensityCache(pop);
+  viewport.fitToBounds();
   invalidateStaticPaths();
   invalidateOverlayGeometry();
   invalidateEraSpineCache();

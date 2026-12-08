@@ -23,7 +23,7 @@ import { toScreen, getZoom, getViewCenter } from "../interaction/viewport.js";
 
 const SPINE_SAMPLES = 600;
 const ENVELOPE_SAMPLES = 300;
-const STRAND_ALPHA = 0.90;
+const STRAND_ALPHA = 0.82;
 const DIM_ALPHA_RATIO = 0.15 / STRAND_ALPHA; // dimmed hover backdrop ≈ 0.15 effective alpha
 const MAX_CACHE_DIM = 3200; // cap backing canvas size to limit VRAM/RAM on retina screens
 const FAST_GPU_THRESHOLD_MS = 8; // below this, re-rasterize crisp WebGL2 every gesture frame
@@ -67,7 +67,7 @@ function _ensureEnvelopePath() {
   for (let i = 0; i <= samples; i++) {
     const up = i / samples;
     const pt = project(up);
-    const halfWidth = SPREAD * 0.72 * spreadScale(up);
+    const halfWidth = SPREAD * 0.32 * spreadScale(up);
 
     const ptAhead = project(Math.min(1, up + eps));
     const ptBehind = project(Math.max(0, up - eps));
@@ -122,9 +122,9 @@ export function drawPopulationEnvelope(ctx) {
   ctx.save();
   _applyViewportTransform(ctx);
   const path = _ensureEnvelopePath();
-  ctx.fillStyle = "rgba(90,125,154,0.20)";
+  ctx.fillStyle = "rgba(90,125,154,0.06)";
   ctx.fill(path);
-  ctx.strokeStyle = "rgba(90,125,154,0.30)";
+  ctx.strokeStyle = "rgba(90,125,154,0.12)";
   ctx.lineWidth = 1.0 / _normalizedLineWidth();
   ctx.stroke(path);
   ctx.restore();
@@ -305,7 +305,7 @@ function _applyViewportTransform(ctx) {
 }
 
 function _normalizedLineWidth() {
-  return Math.max(0.3, getZoom());
+  return Math.max(0.02, getZoom());
 }
 
 // ── Offscreen strands layer rasterization ───────────────────
@@ -339,7 +339,8 @@ function _rasterizeCache(vw, vh, viewX, viewY, zoom, dpr) {
   const scalePx = zoom * dpr;
   const offsetX = (-viewX * zoom + vw / 2 + padX) * dpr;
   const offsetY = (-viewY * zoom + vh / 2 + padY) * dpr;
-  const lwScene = 0.8 / Math.max(0.3, zoom);
+  const strokeCss = 0.55 + 0.25 * Math.min(1, zoom / 0.8);
+  const lwScene = strokeCss / Math.max(0.02, zoom);
   const strokePx = lwScene * scalePx;
 
   if (!_cacheCanvas) {
