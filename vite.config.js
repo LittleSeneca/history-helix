@@ -103,9 +103,8 @@ function buildCompactPayloads(dataDir) {
       qids.push(/^Q\d+$/.test(q) ? Number(q.slice(1)) : q);
       births.push(p.birth);
       spans.push(p.death - p.birth);
-      // coil.js only reads (idHash % 1000) and (idHash % 200); since 1000 % 200 === 0,
-      // storing (hash % 1000) is bit-for-bit identical while cutting payload entropy by ~70%.
-      hashes.push(hashCode(p.id || p.name || "") % 1000);
+      // 20-bit hash (0..1048575) feeds Murmur3 mix32() in coil.js for uncorrelated 2D braid coords
+      hashes.push(hashCode(p.id || p.name || "") & 0xfffff);
     }
 
     payloads.set(

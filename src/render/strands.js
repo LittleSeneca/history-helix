@@ -242,9 +242,48 @@ export function buildStrandBatches(strands) {
   return _buildPalettePaths(geom, 0, geom.strandCount);
 }
 
+const INTERLEAVE_LAYERS = 8;
+
+function _buildInterleavedBatches(geom, start, end) {
+  // Split strands into interleaved passes and walk the 64-color wheel with
+  // coprime stride 23 so adjacent strokes span opposite hues — keeping even
+  // the densest modern braid sections a balanced multicolor pastel weave.
+  const layers = Array.from({ length: INTERLEAVE_LAYERS }, () => new Map());
+  const { strandPalette, offsets, coords } = geom;
+
+  for (let i = start; i < end; i++) {
+    const layer = layers[i & (INTERLEAVE_LAYERS - 1)];
+    const idx = strandPalette[i];
+    let batch = layer.get(idx);
+    if (!batch) {
+      batch = new Path2D();
+      layer.set(idx, batch);
+    }
+    const pStart = offsets[i];
+    const pEnd = offsets[i + 1];
+    if (pEnd <= pStart) continue;
+    batch.moveTo(coords[pStart * 2], coords[pStart * 2 + 1]);
+    for (let p = pStart + 1; p < pEnd; p++) {
+      batch.lineTo(coords[p * 2], coords[p * 2 + 1]);
+    }
+  }
+
+  const drawList = [];
+  for (let l = 0; l < INTERLEAVE_LAYERS; l++) {
+    const layer = layers[l];
+    const rot = (l * 11) % PALETTE_SIZE;
+    for (let k = 0; k < PALETTE_SIZE; k++) {
+      const idx = (k * 23 + rot) % PALETTE_SIZE;
+      const path = layer.get(idx);
+      if (path) drawList.push([idx, path]);
+    }
+  }
+  return drawList;
+}
+
 function _ensureFallbackBatches() {
   if (_fallbackBatches || !_geometry) return _fallbackBatches;
-  _fallbackBatches = _buildPalettePaths(_geometry, 0, _geometry.strandCount);
+  _fallbackBatches = _buildInterleavedBatches(_geometry, 0, _geometry.strandCount);
   return _fallbackBatches;
 }
 
@@ -269,7 +308,7 @@ function _ensureFallbackChunks() {
       if (strandBounds[bOff + 3] > maxY) maxY = strandBounds[bOff + 3];
     }
 
-    chunks.push({ minX, minY, maxX, maxY, batches: _buildPalettePaths(_geometry, start, end) });
+    chunks.push({ minX, minY, maxX, maxY, batches: _buildInterleavedBatches(_geometry, start, end) });
   }
 
   _fallbackChunks = chunks;

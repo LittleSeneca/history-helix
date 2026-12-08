@@ -62,7 +62,7 @@ export function R(u) {
 
 // LEN uses R_BASE so the coil's vertical pitch stays constant even
 // as the local radius bulges with density.
-export const LEN = R_BASE * TURNS * 0.45; // total coil height in local space before rotation
+export const LEN = R_BASE * TURNS * 1.40; // elongated corkscrew axis in local space before rotation
 const LEAN_RAD = (LEAN_DEG * Math.PI) / 180;
 export const COS_LEAN = Math.cos(LEAN_RAD);
 export const SIN_LEAN = Math.sin(LEAN_RAD);
@@ -114,11 +114,13 @@ export function pointOnSurface(u, radius, phaseOffset) {
 /**
  * Zero-allocation variant of pointOnSurface that writes (x, y) into a
  * Float32Array at out[offset] and out[offset + 1].
+ * Optional `axialOffset` shifts along the coil's local vertical axis so threads
+ * occupy a cylindrical 3D braid cross-section around the spine.
  */
-export function pointOnSurfaceInto(uVal, radius, phaseOffset, out, offset) {
+export function pointOnSurfaceInto(uVal, radius, phaseOffset, out, offset, axialOffset = 0) {
   const th = THETA * uVal + phaseOffset;
   const lx = radius * Math.cos(th);
-  const ly = -LEN * uVal + SQUASH * radius * Math.sin(th);
+  const ly = -LEN * uVal + axialOffset + SQUASH * radius * Math.sin(th);
   out[offset] = lx * COS_LEAN - ly * SIN_LEAN;
   out[offset + 1] = lx * SIN_LEAN + ly * COS_LEAN;
 }
