@@ -49,24 +49,56 @@ export function buildDensityCache(popFn) {
 }
 
 /**
- * Coil radius at normalised position u — varies with local density.
- * R(u) = R_BASE + DENSITY_GAIN * densityNorm(u)
+ * Smooth funnel expansion factor 0..1 across time u.
+ * Blends continuous time flare (u^1.5) with log-normalized population density
+ * so the helix opens steadily from a narrow ancient neck and flares dramatically
+ * through the modern population explosion.
+ * @param {number} uVal — normalised time 0..1
+ * @returns {number} 0..1
+ */
+export function funnelFactor(uVal) {
+  const uc = uVal < 0 ? 0 : uVal > 1 ? 1 : uVal;
+  return 0.40 * Math.pow(uc, 1.5) + 0.60 * densityNorm(uc);
+}
+
+/**
+ * Coil radius at normalised position u — expands forward in time like a funnel.
+ * R(u) = R_BASE + DENSITY_GAIN * funnelFactor(u)
  * @param {number} u — normalised time 0..1
  * @returns {number} radius in scene px
  */
 export function R(u) {
-  return R_BASE + DENSITY_GAIN * densityNorm(u);
+  return R_BASE + DENSITY_GAIN * funnelFactor(u);
+}
+
+/**
+ * Local braid cross-section scale 0.16..1.0 along the funnel:
+ * tight and focused at the ancient neck, opening into a loose airy plume at the mouth.
+ * @param {number} uVal — normalised time 0..1
+ * @returns {number}
+ */
+export function spreadScale(uVal) {
+  return 0.16 + 0.84 * funnelFactor(uVal);
 }
 
 // ── Coil dimensions (scene pixels) ─────────────────────────
 
-// LEN uses R_BASE so the coil's vertical pitch stays constant even
-// as the local radius bulges with density.
-export const LEN = R_BASE * TURNS * 1.40; // elongated corkscrew axis in local space before rotation
+// Explicit elongated corkscrew axis (decoupled from slender R_BASE)
+export const LEN = 2700;
 const LEAN_RAD = (LEAN_DEG * Math.PI) / 180;
 export const COS_LEAN = Math.cos(LEAN_RAD);
 export const SIN_LEAN = Math.sin(LEAN_RAD);
 export const THETA = 2 * Math.PI * TURNS;
+
+/**
+ * Axial rise along the helix spine (scene px, negative = upward).
+ * Pitch expands smoothly along the funnel so narrow ancient coils form clean 3D loops
+ * while wide modern turns spread out with generous breathing room.
+ */
+function riseY(uVal) {
+  const uc = uVal < 0 ? 0 : uVal > 1 ? 1 : uVal;
+  return -LEN * (0.35 * uc + 0.65 * Math.pow(uc, 1.65));
+}
 
 // ── Normalized position 0..1 ───────────────────────────────
 export function u(t) {
@@ -98,7 +130,7 @@ export function project(u) {
   const th = THETA * u;
   const r = R(u);
   const lx = r * Math.cos(th);
-  const ly = -LEN * u + SQUASH * r * Math.sin(th);
+  const ly = riseY(u) + SQUASH * r * Math.sin(th);
   return rotate(lx, ly);
 }
 
@@ -107,7 +139,7 @@ export function project(u) {
 export function pointOnSurface(u, radius, phaseOffset) {
   const th = THETA * u + phaseOffset;
   const lx = radius * Math.cos(th);
-  const ly = -LEN * u + SQUASH * radius * Math.sin(th);
+  const ly = riseY(u) + SQUASH * radius * Math.sin(th);
   return rotate(lx, ly);
 }
 
@@ -120,7 +152,7 @@ export function pointOnSurface(u, radius, phaseOffset) {
 export function pointOnSurfaceInto(uVal, radius, phaseOffset, out, offset, axialOffset = 0) {
   const th = THETA * uVal + phaseOffset;
   const lx = radius * Math.cos(th);
-  const ly = -LEN * uVal + axialOffset + SQUASH * radius * Math.sin(th);
+  const ly = riseY(uVal) + axialOffset + SQUASH * radius * Math.sin(th);
   out[offset] = lx * COS_LEAN - ly * SIN_LEAN;
   out[offset + 1] = lx * SIN_LEAN + ly * COS_LEAN;
 }

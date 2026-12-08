@@ -1,10 +1,10 @@
 // Geometry and render constants — single source of truth (DESIGN.md §2)
 
-export const TURNS = 6;
-export const R_BASE = 180;           // base coil radius (scene px) — ancient, sparse end
-export const DENSITY_GAIN = 170;     // R(u) ranges from R_BASE to R_BASE + DENSITY_GAIN
-export const SPREAD = 48;            // radial braid spread (loose, airy multi-threaded braid)
-export const LEAN_DEG = 32;
+export const TURNS = 7;
+export const R_BASE = 70;            // slender ancient funnel neck (scene px)
+export const DENSITY_GAIN = 580;     // R(u) flares from R_BASE (70) to R_BASE + DENSITY_GAIN (650)
+export const SPREAD = 115;           // max radial braid spread at the wide modern funnel mouth
+export const LEAN_DEG = 38;
 export const SQUASH = 0.45;
 export const BUDGET = 60_000;
 

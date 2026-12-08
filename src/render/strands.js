@@ -13,14 +13,13 @@
 //      frame. On slower/software GPUs, active gestures blit the affine-transformed cache at
 //      locked 60 FPS and crisp-refresh on settle (~100 ms).
 
-import { project, tMin, tMax } from "../geometry/helix.js";
+import { project, spreadScale } from "../geometry/helix.js";
 import { SPREAD } from "../config.js";
 import { strandPath } from "../geometry/coil.js";
 import { buildStrandGeometry, traceStrandFromGeometry } from "../geometry/strand-geometry.js";
 import { colorIndex, colorAt, PALETTE_SIZE } from "./palette.js";
 import { createWebGLStrandRenderer } from "./webgl-strands.js";
 import { toScreen, getZoom, getViewCenter } from "../interaction/viewport.js";
-import { pop } from "../data/load.js";
 
 const SPINE_SAMPLES = 600;
 const ENVELOPE_SAMPLES = 300;
@@ -59,23 +58,6 @@ function _ensureEnvelopePath() {
   if (_envelopePath) return _envelopePath;
 
   const samples = ENVELOPE_SAMPLES;
-  const pops = new Float64Array(samples + 1);
-  let minPop = Infinity;
-  let maxPop = -Infinity;
-
-  for (let i = 0; i <= samples; i++) {
-    const up = i / samples;
-    const year = tMin + up * (tMax - tMin);
-    const v = Math.max(1, pop(year));
-    pops[i] = v;
-    if (v < minPop) minPop = v;
-    if (v > maxPop) maxPop = v;
-  }
-
-  const logMin = Math.log10(minPop);
-  const logMax = Math.log10(maxPop);
-  const logRange = logMax - logMin || 1;
-
   const upperX = new Float32Array(samples + 1);
   const upperY = new Float32Array(samples + 1);
   const lowerX = new Float32Array(samples + 1);
@@ -85,8 +67,7 @@ function _ensureEnvelopePath() {
   for (let i = 0; i <= samples; i++) {
     const up = i / samples;
     const pt = project(up);
-    const frac = (Math.log10(pops[i]) - logMin) / logRange;
-    const halfWidth = 4 + frac * (SPREAD * 0.72);
+    const halfWidth = SPREAD * 0.72 * spreadScale(up);
 
     const ptAhead = project(Math.min(1, up + eps));
     const ptBehind = project(Math.max(0, up - eps));

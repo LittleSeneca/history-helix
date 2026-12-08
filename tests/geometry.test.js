@@ -9,6 +9,7 @@ import {
   pointOnSurface,
   R,
   R_BASE,
+  spreadScale,
 } from "../src/geometry/helix.js";
 import { TURNS } from "../src/config.js";
 
@@ -206,6 +207,14 @@ describe("strandPoints(u0, u1, rho, phase)", () => {
     const p2 = project(u);
     expect(p1.x).toBeCloseTo(p2.x, 10);
     expect(p1.y).toBeCloseTo(p2.y, 10);
+  });
+
+  it("expands like a funnel in both coil radius R(u) and braid spreadScale(u)", () => {
+    expect(R(1)).toBeGreaterThan(R(0) * 5);
+    expect(R(0.5)).toBeGreaterThan(R(0));
+    expect(R(1)).toBeGreaterThan(R(0.5));
+    expect(spreadScale(1)).toBeGreaterThan(spreadScale(0) * 4);
+    expect(spreadScale(0.5)).toBeGreaterThan(spreadScale(0));
   });
 });
 
