@@ -90,8 +90,11 @@ function buildCompactPayloads(dataDir) {
     );
   }
 
+  const peopleCompactPath = resolve(dataDir, "people.compact.json");
   const peoplePath = resolve(dataDir, "people.json");
-  if (existsSync(peoplePath)) {
+  if (existsSync(peopleCompactPath)) {
+    payloads.set("people.compact.json", readFileSync(peopleCompactPath, "utf8"));
+  } else if (existsSync(peoplePath)) {
     const raw = JSON.parse(readFileSync(peoplePath, "utf8"));
     const names = [];
     const qids = [];
@@ -191,6 +194,21 @@ function optimizedDataPlugin() {
 
   return {
     name: "optimized-data",
+    transformIndexHtml: {
+      order: "post",
+      handler() {
+        return [
+          "demographics.compact.json",
+          "events.compact.json",
+          "people.compact.json",
+          "threads.compact.json",
+        ].map((file) => ({
+          tag: "link",
+          attrs: { rel: "preload", as: "fetch", crossorigin: "", href: `/data/${file}` },
+          injectTo: "head-prepend",
+        }));
+      },
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const urlPath = (req.url || "").split("?")[0];
@@ -225,7 +243,16 @@ function optimizedDataPlugin() {
       if (!existsSync(from)) return;
 
       mkdirSync(distData, { recursive: true });
-      cpSync(from, distData, { recursive: true });
+      cpSync(from, distData, {
+        recursive: true,
+        filter: (src) => {
+          // Skip legacy uncompacted people.json when prebuilt people.compact.json exists
+          if (src.endsWith("/people.json") && existsSync(resolve(from, "people.compact.json"))) {
+            return false;
+          }
+          return true;
+        },
+      });
 
       const payloads = buildCompactPayloads(from);
       for (const [name, content] of payloads) {

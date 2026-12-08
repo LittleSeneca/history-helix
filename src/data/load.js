@@ -111,7 +111,7 @@ export async function loadPeople() {
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.v === 1 && Array.isArray(data.names)) {
-        const { names, qids, births, spans, sitelinks, hashes } = data;
+        const { names, qids, births, spans, sitelinks, ongoing, hashes } = data;
         const n = names.length;
         const people = new Array(n);
         for (let i = 0; i < n; i++) {
@@ -123,6 +123,7 @@ export async function loadPeople() {
             qid,
             birth,
             death: birth + spans[i],
+            ongoing: ongoing ? Boolean(ongoing[i]) : false,
             sitelinks: sitelinks ? sitelinks[i] : 25,
             _idHash: hashes[i],
           };

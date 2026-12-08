@@ -4,7 +4,8 @@ One rotatable 3D corkscrew through human history.
 
 Time is the coil's angle, expanding from a slender ancient neck into a wide modern funnel. Every
 major event fires a leader line into the thread, and the funnel itself weaves together **seven
-universal historical thread categories** — **People** (27,944 real biographies), **Countries &
+universal historical thread categories** — **People** (141,799 real biographies: 120,802 historical
+and 20,997 living notable figures), **Countries &
 Empires**, **Wars & Conflicts**, **Dynasties & Civilizations**, **Movements & Religions**,
 **Institutions & Alliances**, and **Pandemics & Crises** — all sourced directly from Wikidata with
 full provenance.
@@ -29,10 +30,12 @@ full provenance.
   directly onto their parent 3D strand lines. Seismic landmarks appear far out at `1×` overview;
   zooming in (all the way to **`400×`** with a telephoto focal floor) logarithmically blooms
   thousands of smaller discrete dots and illuminates each dot's parent line on hover or click.
-- **Live Wikipedia Side Panel:** Clicking any discrete event dot, landmark label, or historical
-  line opens a slide-over side panel that resolves the Wikidata QID and loads the live article
+- **Live Wikipedia Side Panel & Clickable 3D Threads:** Clicking any discrete event dot, landmark
+  label, **or any 3D historical line** (person, country, war, dynasty, movement, institution, or
+  crisis) opens a slide-over side panel that resolves the Wikidata QID and loads the live article
   contents, lead image, and section navigation directly from English Wikipedia in the browser (zero
-  Wikipedia prose stored locally).
+  Wikipedia prose stored locally). Opening a thread also displays clickable **"Events on this
+  line"** chips for every discrete milestone anchored to that thread.
 - **Unified Search:** Jump directly to any event or historical thread (`Roman Empire`, `World War II`,
   `Tang dynasty`, `Black Death`, notable individuals, etc.).
 

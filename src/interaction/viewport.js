@@ -55,6 +55,7 @@ let _onUpdate = null;
 let _onLODChange = null;
 let _onCameraModeChange = null;
 let _onCanvasClick = null;
+let _onCanvasPointerDown = null;
 
 // Animation state for smooth camera preset transitions
 let _animRafId = 0;
@@ -430,6 +431,10 @@ export function onCanvasClick(cb) {
   _onCanvasClick = cb;
 }
 
+export function onCanvasPointerDown(cb) {
+  _onCanvasPointerDown = cb;
+}
+
 function _fireUpdate() {
   if (_onUpdate) _onUpdate();
 }
@@ -526,6 +531,7 @@ export function handleKeyboard(e) {
 // ── Mouse / touch pointer wiring ────────────────────────────
 
 const ORBIT_RAD_PER_PX = 0.0065;
+const DRAG_DEADZONE_PX = 4;
 const CLICK_MAX_DRAG_PX = 6;
 
 let _activeGesture = null; // null | "orbit" | "pan"
@@ -596,6 +602,9 @@ export function wireCanvas(canvas) {
       _downButton = e.button;
       _didMoveGesture = false;
       _hadPinchInStroke = false;
+      if (e.button === 0 && !e.shiftKey && _onCanvasPointerDown) {
+        _onCanvasPointerDown(e.clientX, e.clientY, e);
+      }
       try {
         canvas.setPointerCapture(e.pointerId);
       } catch {
@@ -634,13 +643,25 @@ export function wireCanvas(canvas) {
         _pinchCy = newCy;
         _pinchFresh.clear();
       } else if (_activeGesture && _touchPointers.size === 1) {
+        const travel = Math.hypot(e.clientX - _downX, e.clientY - _downY);
+        if (!_didMoveGesture) {
+          if (travel < DRAG_DEADZONE_PX) return;
+          _didMoveGesture = true;
+          const dx = e.clientX - _downX;
+          const dy = e.clientY - _downY;
+          _lastX = e.clientX;
+          _lastY = e.clientY;
+          if (_activeGesture === "orbit") {
+            orbit(dx * ORBIT_RAD_PER_PX, dy * ORBIT_RAD_PER_PX);
+          } else {
+            pan(dx, dy);
+          }
+          return;
+        }
         const dx = e.clientX - _lastX;
         const dy = e.clientY - _lastY;
         _lastX = e.clientX;
         _lastY = e.clientY;
-        if (Math.hypot(e.clientX - _downX, e.clientY - _downY) >= CLICK_MAX_DRAG_PX) {
-          _didMoveGesture = true;
-        }
         if (_activeGesture === "orbit") {
           orbit(dx * ORBIT_RAD_PER_PX, dy * ORBIT_RAD_PER_PX);
         } else {
@@ -648,13 +669,25 @@ export function wireCanvas(canvas) {
         }
       }
     } else if (_activeGesture) {
+      const travel = Math.hypot(e.clientX - _downX, e.clientY - _downY);
+      if (!_didMoveGesture) {
+        if (travel < DRAG_DEADZONE_PX) return;
+        _didMoveGesture = true;
+        const dx = e.clientX - _downX;
+        const dy = e.clientY - _downY;
+        _lastX = e.clientX;
+        _lastY = e.clientY;
+        if (_activeGesture === "orbit") {
+          orbit(dx * ORBIT_RAD_PER_PX, dy * ORBIT_RAD_PER_PX);
+        } else {
+          pan(dx, dy);
+        }
+        return;
+      }
       const dx = e.clientX - _lastX;
       const dy = e.clientY - _lastY;
       _lastX = e.clientX;
       _lastY = e.clientY;
-      if (Math.hypot(e.clientX - _downX, e.clientY - _downY) >= CLICK_MAX_DRAG_PX) {
-        _didMoveGesture = true;
-      }
       if (_activeGesture === "orbit") {
         orbit(dx * ORBIT_RAD_PER_PX, dy * ORBIT_RAD_PER_PX);
       } else {

@@ -326,8 +326,29 @@ def load_strand_index() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, 
         if low not in by_name or rec["sitelinks"] > by_name[low]["sitelinks"]:
             by_name[low] = rec
 
-    people_data = json.loads((DATA_DIR / "people.json").read_text("utf-8"))
-    for p in people_data.get("people", []):
+    compact_people = DATA_DIR / "people.compact.json"
+    if compact_people.exists():
+        cp = json.loads(compact_people.read_text("utf-8"))
+        qids = cp.get("qids", [])
+        names = cp.get("names", [])
+        births = cp.get("births", [])
+        spans = cp.get("spans", [])
+        sls = cp.get("sitelinks", [])
+        people_iter = [
+            {
+                "qid": f"Q{qids[i]}" if isinstance(qids[i], int) else str(qids[i]),
+                "name": names[i],
+                "birth": births[i],
+                "death": births[i] + spans[i],
+                "sitelinks": sls[i] if i < len(sls) else 12,
+            }
+            for i in range(len(names))
+        ]
+    else:
+        people_data = json.loads((DATA_DIR / "people.json").read_text("utf-8"))
+        people_iter = people_data.get("people", [])
+
+    for p in people_iter:
         qid = p.get("qid")
         if not qid or qid in by_qid:
             continue

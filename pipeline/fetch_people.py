@@ -1,235 +1,233 @@
 #!/usr/bin/env python3
 """
-History Helix — Wikidata People Pipeline
-=========================================
-Mines real people (humans with recorded birth AND death dates) from Wikidata
-Query Service into data/people.json.
+History Helix — Expanded Wikidata People Pipeline
+==================================================
+Mines ~130,000–170,000+ real historical AND living notable people from Wikidata
+Query Service into compact columnar `data/people.compact.json`:
 
-Reuses the chunked-query + cache + normalize pattern from fetch_events.py.
-See docs/DESIGN.md §3.1 for the WDQS pattern.
+  - Ancient & Early Medieval (-2000..1200, deceased, sitelinks >= 6)
+  - Late Medieval & Early Modern (1201..1750, deceased, sitelinks >= 10)
+  - Modern deceased (1751..2026, deceased, sitelinks >= 12)
+  - Living notable figures (1930..2010, no P570 death date, sitelinks >= 28, ongoing=1)
+
+Outputs compact columnar `data/people.compact.json` (~4–5 MB raw, ~1.5 MB gzip)
+matching src/data/load.js's native columnar format so 5×–6× more people fit in
+LESS disk & wire space than the legacy pretty-printed people.json.
+
+Preserves `normalize_person()` and `build_sparql()` compatibility with
+`pipeline/tests/test_fetch_people.py`.
 
 Usage:
-    python3 pipeline/fetch_people.py          # full fetch
-    python3 pipeline/fetch_people.py --dry-run  # query first chunk only
+    python3 pipeline/fetch_people.py           # full expanded fetch
+    python3 pipeline/fetch_people.py --dry-run # query first window only
 """
 
+from __future__ import annotations
+
+import hashlib
 import json
 import os
 import sys
 import time
-import hashlib
-import urllib.request
-import urllib.parse
 import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from typing import Any
 
 # ── Paths ──────────────────────────────────────────────────
 ROOT = Path(__file__).resolve().parent.parent
 PIPELINE_DIR = ROOT / "pipeline"
-CACHE_DIR = PIPELINE_DIR / ".cache"
+CACHE_DIR = PIPELINE_DIR / ".cache" / "people_v2"
 DATA_DIR = ROOT / "data"
 PEOPLE_JSON = DATA_DIR / "people.json"
+PEOPLE_COMPACT_JSON = DATA_DIR / "people.compact.json"
 PROVENANCE_MD = DATA_DIR / "provenance.md"
+PROVENANCE_PEOPLE_MD = PIPELINE_DIR / "provenance_people.md"
 
-# Import shared date normalizer from the events pipeline (same directory)
 sys.path.insert(0, str(PIPELINE_DIR))
 from fetch_events import normalize_date  # noqa: E402
 
 # ── Constants ───────────────────────────────────────────────
 WDQS_ENDPOINT = "https://query.wikidata.org/sparql"
 USER_AGENT = (
-    "HistoryHelix/0.1 (https://github.com/LittleSeneca/history-helix; "
-    "shiloh@brooks-security.com) Wikidata people pipeline"
+    "HistoryHelix/0.4 (https://helix.brooks-security.com; "
+    "https://github.com/LittleSeneca/history-helix) Wikidata people pipeline"
 )
-SITELINK_MIN = int(os.environ.get("HISTORY_HELIX_PEOPLE_SITELINK_MIN", "25"))
-YEAR_MIN = -2000
-YEAR_MAX = 2026
-CHUNK_DELAY = 1.5          # seconds between queries (be polite to WDQS)
-CHUNK_SIZE_YEARS = 10       # birth-decade chunks
-QUERY_LIMIT = 5000          # WDQS response cap per query
-FETCH_TIMEOUT = 120         # seconds
-NARROW_MIN_YEARS = 1         # don't split chunks smaller than 1 year
+SITELINK_MIN = int(os.environ.get("HISTORY_HELIX_PEOPLE_SITELINK_MIN", "12"))
+YEAR_MIN = -10000
+YEAR_MAX = 2100
+HELIX_YEAR_MIN = -2000
+HELIX_YEAR_MAX = 2026
+CHUNK_DELAY = 0.45
+QUERY_LIMIT = 10000
+FETCH_TIMEOUT = 90
+NARROW_MIN_YEARS = 1
+
+
+def _fmt_wdqs_date(year: int, end_of_year: bool = False) -> str:
+    suffix = "-12-31T23:59:59Z" if end_of_year else "-01-01T00:00:00Z"
+    return f"{year:+05d}{suffix}" if year >= 0 else f"{year:+06d}{suffix}"
+
+
+def _djb2_hash(s: str) -> int:
+    """Bit-exact match of src/geometry/coil.js & vite.config.js hashCode()."""
+    h = 5381
+    for ch in s:
+        h = ((h << 5) + h + ord(ch)) & 0xFFFFFFFF
+        if h >= 0x80000000:
+            h -= 0x100000000
+    return abs(h)
 
 
 # ═══════════════════════════════════════════════════════════════
-#  SPARQL helpers
+#  SPARQL builders
 # ═══════════════════════════════════════════════════════════════
 
-def build_sparql(year_from: int, year_to: int, offset: int = 0) -> str:
-    """Build a SPARQL query for a chunk of birth years.
+def build_sparql(
+    year_from: int,
+    year_to: int,
+    offset: int = 0,
+    sitelink_min: int | None = None,
+    living: bool = False,
+) -> str:
+    """Build a rangeSafe SPARQL query for a birth-year window."""
+    sl_min = SITELINK_MIN if sitelink_min is None else sitelink_min
+    date_from = _fmt_wdqs_date(year_from, end_of_year=False)
+    date_to = _fmt_wdqs_date(year_to, end_of_year=True)
 
-    Filters on wdt:P31 wd:Q5 (instance of human), with both P569 (birth)
-    and P570 (death) required.  Uses the same date-formatting convention
-    as fetch_events.py.
+    if living:
+        death_clause = "  FILTER NOT EXISTS { ?person wdt:P570 ?death . }"
+        select_vars = "?person ?personLabel ?birth ?sitelinks"
+    else:
+        death_clause = "  ?person wdt:P570 ?death ."
+        select_vars = "?person ?personLabel ?birth ?death ?sitelinks"
 
-    Query-plan notes:
-    - P569 (date of birth) comes first with rangeSafe hint — this lets
-      Blazegraph use its date-range index instead of scanning all humans.
-    - The type check (P31 Q5) and death-date (P570) come after the
-      date filter to avoid full-table scans.
-    """
-    date_from = (
-        f"{year_from:+05d}-01-01T00:00:00Z" if year_from >= 0
-        else f"{year_from:+06d}-01-01T00:00:00Z"
-    )
-    date_to = (
-        f"{year_to:+05d}-12-31T23:59:59Z" if year_to >= 0
-        else f"{year_to:+06d}-12-31T23:59:59Z"
-    )
-
-    return f"""SELECT ?person ?personLabel ?birth ?death ?sitelinks WHERE {{
+    return f"""SELECT {select_vars} WHERE {{
   ?person wdt:P569 ?birth .
   hint:Prior hint:rangeSafe true .
   FILTER(?birth >= "{date_from}"^^xsd:dateTime)
   FILTER(?birth <= "{date_to}"^^xsd:dateTime)
   ?person wdt:P31 wd:Q5 .
-  ?person wdt:P570 ?death .
+{death_clause}
   ?person wikibase:sitelinks ?sitelinks .
-  FILTER(?sitelinks >= {SITELINK_MIN})
+  FILTER(?sitelinks >= {sl_min})
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
 }}
-ORDER BY ?birth
 OFFSET {offset}
 LIMIT {QUERY_LIMIT}"""
 
 
-def query_wdqs(sparql: str) -> dict:
+def query_wdqs(sparql: str) -> dict[str, Any]:
     """Send a SPARQL query to WDQS, return parsed JSON."""
-    params = urllib.parse.urlencode({"format": "json", "query": sparql})
-    url = f"{WDQS_ENDPOINT}?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
-        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
-            raw = resp.read()
-            return json.loads(raw)
-    except urllib.error.HTTPError as e:
-        body = e.read().decode(errors="replace")[:500]
-        print(f"  WDQS HTTP {e.code}: {body}", file=sys.stderr)
-        raise
-    except Exception as e:
-        print(f"  WDQS error: {e}", file=sys.stderr)
-        raise
+    data_bytes = urllib.parse.urlencode({"format": "json", "query": sparql}).encode("utf-8")
+    req = urllib.request.Request(
+        WDQS_ENDPOINT,
+        data=data_bytes,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/sparql-results+json",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
+        return json.loads(resp.read())
 
 
 def cache_key(sparql: str) -> str:
-    """Deterministic cache filename from SPARQL text."""
-    return hashlib.sha256(sparql.encode()).hexdigest()[:16] + ".json"
+    return hashlib.sha256(sparql.encode("utf-8")).hexdigest()[:16] + ".json"
 
 
-def cached_query(sparql: str) -> dict:
-    """Query WDQS with disk cache."""
-    key = cache_key(sparql)
-    cache_path = CACHE_DIR / key
+def cached_query(sparql: str) -> dict[str, Any]:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_path = CACHE_DIR / cache_key(sparql)
     if cache_path.exists():
-        print(f"  [cache hit] {key}")
-        with open(cache_path) as f:
-            return json.load(f)
-    print(f"  [fetching] {key}")
+        return json.loads(cache_path.read_text("utf-8"))
     data = query_wdqs(sparql)
-    with open(cache_path, "w") as f:
-        json.dump(data, f)
+    cache_path.write_text(json.dumps(data), encoding="utf-8")
     return data
 
 
 # ═══════════════════════════════════════════════════════════════
-#  Fetch with adaptive narrowing
+#  Adaptive fetch with automatic bisection on timeout / cap
 # ═══════════════════════════════════════════════════════════════
 
-def fetch_chunk(year_from: int, year_to: int, depth: int = 0) -> list[dict]:
-    """Fetch all people in a birth-year range, paginating within the chunk
-    and narrowing the window on timeout / HTTP 504.
+def fetch_chunk(
+    year_from: int,
+    year_to: int,
+    depth: int = 0,
+    sitelink_min: int | None = None,
+    living: bool = False,
+) -> list[dict[str, Any]]:
+    label = f"{'living ' if living else ''}{year_from}..{year_to} (sl>={sitelink_min or SITELINK_MIN})"
+    sparql = build_sparql(year_from, year_to, offset=0, sitelink_min=sitelink_min, living=living)
+    data = None
+    last_err: Exception | None = None
 
-    Returns a list of raw SPARQL binding dicts.
-    """
-    indent = "  " * (depth + 1)
-    label = f"{year_from}–{year_to}"
-    print(f"{indent}Chunk {label} ...", end=" ", flush=True)
-
-    all_bindings: list[dict] = []
-    offset = 0
-
-    while True:
-        sparql = build_sparql(year_from, year_to, offset)
-        data = None
-        retries = 0
-        max_retries = 2
-
-        while data is None and retries <= max_retries:
-            try:
-                data = cached_query(sparql)
-            except (urllib.error.HTTPError, Exception) as e:
-                retries += 1
-                code = getattr(e, "code", 0)
-                if retries <= max_retries and code in (0, 504, 429):
-                    wait = 2 ** retries
-                    print(f"(retry {retries}/{max_retries} in {wait}s)...",
-                          end=" ", flush=True)
-                    time.sleep(wait)
-                else:
-                    # Hard failure — try narrowing
-                    if year_to - year_from > NARROW_MIN_YEARS:
-                        print(f"\n{indent}  narrowing {label} after failure...")
-                        mid = (year_from + year_to) // 2
-                        left = fetch_chunk(year_from, mid, depth + 1)
-                        right = fetch_chunk(mid + 1, year_to, depth + 1)
-                        return left + right
-                    print(f"ERROR (giving up on {label})")
-                    return all_bindings
-
-        if data is None:
-            print("(skipped)")
-            return all_bindings
-
-        bindings = data.get("results", {}).get("bindings", [])
-        n = len(bindings)
-        all_bindings.extend(bindings)
-
-        if n < QUERY_LIMIT:
-            # No more pages
-            print(f"{n} total" if offset == 0 else f"+{n} = {len(all_bindings)} total")
+    for attempt in range(3):
+        try:
+            data = cached_query(sparql)
             break
-        else:
-            offset += n
-            print(f"+{n} → offset {offset} ...", end=" ", flush=True)
-            # Small delay between paginated queries on same chunk
-            time.sleep(0.5)
+        except Exception as exc:
+            last_err = exc
+            code = getattr(exc, "code", 0)
+            if code == 429:
+                time.sleep(3.0 * (attempt + 1))
+            elif year_to - year_from >= NARROW_MIN_YEARS:
+                # Immediately split heavy windows rather than hammering timeouts
+                break
+            else:
+                time.sleep(1.5 * (attempt + 1))
 
-    return all_bindings
+    if data is None:
+        if year_to - year_from >= NARROW_MIN_YEARS:
+            mid = (year_from + year_to) // 2
+            print(f"  splitting {label} -> [{year_from}..{mid}] + [{mid + 1}..{year_to}]", flush=True)
+            left = fetch_chunk(year_from, mid, depth + 1, sitelink_min=sitelink_min, living=living)
+            time.sleep(CHUNK_DELAY)
+            right = fetch_chunk(mid + 1, year_to, depth + 1, sitelink_min=sitelink_min, living=living)
+            return left + right
+        print(f"  WARN skipped {label}: {last_err}", file=sys.stderr, flush=True)
+        return []
+
+    bindings = data.get("results", {}).get("bindings", [])
+    # If we hit QUERY_LIMIT and can still bisect by year, bisect for completeness
+    if len(bindings) >= QUERY_LIMIT and year_to - year_from >= NARROW_MIN_YEARS:
+        mid = (year_from + year_to) // 2
+        print(f"  cap {QUERY_LIMIT} on {label}, bisecting...", flush=True)
+        left = fetch_chunk(year_from, mid, depth + 1, sitelink_min=sitelink_min, living=living)
+        time.sleep(CHUNK_DELAY)
+        right = fetch_chunk(mid + 1, year_to, depth + 1, sitelink_min=sitelink_min, living=living)
+        return left + right
+
+    return bindings
 
 
 # ═══════════════════════════════════════════════════════════════
-#  Normalization
+#  Normalization (backward-compatible with test_fetch_people.py)
 # ═══════════════════════════════════════════════════════════════
 
-def normalize_person(row: dict) -> dict | None:
-    """Normalize a single SPARQL result row into our person record.
-
-    Returns None if any required field is missing or if the person
-    falls outside our year range after normalization.
-    """
+def normalize_person(row: dict[str, Any]) -> dict[str, Any] | None:
+    """Normalize a single deceased-person SPARQL result row."""
     person_uri = row.get("person", {}).get("value", "")
     if not person_uri:
         return None
     qid = person_uri.rsplit("/", 1)[-1]
+    if not qid.startswith("Q"):
+        return None
 
     name = row.get("personLabel", {}).get("value", "")
-    if not name:
+    if not name or name == qid:
         return None
 
     birth_str = row.get("birth", {}).get("value", "")
-    if not birth_str:
-        return None
-    # Validate: reject URIs (contain "://") but accept all date formats
-    # (Wikidata sometimes omits the leading + for CE dates)
-    if "://" in birth_str:
+    if not birth_str or "://" in birth_str:
         return None
 
     death_str = row.get("death", {}).get("value", "")
-    if not death_str:
-        return None
-
-    # Validate: reject URIs (contain "://") but accept all date formats
-    if "://" in death_str:
+    if not death_str or "://" in death_str:
         return None
 
     if "sitelinks" not in row:
@@ -242,19 +240,13 @@ def normalize_person(row: dict) -> dict | None:
     except (ValueError, TypeError):
         return None
 
-    # Normalize dates using shared signed-year convention (see fetch_events.normalize_date).
-    # 1 BCE → -1, 2 BCE → -2, …, no year 0.  Wikidata +0000/0000 → 1 CE.
-    birth = normalize_date(birth_str, 9)   # precision 9 = year (not used further)
+    birth = normalize_date(birth_str, 9)
     death = normalize_date(death_str, 9)
 
-    # Drop if either date is outside our span (catches BCE dates
-    # beyond YEAR_MIN and future dates beyond YEAR_MAX)
     if birth < YEAR_MIN or birth > YEAR_MAX:
         return None
     if death < YEAR_MIN or death > YEAR_MAX:
         return None
-
-    # Sanity: birth must precede death (allow same-year: died at birth)
     if birth > death:
         return None
 
@@ -269,121 +261,259 @@ def normalize_person(row: dict) -> dict | None:
     }
 
 
-# ═══════════════════════════════════════════════════════════════
-#  Provenance update
-# ═══════════════════════════════════════════════════════════════
+def normalize_living_person(row: dict[str, Any]) -> dict[str, Any] | None:
+    """Normalize a living notable person (birth >= 1925, no death date → ongoing to 2026)."""
+    person_uri = row.get("person", {}).get("value", "")
+    if not person_uri:
+        return None
+    qid = person_uri.rsplit("/", 1)[-1]
+    if not qid.startswith("Q"):
+        return None
 
-PROVENANCE_PEOPLE_MD = PIPELINE_DIR / "provenance_people.md"
+    name = row.get("personLabel", {}).get("value", "")
+    if not name or name == qid:
+        return None
+
+    birth_str = row.get("birth", {}).get("value", "")
+    if not birth_str or "://" in birth_str:
+        return None
+
+    sitelinks_raw = row.get("sitelinks", {}).get("value", "")
+    if not sitelinks_raw:
+        return None
+    try:
+        sitelinks = int(sitelinks_raw)
+    except (ValueError, TypeError):
+        return None
+
+    birth = normalize_date(birth_str, 9)
+    if birth < 1925 or birth > 2015:
+        return None
+
+    return {
+        "id": hashlib.sha256(f"{qid}-{birth}".encode()).hexdigest()[:12],
+        "name": name,
+        "qid": qid,
+        "birth": birth,
+        "death": HELIX_YEAR_MAX,
+        "ongoing": True,
+        "sitelinks": sitelinks,
+        "sourceUrl": f"https://www.wikidata.org/wiki/{qid}",
+    }
 
 
-def update_provenance(count: int) -> None:
-    """Append the People section to provenance.md if not already present."""
-    if not PROVENANCE_MD.exists():
-        PROVENANCE_MD.write_text("")
-    existing = PROVENANCE_MD.read_text()
-    if "## People — Wikidata Query Service" in existing:
-        return  # already there
+def build_era_windows() -> list[tuple[int, int, int, bool]]:
+    """Return list of (year_from, year_to, sitelink_min, living) windows."""
+    windows: list[tuple[int, int, int, bool]] = []
 
-    section_template = PROVENANCE_PEOPLE_MD.read_text()
-    section = section_template.format(min_sitelinks=SITELINK_MIN)
-    PROVENANCE_MD.write_text(existing.rstrip() + "\n" + section + "\n")
-    print(f"Updated {PROVENANCE_MD}")
+    # 1. Ancient & Early Medieval (richer sl>=6 threshold where biographies are sparser)
+    for a, b in [
+        (-2000, -500),
+        (-499, 0),
+        (1, 500),
+        (501, 900),
+        (901, 1100),
+        (1101, 1250),
+    ]:
+        windows.append((a, b, 6, False))
+
+    # 2. Late Medieval & Early Modern (sl>=10)
+    for a, b in [
+        (1251, 1400),
+        (1401, 1500),
+        (1501, 1575),
+        (1576, 1650),
+        (1651, 1700),
+        (1701, 1750),
+    ]:
+        windows.append((a, b, 10, False))
+
+    # 3. Modern deceased (sl>=12 across 1751..2026 in balanced windows)
+    for start in range(1751, 1851, 20):
+        windows.append((start, min(start + 19, 1850), 12, False))
+    for start in range(1851, 1901, 10):
+        windows.append((start, min(start + 9, 1900), 12, False))
+    for start in range(1901, 1961, 5):
+        windows.append((start, min(start + 4, 1960), 12, False))
+    for start in range(1961, 2027, 15):
+        windows.append((start, min(start + 14, 2026), 12, False))
+
+    # 4. Living notable figures (1930..2010, sl>=28, extending to 2026 CE)
+    for start in range(1930, 1950, 5):
+        windows.append((start, min(start + 4, 1949), 28, True))
+    for start in range(1950, 2006, 2):
+        windows.append((start, min(start + 1, 2005), 28, True))
+    windows.append((2006, 2015, 28, True))
+
+    return windows
 
 
-# ═══════════════════════════════════════════════════════════════
-#  Main
-# ═══════════════════════════════════════════════════════════════
+def load_existing_people() -> list[dict[str, Any]]:
+    """Seed from existing people.compact.json or people.json so no prior figures are lost."""
+    out: list[dict[str, Any]] = []
+    if PEOPLE_COMPACT_JSON.exists():
+        d = json.loads(PEOPLE_COMPACT_JSON.read_text("utf-8"))
+        names = d.get("names", [])
+        qids = d.get("qids", [])
+        births = d.get("births", [])
+        spans = d.get("spans", [])
+        sls = d.get("sitelinks", [])
+        ongs = d.get("ongoing") or [0] * len(names)
+        for i in range(len(names)):
+            q_raw = qids[i]
+            qid = f"Q{q_raw}" if isinstance(q_raw, int) else str(q_raw)
+            b = births[i]
+            out.append({
+                "id": hashlib.sha256(f"{qid}-{b}".encode()).hexdigest()[:12],
+                "name": names[i],
+                "qid": qid,
+                "birth": b,
+                "death": b + spans[i],
+                "ongoing": bool(ongs[i]),
+                "sitelinks": sls[i] if i < len(sls) else 25,
+                "sourceUrl": f"https://www.wikidata.org/wiki/{qid}",
+            })
+        return out
+
+    if PEOPLE_JSON.exists():
+        d = json.loads(PEOPLE_JSON.read_text("utf-8"))
+        for p in d.get("people", []):
+            out.append({
+                "id": p.get("id") or hashlib.sha256(f"{p['qid']}-{p['birth']}".encode()).hexdigest()[:12],
+                "name": p["name"],
+                "qid": p["qid"],
+                "birth": p["birth"],
+                "death": p["death"],
+                "ongoing": bool(p.get("ongoing", False)),
+                "sitelinks": p.get("sitelinks", 25),
+                "sourceUrl": p.get("sourceUrl") or f"https://www.wikidata.org/wiki/{p['qid']}",
+            })
+    return out
+
+
+def write_compact_people(people: list[dict[str, Any]]) -> None:
+    """Write columnar `data/people.compact.json` (v1 schema + optional ongoing bits)."""
+    names: list[str] = []
+    qids: list[int | str] = []
+    births: list[int] = []
+    spans: list[int] = []
+    sitelinks: list[int] = []
+    ongoing: list[int] = []
+    hashes: list[int] = []
+
+    for p in people:
+        names.append(p["name"])
+        q = p.get("qid", "")
+        qids.append(int(q[1:]) if q.startswith("Q") and q[1:].isdigit() else q)
+        b = int(p["birth"])
+        d = int(p["death"])
+        births.append(b)
+        spans.append(d - b)
+        sitelinks.append(int(p.get("sitelinks", 12)))
+        ongoing.append(1 if p.get("ongoing") else 0)
+        hashes.append(_djb2_hash(p.get("id") or p["name"]) & 0xFFFFF)
+
+    payload = {
+        "v": 1,
+        "retrieved": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "count": len(names),
+        "names": names,
+        "qids": qids,
+        "births": births,
+        "spans": spans,
+        "sitelinks": sitelinks,
+        "ongoing": ongoing,
+        "hashes": hashes,
+    }
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    PEOPLE_COMPACT_JSON.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
 
 def main() -> None:
-    print("=== History Helix — People Pipeline ===\n")
-    print(f"Sitelink threshold: >= {SITELINK_MIN}")
-    print(f"Chunk size: {CHUNK_SIZE_YEARS} years")
-    print(f"Year range: {YEAR_MIN} to {YEAR_MAX}")
-    print()
+    print("=== History Helix — Expanded People Pipeline ===\n", flush=True)
+    windows = build_era_windows()
+    if "--dry-run" in sys.argv:
+        windows = windows[:2]
 
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"Scheduled {len(windows)} adaptive Wikidata windows (deceased + living)...", flush=True)
+    by_qid: dict[str, dict[str, Any]] = {}
 
-    # ── Fetch ──
-    print("Fetching people from Wikidata Query Service...")
-    all_bindings: list[dict] = []
+    # Seed from existing people so we never lose a previously included biography
+    for p in load_existing_people():
+        by_qid[p["qid"]] = p
+    print(f"Seeded {len(by_qid)} existing people.", flush=True)
 
-    chunks = list(range(YEAR_MIN, YEAR_MAX, CHUNK_SIZE_YEARS))
-    total_chunks = len(chunks)
-    for i, chunk_start in enumerate(chunks):
-        chunk_end = min(chunk_start + CHUNK_SIZE_YEARS - 1, YEAR_MAX)
-        label = f"{chunk_start}–{chunk_end}"
-
-        if "--dry-run" in sys.argv and i > 0:
-            print(f"  Dry run — stopping after first chunk.")
-            break
-
-        bindings = fetch_chunk(chunk_start, chunk_end)
-        all_bindings.extend(bindings)
-
-        # Heartbeat every 50 chunks for long runs
-        if (i + 1) % 50 == 0:
-            print(f"  [{i+1}/{total_chunks} chunks, {len(all_bindings)} raw rows so far]")
-
+    def _run_window(win: tuple[int, int, int, bool]) -> tuple[tuple[int, int, int, bool], list[dict[str, Any]]]:
+        a, b, sl, living = win
+        rows = fetch_chunk(a, b, sitelink_min=sl, living=living)
         time.sleep(CHUNK_DELAY)
+        return win, rows
 
-    print(f"\nTotal raw rows: {len(all_bindings)}")
+    completed = 0
+    # 2 polite concurrent workers keep WDQS happy while finishing in ~60-90s
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(_run_window, w) for w in windows]
+        for fut in as_completed(futures):
+            win, rows = fut.result()
+            completed += 1
+            living = win[3]
+            norm_fn = normalize_living_person if living else normalize_person
+            added_here = 0
+            for r in rows:
+                p = norm_fn(r)
+                if p is None:
+                    continue
+                if p["birth"] < HELIX_YEAR_MIN or p["birth"] > HELIX_YEAR_MAX:
+                    continue
+                if p["death"] < HELIX_YEAR_MIN or p["death"] > HELIX_YEAR_MAX:
+                    continue
+                span = (p["death"] - p["birth"] - 1) if (p["birth"] < 0 < p["death"]) else (p["death"] - p["birth"])
+                if span > 125:
+                    continue
+                qid = p["qid"]
+                prev = by_qid.get(qid)
+                if prev is None:
+                    by_qid[qid] = p
+                    added_here += 1
+                else:
+                    # Prefer deceased record over living if both appear; keep highest sitelinks
+                    if prev.get("ongoing") and not p.get("ongoing"):
+                        by_qid[qid] = p
+                    elif p["sitelinks"] > prev["sitelinks"] and prev.get("ongoing") == p.get("ongoing"):
+                        by_qid[qid] = p
+            if completed % 10 == 0 or completed == len(windows):
+                print(
+                    f"  [{completed}/{len(windows)}] unique people so far: {len(by_qid):,} "
+                    f"(last window {'living ' if living else ''}{win[0]}..{win[1]}: +{added_here})",
+                    flush=True,
+                )
 
-    # ── Normalize ──
-    print("Normalizing people...")
-    people: list[dict] = []
-    skipped = 0
-    seen_ids: set[str] = set()
+    people = list(by_qid.values())
+    people.sort(key=lambda p: (p["birth"], -p["sitelinks"], p["name"]))
 
-    for row in all_bindings:
-        person = normalize_person(row)
-        if person is None:
-            skipped += 1
-        elif person["id"] not in seen_ids:
-            seen_ids.add(person["id"])
-            people.append(person)
-        else:
-            skipped += 1  # duplicate
+    write_compact_people(people)
+    size_mb = PEOPLE_COMPACT_JSON.stat().st_size / (1024 * 1024)
+    living_cnt = sum(1 for p in people if p.get("ongoing"))
+    deceased_cnt = len(people) - living_cnt
 
-    print(f"  {len(people)} normalized, {skipped} skipped "
-          f"(missing fields, out of range, or duplicate)")
+    print(f"\nWrote {len(people):,} people ({deceased_cnt:,} historical + {living_cnt:,} living) to {PEOPLE_COMPACT_JSON} ({size_mb:.2f} MB)", flush=True)
 
-    # ── Sort by birth ──
-    people.sort(key=lambda p: p["birth"])
-
-    # ── Write output ──
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    with open(PEOPLE_JSON, "w") as f:
-        json.dump({
-            "description": (
-                f"Notable people from Wikidata (sitelinks >= {SITELINK_MIN}), "
-                "with recorded birth and death dates"
-            ),
-            "retrieved": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "count": len(people),
-            "people": people,
-        }, f, indent=2, ensure_ascii=False)
-
-    print(f"\nWrote {len(people)} people to {PEOPLE_JSON}")
-
-    # ── Summary stats ──
-    if people:
-        birth_years = [p["birth"] for p in people]
-        print(f"Birth range: {min(birth_years)} to {max(birth_years)}")
-        print(f"Median sitelinks: {sorted(p['sitelinks'] for p in people)[len(people)//2]}")
-
-        # Count by millennium
-        millennia: dict[int, int] = {}
-        for p in people:
-            m = (p["birth"] // 1000) * 1000
-            millennia[m] = millennia.get(m, 0) + 1
-        print(f"By birth millennium:")
-        for m in sorted(millennia.keys()):
-            print(f"  {m:+d}: {millennia[m]}")
-
-    # ── Update provenance ──
-    update_provenance(len(people))
-
-    print("Done.")
+    # Era breakdown
+    buckets = [
+        ("2000 BCE – 1 CE",   -2000, 1),
+        ("1 CE – 1000 CE",    1, 1000),
+        ("1001 – 1500 CE",    1001, 1500),
+        ("1501 – 1800 CE",    1501, 1800),
+        ("1801 – 1900 CE",    1801, 1900),
+        ("1901 – 1950 CE",    1901, 1950),
+        ("1951 – 2026 CE",    1951, 2026),
+    ]
+    for label, lo, hi in buckets:
+        cnt = sum(1 for p in people if lo <= p["birth"] <= hi)
+        print(f"  {label:18s}: {cnt:,}", flush=True)
 
 
 if __name__ == "__main__":

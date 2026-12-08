@@ -30,7 +30,7 @@ function _formatEventSpan(ev) {
  * @param {{ onClose?: () => void, onFocusEvent?: (event: object) => void }} [handlers]
  */
 export function createWikiPanel(container, handlers = {}) {
-  const { onClose = null, onFocusEvent = null, onOpenParent = null } = handlers;
+  const { onClose = null, onFocusEvent = null, onOpenParent = null, onOpenEvent = null } = handlers;
 
   const aside = document.createElement("aside");
   aside.id = "helix-wiki-panel";
@@ -131,8 +131,38 @@ export function createWikiPanel(container, handlers = {}) {
   let _abortCtrl = null;
   let _requestSeq = 0;
 
-  function _setBodyLoading() {
+  function _buildChildEventsBar(event, accentColor) {
+    if (!event?.childEvents || event.childEvents.length === 0) return null;
+    const bar = document.createElement("div");
+    bar.className = "wiki-line-events";
+    bar.setAttribute("aria-label", "Events on this line");
+
+    const lbl = document.createElement("span");
+    lbl.className = "wiki-line-events-label";
+    lbl.textContent = "Events on this line:";
+    bar.appendChild(lbl);
+
+    for (const child of event.childEvents) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "wiki-line-event-chip";
+      chip.setAttribute("data-event-id", child.id || "");
+      chip.style.borderColor = `${accentColor}66`;
+      const yrText = child.year != null ? ` (${_fmtYear(child.year)})` : "";
+      chip.textContent = `${child.title}${yrText}`;
+      chip.addEventListener("click", () => {
+        if (onOpenEvent) onOpenEvent(child);
+      });
+      bar.appendChild(chip);
+    }
+    return bar;
+  }
+
+  function _setBodyLoading(event, accentColor) {
     body.innerHTML = "";
+    const childBar = _buildChildEventsBar(event, accentColor);
+    if (childBar) body.appendChild(childBar);
+
     const wrap = document.createElement("div");
     wrap.className = "wiki-loading";
 
@@ -150,8 +180,11 @@ export function createWikiPanel(container, handlers = {}) {
     body.appendChild(wrap);
   }
 
-  function _setBodyError(message, event) {
+  function _setBodyError(message, event, accentColor = "#d4a853") {
     body.innerHTML = "";
+    const childBar = _buildChildEventsBar(event, accentColor);
+    if (childBar) body.appendChild(childBar);
+
     const box = document.createElement("div");
     box.className = "wiki-status-box";
 
@@ -206,6 +239,7 @@ export function createWikiPanel(container, handlers = {}) {
       _setBodyError(
         `No English Wikipedia article was found directly for "${event.title || event.name}".`,
         event,
+        accentColor,
       );
       return;
     }
@@ -213,6 +247,12 @@ export function createWikiPanel(container, handlers = {}) {
     const articleWrap = document.createElement("article");
     articleWrap.className = "wiki-article";
     articleWrap.style.setProperty("--wiki-accent", accentColor);
+
+    // 0. Clickable discrete events anchored to this thread line
+    const childBar = _buildChildEventsBar(event, accentColor);
+    if (childBar) {
+      articleWrap.appendChild(childBar);
+    }
 
     // 1. Lead image (loaded directly from Wikimedia)
     if (article.thumbnail?.source) {
@@ -326,7 +366,7 @@ export function createWikiPanel(container, handlers = {}) {
       wikidataLink.style.display = "none";
     }
 
-    _setBodyLoading();
+    _setBodyLoading(event, accentColor);
 
     try {
       const article = await fetchWikipediaArticle(event, {
@@ -340,6 +380,7 @@ export function createWikiPanel(container, handlers = {}) {
       _setBodyError(
         `Could not load live content from Wikipedia (${err?.message || "network error"}).`,
         event,
+        accentColor,
       );
     }
   }
