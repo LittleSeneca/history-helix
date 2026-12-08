@@ -29,7 +29,11 @@ import {
   PEOPLE_CATEGORIES,
   PEOPLE_CATEGORY_BY_ID,
   ALL_PEOPLE_CAT_MASK,
+  THREAD_SUBCATEGORIES,
+  THREAD_SUBCATEGORY_BY_TYPE_AND_ID,
+  ALL_SUBCAT_MASKS,
   formatPeopleCategories,
+  formatSubCategories,
 } from "../src/config.js";
 
 describe("camera3d — 3D rotation & projection math", () => {
@@ -381,5 +385,65 @@ describe("universal thread types & 3D filtered picking", () => {
 
     expect(pickStrandAtScreen3D(geom, cam, sp.x, sp.y, 12, ALL_THREAD_TYPES_MASK, PEOPLE_CATEGORY_BY_ID.philosophers.bit)).toBe(0);
     expect(pickStrandAtScreen3D(geom, cam, sp.x, sp.y, 12, ALL_THREAD_TYPES_MASK, PEOPLE_CATEGORY_BY_ID.athletes.bit)).toBe(-1);
+  });
+
+  it("all 6 non-people thread types have sub-categories and filter pickStrandAtScreen3D via 7-type masks", () => {
+    for (const t of THREAD_TYPES) {
+      const subs = THREAD_SUBCATEGORIES[t.id];
+      expect(Array.isArray(subs)).toBe(true);
+      expect(subs.length).toBeGreaterThanOrEqual(6);
+    }
+
+    const empireBit = THREAD_SUBCATEGORY_BY_TYPE_AND_ID.countries.empires.bit;
+    const ancientBit = THREAD_SUBCATEGORY_BY_TYPE_AND_ID.countries.ancient.bit;
+    const sovereignBit = THREAD_SUBCATEGORY_BY_TYPE_AND_ID.countries.sovereign.bit;
+    expect(formatSubCategories("countries", empireBit | ancientBit)).toBe("Empires · Ancient & Medieval");
+
+    const revBit = THREAD_SUBCATEGORY_BY_TYPE_AND_ID.wars.revolutions.bit;
+    const civilBit = THREAD_SUBCATEGORY_BY_TYPE_AND_ID.wars.civil.bit;
+    expect(formatSubCategories("wars", revBit)).toBe("Revolutions");
+
+    const { strands } = threadStrands([
+      { id: "c1", qid: "Q2277", name: "Roman Empire", type: "countries", start: -27, end: 395, sitelinks: 210, subcats: empireBit | ancientBit },
+      { id: "w1", qid: "Q6534", name: "French Revolution", type: "wars", start: 1789, end: 1799, sitelinks: 200, subcats: revBit },
+    ], tMin, tMax, 1150);
+
+    const geom = buildStrandGeometry(strands);
+    expect(geom.strandSubCat[0]).toBe(empireBit | ancientBit);
+    expect(geom.strandSubCat[1]).toBe(revBit);
+
+    // Project midpoint of French Revolution
+    const pMid = Math.floor((geom.offsets[1] + geom.offsets[2]) / 2);
+    const wx = geom.coords3D[pMid * 3];
+    const wy = geom.coords3D[pMid * 3 + 1];
+    const wz = geom.coords3D[pMid * 3 + 2];
+    const cam = {
+      rot: buildRotationMatrix(DEFAULT_YAW, DEFAULT_PITCH),
+      tx: wx,
+      ty: wy,
+      tz: wz,
+      zoom: 0.6,
+      screenW: 1200,
+      screenH: 800,
+      perspective: true,
+      focalDist: computeFocalDistance(1200, 800, 0.6),
+      sceneRadius: 4000,
+    };
+    const sp = projectPoint3D(wx, wy, wz, cam);
+
+    const warsRevMasks = [...ALL_SUBCAT_MASKS];
+    warsRevMasks[THREAD_TYPE_BY_ID.wars.index] = revBit;
+    const warsCivilMasks = [...ALL_SUBCAT_MASKS];
+    warsCivilMasks[THREAD_TYPE_BY_ID.wars.index] = civilBit;
+
+    expect(pickStrandAtScreen3D(geom, cam, sp.x, sp.y, 12, ALL_THREAD_TYPES_MASK, warsRevMasks)).toBe(1);
+    expect(pickStrandAtScreen3D(geom, cam, sp.x, sp.y, 12, ALL_THREAD_TYPES_MASK, warsCivilMasks)).toBe(-1);
+
+    const countrySovMasks = [...ALL_SUBCAT_MASKS];
+    countrySovMasks[THREAD_TYPE_BY_ID.countries.index] = sovereignBit;
+    const cMid = Math.floor((geom.offsets[0] + geom.offsets[1]) / 2);
+    const cCam = { ...cam, tx: geom.coords3D[cMid * 3], ty: geom.coords3D[cMid * 3 + 1], tz: geom.coords3D[cMid * 3 + 2] };
+    const csp = projectPoint3D(cCam.tx, cCam.ty, cCam.tz, cCam);
+    expect(pickStrandAtScreen3D(geom, cCam, csp.x, csp.y, 12, ALL_THREAD_TYPES_MASK, countrySovMasks)).toBe(-1);
   });
 });

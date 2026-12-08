@@ -5,24 +5,29 @@ One rotatable 3D corkscrew through human history.
 Time is the coil's angle, expanding from a slender ancient neck into a wide modern funnel. Every
 major event fires a leader line into the thread, and the funnel itself weaves together **seven
 universal historical thread categories** — **People** (141,799 real biographies: 120,802 historical
-and 20,997 living notable figures), **Countries &
-Empires**, **Wars & Conflicts**, **Dynasties & Civilizations**, **Movements & Religions**,
-**Institutions & Alliances**, and **Pandemics & Crises** — all sourced directly from Wikidata with
-full provenance.
+and 20,997 living notable figures), **Countries & Empires** (2,783 polities), **Wars & Conflicts**
+(3,447 conflicts), **Dynasties & Civilizations** (435 lineages & cultures), **Movements & Religions**
+(1,545 religions, art/philosophical/political movements & eras), **Institutions & Alliances** (4,113
+international orgs, alliances, universities, orders & companies), and **Pandemics & Crises** (734
+pandemics, famines, economic, humanitarian & environmental crises) — all sourced directly from
+Wikidata with full provenance.
 
 ## Interactive 3D & Filtering
 
 - **3D Orbit & Pan:** Left-drag (or 1-finger drag) orbits the helix in 3D; Right-drag or Shift+drag
   pans; scroll / pinch zooms; `Orbit`/`Pan` and `3D Persp`/`Ortho` toggles plus 5 camera presets
   (`Classic`, `Tunnel`, `Side`, `Top`, `Origin`) live in the bottom-right dock.
-- **Universal Thread-Type Filters, People Category Dropdown & Per-Type Color Ranges:** Toggle any
+- **Universal Thread-Type Filters, 7-Tab Sub-Category Dropdown & Per-Type Color Ranges:** Toggle any
   combination of the 7 thread types in the left rail, click **Only** to solo a single category, or
-  open the **bottom-left People category dropdown** to filter the 141,799 individuals by Wikidata
-  occupation (*World Leaders & Royalty*, *Scientists & Inventors*, *Artists & Architects*,
-  *Philosophers & Thinkers*, *Writers & Poets*, *Musicians & Performers*, *Military & Explorers*,
-  *Religious Figures*, *Athletes*, *Business, Law & Other*). Toggle between per-type 16-shade tonal
-  color families (People = rose-pink, Countries = gold, Wars = crimson, Dynasties = violet,
-  Movements = emerald, Institutions = cobalt, Crises = tangerine) and the 64-color pastel mosaic.
+  open the **bottom-left tabbed category dropdown** to filter any of the 7 thread types into
+  Wikidata-derived sub-categories (*People*: World Leaders, Scientists, Artists, Philosophers,
+  Writers, Musicians, Military, Religious, Athletes; *Countries*: Empires, Kingdoms, Republics,
+  Modern States, Ancient & Medieval; *Wars*: Interstate Wars, Civil Wars, Revolutions, Religious
+  Wars, Campaigns; *Dynasties*: Civilizations, Royal Dynasties, Royal Houses, Caliphates, Cultures;
+  *Movements*: Religions, Art & Literature, Philosophy, Political, Social & Eras; *Institutions*:
+  International Orgs, Alliances, Universities, Orders, Landmark Companies; *Crises*: Pandemics,
+  Famines, Economic, Humanitarian, Environmental). Toggle between per-type 16-shade tonal color
+  families and the 64-color pastel mosaic.
 - **Discrete Line-Anchored Event Dots & Deep Zoom:** Enduring entities and processes that unfold
   over time (people, countries, dynasties, movements, institutions, multi-year wars, and pandemics
   like the Black Death) render strictly as **3D lines** — never dots. Only **~4,000 discrete

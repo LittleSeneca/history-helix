@@ -1,12 +1,12 @@
 {
-  "_comment": "Wikidata class definitions for universal historical thread categories (start→end spans). Category order sets deduplication priority when an entity has multiple P31 classes (e.g. wars/crises take priority over generic historical periods).",
+  "_comment": "Expanded verified Wikidata class definitions for all 6 non-people thread categories (start->end spans). All QIDs verified live against Wikidata/Wikipedia. Category order sets deduplication priority when an entity has multiple P31 classes.",
   "categories": [
     {
       "id": "wars",
       "label": "Wars & Conflicts",
       "groups": [
         {
-          "name": "armed_conflicts",
+          "name": "wars_and_revolutions",
           "qids": [
             "Q198",
             "Q103495",
@@ -16,11 +16,25 @@
             "Q8465",
             "Q10931",
             "Q124734",
-            "Q2001676",
-            "Q831663",
+            "Q21994376",
+            "Q1348385",
+            "Q2659056",
             "Q180684"
           ],
-          "sitelink_min": 12,
+          "sitelink_min": 4,
+          "date_mode": "start_end",
+          "allow_ongoing": false
+        },
+        {
+          "name": "campaigns_and_invasions",
+          "qids": [
+            "Q831663",
+            "Q467011",
+            "Q2001676",
+            "Q645883",
+            "Q188055"
+          ],
+          "sitelink_min": 6,
           "date_mode": "start_end",
           "allow_ongoing": false
         }
@@ -31,21 +45,48 @@
       "label": "Pandemics & Crises",
       "groups": [
         {
-          "name": "bounded_crises",
+          "name": "pandemics_and_outbreaks",
           "qids": [
             "Q12184",
             "Q44512",
-            "Q3241045",
-            "Q168247",
-            "Q114380",
-            "Q290178",
-            "Q176494",
-            "Q190258"
+            "Q3241045"
           ],
-          "sitelink_min": 8,
+          "sitelink_min": 4,
           "date_mode": "start_end_or_pit",
           "allow_ongoing": false,
           "exclude_part_of": ["Q81068910"]
+        },
+        {
+          "name": "famines_economic_humanitarian",
+          "qids": [
+            "Q168247",
+            "Q43059",
+            "Q114380",
+            "Q290178",
+            "Q176494",
+            "Q1814941",
+            "Q1020018",
+            "Q41397",
+            "Q154278",
+            "Q617059",
+            "Q1397926",
+            "Q851824",
+            "Q1162172",
+            "Q215864"
+          ],
+          "sitelink_min": 4,
+          "date_mode": "start_end_or_pit",
+          "allow_ongoing": false
+        },
+        {
+          "name": "multi_year_environmental_crises",
+          "qids": [
+            "Q8065",
+            "Q168983"
+          ],
+          "sitelink_min": 10,
+          "date_mode": "start_end",
+          "allow_ongoing": false
         }
       ]
     },
@@ -54,16 +95,33 @@
       "label": "Countries & Empires",
       "groups": [
         {
-          "name": "historical_polities",
-          "qids": ["Q3024240", "Q48349", "Q1790360", "Q417175"],
-          "sitelink_min": 15,
+          "name": "historical_empires_and_states",
+          "qids": [
+            "Q3024240",
+            "Q48349",
+            "Q1790360",
+            "Q417175",
+            "Q7270",
+            "Q133442",
+            "Q208500",
+            "Q154547",
+            "Q165116",
+            "Q170156",
+            "Q57318",
+            "Q133156",
+            "Q331644"
+          ],
+          "sitelink_min": 4,
           "date_mode": "either_both",
           "allow_ongoing": false
         },
         {
           "name": "sovereign_states",
-          "qids": ["Q3624078", "Q6256"],
-          "sitelink_min": 35,
+          "qids": [
+            "Q3624078",
+            "Q6256"
+          ],
+          "sitelink_min": 10,
           "date_mode": "inception_dissolved",
           "allow_ongoing": true,
           "exclude_qids": ["Q3024240"]
@@ -75,20 +133,31 @@
       "label": "Dynasties & Civilizations",
       "groups": [
         {
-          "name": "dynasties_and_civilizations",
+          "name": "historical_dynasties_and_civilizations",
           "qids": [
             "Q164950",
             "Q2006518",
+            "Q13417114",
             "Q8432",
             "Q28171280",
             "Q465299",
             "Q12857432",
-            "Q131401",
-            "Q12769112"
+            "Q131401"
           ],
-          "sitelink_min": 10,
+          "sitelink_min": 3,
           "date_mode": "either_both",
           "allow_ongoing": false
+        },
+        {
+          "name": "enduring_royal_and_noble_houses",
+          "qids": [
+            "Q164950",
+            "Q2006518",
+            "Q13417114"
+          ],
+          "sitelink_min": 8,
+          "date_mode": "inception_dissolved",
+          "allow_ongoing": true
         }
       ]
     },
@@ -97,7 +166,7 @@
       "label": "Institutions & Alliances",
       "groups": [
         {
-          "name": "orgs_and_alliances",
+          "name": "orgs_alliances_and_orders",
           "qids": [
             "Q484652",
             "Q245065",
@@ -105,16 +174,39 @@
             "Q878249",
             "Q2061186",
             "Q474717",
-            "Q160255"
+            "Q2003221",
+            "Q66344",
+            "Q35749",
+            "Q190752",
+            "Q11691"
           ],
-          "sitelink_min": 20,
+          "sitelink_min": 8,
           "date_mode": "inception_dissolved",
           "allow_ongoing": true
         },
         {
-          "name": "historic_universities",
-          "qids": ["Q3918"],
-          "sitelink_min": 45,
+          "name": "universities_academies_museums",
+          "qids": [
+            "Q3918",
+            "Q31855",
+            "Q414147",
+            "Q955824",
+            "Q162633",
+            "Q33506",
+            "Q7075"
+          ],
+          "sitelink_min": 14,
+          "date_mode": "inception_dissolved",
+          "allow_ongoing": true
+        },
+        {
+          "name": "landmark_enterprises",
+          "qids": [
+            "Q4830453",
+            "Q6881511",
+            "Q22687"
+          ],
+          "sitelink_min": 25,
           "date_mode": "inception_dissolved",
           "allow_ongoing": true
         }
@@ -125,24 +217,44 @@
       "label": "Movements & Religions",
       "groups": [
         {
-          "name": "bounded_movements",
+          "name": "bounded_movements_and_eras",
           "qids": [
             "Q968159",
             "Q2198855",
             "Q49773",
             "Q2738074",
             "Q1387659",
+            "Q2915955",
+            "Q12765852",
+            "Q3326717",
+            "Q32880",
             "Q11514315",
-            "Q189203"
+            "Q1826286"
           ],
-          "sitelink_min": 12,
+          "sitelink_min": 3,
           "date_mode": "either_both",
           "allow_ongoing": false
         },
         {
-          "name": "enduring_religions",
-          "qids": ["Q9174", "Q6957341", "Q13414953"],
-          "sitelink_min": 30,
+          "name": "enduring_religions_and_movements",
+          "qids": [
+            "Q9174",
+            "Q6957341",
+            "Q13414953",
+            "Q477544",
+            "Q1826286",
+            "Q7257",
+            "Q1387659",
+            "Q2915955",
+            "Q12765852",
+            "Q49773",
+            "Q2738074",
+            "Q968159",
+            "Q3326717",
+            "Q32880",
+            "Q188451"
+          ],
+          "sitelink_min": 10,
           "date_mode": "inception_dissolved",
           "allow_ongoing": true
         }

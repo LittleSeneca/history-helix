@@ -19,7 +19,7 @@ layout(location = 3) in vec3 aTypeColor;
 layout(location = 4) in vec3 aPastelColor;
 layout(location = 5) in float aType;
 layout(location = 6) in vec3 aStyle; // x=widthScale, y=alphaScale, z=prominence
-layout(location = 7) in float aPeopleCat; // 10-bit occupation category bitmask for People (tIdx==0)
+layout(location = 7) in float aSubCat; // 10-bit sub-category bitmask for all 7 thread types
 
 uniform vec3 uTarget;
 uniform vec3 uRotRow0;
@@ -35,7 +35,7 @@ uniform float uSceneRadius;
 uniform float uBaseHalfWidth;
 uniform float uBaseAlpha;
 uniform int uTypeMask;
-uniform int uPeopleCatMask;
+uniform int uSubCatMasks[7];
 uniform float uColorMix;
 uniform float uPeopleAlphaBoost;
 
@@ -57,7 +57,7 @@ void main() {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
-  if (tIdx == 0 && (int(aPeopleCat + 0.5) & uPeopleCatMask) == 0) {
+  if ((int(aSubCat + 0.5) & uSubCatMasks[tIdx]) == 0) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
@@ -279,7 +279,7 @@ export function createWebGLStrandRenderer(geom) {
     baseHalfWidth: gl.getUniformLocation(program, "uBaseHalfWidth"),
     baseAlpha: gl.getUniformLocation(program, "uBaseAlpha"),
     typeMask: gl.getUniformLocation(program, "uTypeMask"),
-    peopleCatMask: gl.getUniformLocation(program, "uPeopleCatMask"),
+    subCatMasks: gl.getUniformLocation(program, "uSubCatMasks"),
     colorMix: gl.getUniformLocation(program, "uColorMix"),
     peopleAlphaBoost: gl.getUniformLocation(program, "uPeopleAlphaBoost"),
   };
@@ -379,6 +379,7 @@ export function createWebGLStrandRenderer(geom) {
   upload(geom);
 
   const bucketOrder = [];
+  const subCatMasksBuf = new Int32Array([0x3ff, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f]);
 
   function render(widthPx, heightPx, cam, dpr, opts = {}) {
     if (contextLost || segmentCount === 0 || !cam) return null;
@@ -391,7 +392,13 @@ export function createWebGLStrandRenderer(geom) {
     }
 
     const typeMask = opts.visibleTypeMask ?? 0x7f;
-    const peopleCatMask = opts.visiblePeopleCatMask ?? 0x3ff;
+    if (opts.visibleSubCatMasks && opts.visibleSubCatMasks.length >= 7) {
+      for (let i = 0; i < 7; i++) subCatMasksBuf[i] = opts.visibleSubCatMasks[i] | 0;
+    } else {
+      subCatMasksBuf[0] = (opts.visiblePeopleCatMask ?? 0x3ff) | 0;
+      for (let i = 1; i < 7; i++) subCatMasksBuf[i] = 0x3f;
+    }
+    const peopleCatMask = subCatMasksBuf[0];
     const colorMode = opts.colorMode || "type";
     const baseHalfWidth = Math.max(0.28, (opts.strokePx ?? 0.9) * 0.5);
     const baseAlpha = opts.alpha ?? 0.92;
@@ -425,7 +432,7 @@ export function createWebGLStrandRenderer(geom) {
     gl.uniform1f(locs.baseHalfWidth, baseHalfWidth);
     gl.uniform1f(locs.baseAlpha, baseAlpha);
     gl.uniform1i(locs.typeMask, typeMask);
-    gl.uniform1i(locs.peopleCatMask, peopleCatMask);
+    gl.uniform1iv(locs.subCatMasks, subCatMasksBuf);
     gl.uniform1f(locs.colorMix, colorMode === "pastel" ? 1.0 : 0.0);
     gl.uniform1f(locs.peopleAlphaBoost, peopleAlphaBoost);
 

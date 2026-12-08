@@ -13,7 +13,14 @@ import {
 import { strandCurlAt, turbulenceAt } from "./noise.js";
 import { computeProminence, strandVisualWeight } from "./prominence.js";
 import { projectPoint3D } from "./camera3d.js";
-import { TURNS, THREAD_TYPES, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK, SPREAD } from "../config.js";
+import {
+  TURNS,
+  THREAD_TYPES,
+  ALL_THREAD_TYPES_MASK,
+  ALL_PEOPLE_CAT_MASK,
+  ALL_SUBCAT_MASKS,
+  SPREAD,
+} from "../config.js";
 import { colorIndex, colorAt, typeColorAt, hexToRgbBytes } from "../render/palette.js";
 
 const GRID_W = 64;
@@ -112,9 +119,14 @@ export function buildStrandGeometry(strands) {
     s._paletteIdx = pIdx;
     strandPalette[i] = pIdx;
     strandType[i] = typeIdx;
-    strandPeopleCat[i] = typeIdx === 0
-      ? (s.peopleCatMask ?? s.entity?.cats ?? s.person?.cats ?? ALL_PEOPLE_CAT_MASK)
-      : ALL_PEOPLE_CAT_MASK;
+    const defaultSubMask = ALL_SUBCAT_MASKS[typeIdx] ?? ALL_PEOPLE_CAT_MASK;
+    strandPeopleCat[i] =
+      s.subCatMask ??
+      s.peopleCatMask ??
+      s.entity?.subcats ??
+      s.entity?.cats ??
+      s.person?.cats ??
+      defaultSubMask;
     if (typeIdx < typeCounts.length) typeCounts[typeIdx]++;
   }
   offsets[N] = totalPoints;
@@ -549,6 +561,7 @@ export function buildStrandGeometry(strands) {
     segPastelColor,
     segTypeIdx,
     segPeopleCat,
+    segSubCat: segPeopleCat,
     segStyle,
     strandBounds,
     strandBounds3D,
@@ -556,6 +569,7 @@ export function buildStrandGeometry(strands) {
     strandPalette,
     strandType,
     strandPeopleCat,
+    strandSubCat: strandPeopleCat,
     strandProminence,
     strandWidth,
     strandAlpha,
@@ -700,10 +714,11 @@ export function pickStrandAtScreen3D(
   py,
   hitRadiusPx = 5,
   visibleTypeMask = ALL_THREAD_TYPES_MASK,
-  visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
+  visibleSubCatMasks = ALL_SUBCAT_MASKS,
 ) {
   if (!geom || geom.strandCount === 0 || !cam || visibleTypeMask === 0) return -1;
 
+  const isMaskArray = Array.isArray(visibleSubCatMasks) || ArrayBuffer.isView(visibleSubCatMasks);
   const {
     buckets,
     strandBounds3D,
@@ -759,7 +774,12 @@ export function pickStrandAtScreen3D(
       const idx = list[k];
       const tIdx = strandType[idx];
       if ((visibleTypeMask & (1 << tIdx)) === 0) continue;
-      if (tIdx === 0 && strandPeopleCat && (strandPeopleCat[idx] & visiblePeopleCatMask) === 0) continue;
+      if (strandPeopleCat) {
+        const subMask = isMaskArray
+          ? visibleSubCatMasks[tIdx]
+          : (tIdx === 0 ? visibleSubCatMasks : 0xffff);
+        if ((strandPeopleCat[idx] & subMask) === 0) continue;
+      }
       if (_pickVisitStamp[idx] === visitToken) continue;
       _pickVisitStamp[idx] = visitToken;
 

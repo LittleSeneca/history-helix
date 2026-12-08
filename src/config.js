@@ -112,6 +112,100 @@ export const PEOPLE_CATEGORY_BY_ID = Object.fromEntries(
 
 export const ALL_PEOPLE_CAT_MASK = (1 << PEOPLE_CATEGORIES.length) - 1;
 
+// Sub-categories for EVERY universal thread type (bit 0..9 matches GPU uint16 `aPeopleCat`/`aSubCat`)
+export const THREAD_SUBCATEGORIES = {
+  people: PEOPLE_CATEGORIES,
+  countries: [
+    { id: "empires",   index: 0, bit: 1 << 0, label: "Empires & Colonial Powers",       shortLabel: "Empires" },
+    { id: "kingdoms",  index: 1, bit: 1 << 1, label: "Kingdoms & Monarchies",           shortLabel: "Kingdoms" },
+    { id: "republics", index: 2, bit: 1 << 2, label: "Republics & City-States",         shortLabel: "Republics" },
+    { id: "sovereign", index: 3, bit: 1 << 3, label: "Modern Nation-States",            shortLabel: "Modern States" },
+    { id: "ancient",   index: 4, bit: 1 << 4, label: "Ancient & Medieval Polities",     shortLabel: "Ancient & Medieval" },
+    { id: "other",     index: 5, bit: 1 << 5, label: "Colonies & Other Polities",       shortLabel: "Other" },
+  ],
+  wars: [
+    { id: "global",      index: 0, bit: 1 << 0, label: "World & Major Interstate Wars", shortLabel: "Interstate Wars" },
+    { id: "civil",       index: 1, bit: 1 << 1, label: "Civil & Succession Wars",       shortLabel: "Civil Wars" },
+    { id: "revolutions", index: 2, bit: 1 << 2, label: "Revolutions & Rebellions",      shortLabel: "Revolutions" },
+    { id: "religious",   index: 3, bit: 1 << 3, label: "Religious Wars & Crusades",     shortLabel: "Religious Wars" },
+    { id: "campaigns",   index: 4, bit: 1 << 4, label: "Military Campaigns & Invasions",shortLabel: "Campaigns" },
+    { id: "other",       index: 5, bit: 1 << 5, label: "Other Armed Conflicts",         shortLabel: "Other" },
+  ],
+  dynasties: [
+    { id: "civilizations", index: 0, bit: 1 << 0, label: "Ancient Civilizations",           shortLabel: "Civilizations" },
+    { id: "royal",         index: 1, bit: 1 << 1, label: "Royal & Imperial Dynasties",      shortLabel: "Dynasties" },
+    { id: "houses",        index: 2, bit: 1 << 2, label: "Noble & Ruling Houses",           shortLabel: "Royal Houses" },
+    { id: "caliphates",    index: 3, bit: 1 << 3, label: "Caliphates, Sultanates & Shogunates", shortLabel: "Caliphates" },
+    { id: "cultures",      index: 4, bit: 1 << 4, label: "Archaeological Cultures",         shortLabel: "Cultures" },
+    { id: "other",         index: 5, bit: 1 << 5, label: "Other Lineages & Eras",           shortLabel: "Other" },
+  ],
+  movements: [
+    { id: "religions",  index: 0, bit: 1 << 0, label: "Religions & Denominations",       shortLabel: "Religions" },
+    { id: "art",        index: 1, bit: 1 << 1, label: "Art, Architecture & Literature",  shortLabel: "Art & Lit" },
+    { id: "philosophy", index: 2, bit: 1 << 2, label: "Philosophy & Scientific Schools", shortLabel: "Philosophy" },
+    { id: "political",  index: 3, bit: 1 << 3, label: "Political & Ideological",         shortLabel: "Political" },
+    { id: "social",     index: 4, bit: 1 << 4, label: "Social, Cultural & Historical Eras", shortLabel: "Social & Eras" },
+    { id: "other",      index: 5, bit: 1 << 5, label: "Other Movements & Schools",       shortLabel: "Other" },
+  ],
+  institutions: [
+    { id: "international", index: 0, bit: 1 << 0, label: "International & Gov Orgs",        shortLabel: "International" },
+    { id: "alliances",     index: 1, bit: 1 << 1, label: "Military Alliances & Leagues",    shortLabel: "Alliances" },
+    { id: "universities",  index: 2, bit: 1 << 2, label: "Universities & Research Centers", shortLabel: "Universities" },
+    { id: "orders",        index: 3, bit: 1 << 3, label: "Religious & Chivalric Orders",    shortLabel: "Orders" },
+    { id: "companies",     index: 4, bit: 1 << 4, label: "Chartered & Landmark Companies",  shortLabel: "Companies" },
+    { id: "other",         index: 5, bit: 1 << 5, label: "Other Institutions",              shortLabel: "Other" },
+  ],
+  crises: [
+    { id: "pandemics",     index: 0, bit: 1 << 0, label: "Pandemics & Epidemics",         shortLabel: "Pandemics" },
+    { id: "famines",       index: 1, bit: 1 << 1, label: "Famines & Droughts",            shortLabel: "Famines" },
+    { id: "economic",      index: 2, bit: 1 << 2, label: "Financial & Economic Crises",   shortLabel: "Economic" },
+    { id: "humanitarian",  index: 3, bit: 1 << 3, label: "Genocides & Humanitarian",      shortLabel: "Humanitarian" },
+    { id: "environmental", index: 4, bit: 1 << 4, label: "Environmental & Volcanic",      shortLabel: "Environmental" },
+    { id: "other",         index: 5, bit: 1 << 5, label: "Other Crises & Disasters",      shortLabel: "Other" },
+  ],
+};
+
+export const THREAD_SUBCATEGORY_BY_TYPE_AND_ID = Object.fromEntries(
+  Object.entries(THREAD_SUBCATEGORIES).map(([typeId, list]) => [
+    typeId,
+    Object.fromEntries(list.map((c) => [c.id, c])),
+  ]),
+);
+
+export const ALL_SUBCAT_MASK_BY_TYPE = Object.fromEntries(
+  Object.entries(THREAD_SUBCATEGORIES).map(([typeId, list]) => [
+    typeId,
+    (1 << list.length) - 1,
+  ]),
+);
+
+export const ALL_SUBCAT_MASKS = THREAD_TYPES.map(
+  (t) => ALL_SUBCAT_MASK_BY_TYPE[t.id] ?? 0x3f,
+);
+
+/**
+ * Format any thread's sub-category bitmask into a concise badge string (e.g. "Empires · Ancient & Medieval").
+ * Omits "Other" when at least one primary sub-category is set.
+ * @param {string} threadType
+ * @param {number} mask
+ * @param {number} [maxItems=2]
+ * @returns {string}
+ */
+export function formatSubCategories(threadType, mask, maxItems = 2) {
+  const list = THREAD_SUBCATEGORIES[threadType];
+  const allMask = ALL_SUBCAT_MASK_BY_TYPE[threadType];
+  if (!list || !mask || mask === allMask) return "";
+  const primary = [];
+  for (let i = 0; i < list.length - 1; i++) {
+    const c = list[i];
+    if ((mask & c.bit) !== 0) primary.push(c.shortLabel);
+  }
+  if (primary.length > 0) return primary.slice(0, maxItems).join(" · ");
+  const last = list[list.length - 1];
+  if ((mask & last.bit) !== 0) return last.shortLabel;
+  return "";
+}
+
 /**
  * Format a person's category bitmask into a short human-readable list (e.g. "Artists · Scientists").
  * Omits "Other" when at least one primary category is present.
@@ -120,17 +214,7 @@ export const ALL_PEOPLE_CAT_MASK = (1 << PEOPLE_CATEGORIES.length) - 1;
  * @returns {string}
  */
 export function formatPeopleCategories(mask, maxItems = 2) {
-  if (!mask || mask === ALL_PEOPLE_CAT_MASK) return "";
-  const primary = [];
-  for (let i = 0; i < PEOPLE_CATEGORIES.length - 1; i++) {
-    const c = PEOPLE_CATEGORIES[i];
-    if ((mask & c.bit) !== 0) primary.push(c.shortLabel);
-  }
-  if (primary.length > 0) return primary.slice(0, maxItems).join(" · ");
-  if ((mask & PEOPLE_CATEGORIES[PEOPLE_CATEGORIES.length - 1].bit) !== 0) {
-    return PEOPLE_CATEGORIES[PEOPLE_CATEGORIES.length - 1].shortLabel;
-  }
-  return "";
+  return formatSubCategories("people", mask, maxItems);
 }
 
 // Era-based color map (DESIGN.md §5 question 4).

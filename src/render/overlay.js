@@ -11,7 +11,7 @@ import { noisyProject3D, u } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
 import { eventVisualScale, dotProminence, dotAppearZoom } from "../geometry/prominence.js";
 import { typeColorAt } from "./palette.js";
-import { LABEL_OFFSET_X, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK } from "../config.js";
+import { LABEL_OFFSET_X, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK, ALL_SUBCAT_MASKS } from "../config.js";
 import { assignTracks, decolideAllLabels } from "./labels.js";
 import { getCamera, getLODThreshold } from "../interaction/viewport.js";
 
@@ -79,7 +79,7 @@ let _lastEventsRef = null;
 let _lastLod = -1;
 let _lastHiddenKey = "";
 let _lastTypeMask = -1;
-let _lastPeopleCatMask = -1;
+let _lastSubCatKey = "";
 let _lastColorMode = "type";
 let _lastShowEvents = true;
 let _lastViewportBucket = "";
@@ -241,7 +241,7 @@ function _selectEventsForLabels(
   hiddenCategories,
   visibleTypeMask,
   showEvents,
-  visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
+  visibleSubCatMasks = ALL_SUBCAT_MASKS,
 ) {
   if (!showEvents || !events || events.length === 0 || visibleTypeMask === 0) return [];
 
@@ -273,7 +273,8 @@ function _selectEventsForLabels(
   const isVisibleItem = (e) => {
     if (e.typeIdx != null) {
       if ((visibleTypeMask & (1 << e.typeIdx)) === 0) return false;
-      if (e.typeIdx === 0 && e.parentPeopleCatMask != null && (e.parentPeopleCatMask & visiblePeopleCatMask) === 0) {
+      const pMask = e.parentSubCatMask ?? e.parentPeopleCatMask;
+      if (pMask != null && (pMask & visibleSubCatMasks[e.typeIdx]) === 0) {
         return false;
       }
       return true;
@@ -342,7 +343,7 @@ function _rebuildEventNodes(
   visibleTypeMask,
   showEvents,
   colorMode,
-  visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
+  visibleSubCatMasks = ALL_SUBCAT_MASKS,
 ) {
   while (_eventsG.firstChild) _eventsG.firstChild.remove();
   _eventItems = [];
@@ -355,7 +356,7 @@ function _rebuildEventNodes(
     hiddenCategories,
     visibleTypeMask,
     showEvents,
-    visiblePeopleCatMask,
+    visibleSubCatMasks,
   );
   if (positioned.length === 0) return;
 
@@ -517,7 +518,11 @@ export function drawOverlay(
   const lodThreshold = getLODThreshold();
   const hiddenKey = _hiddenSetKey(hiddenCategories);
   const visibleTypeMask = opts.visibleTypeMask ?? ALL_THREAD_TYPES_MASK;
-  const visiblePeopleCatMask = opts.visiblePeopleCatMask ?? ALL_PEOPLE_CAT_MASK;
+  const visibleSubCatMasks = opts.visibleSubCatMasks || [
+    opts.visiblePeopleCatMask ?? ALL_PEOPLE_CAT_MASK,
+    0x3f, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f,
+  ];
+  const subCatKey = visibleSubCatMasks.join("|");
   const colorMode = opts.colorMode || "type";
   const showEvents = opts.showEvents !== false;
   const selectedEventId = opts.selectedEventId || null;
@@ -529,7 +534,7 @@ export function drawOverlay(
     lodThreshold !== _lastLod ||
     hiddenKey !== _lastHiddenKey ||
     visibleTypeMask !== _lastTypeMask ||
-    visiblePeopleCatMask !== _lastPeopleCatMask ||
+    subCatKey !== _lastSubCatKey ||
     colorMode !== _lastColorMode ||
     showEvents !== _lastShowEvents ||
     vpBucket !== _lastViewportBucket
@@ -542,13 +547,13 @@ export function drawOverlay(
       visibleTypeMask,
       showEvents,
       colorMode,
-      visiblePeopleCatMask,
+      visibleSubCatMasks,
     );
     _lastEventsRef = events;
     _lastLod = lodThreshold;
     _lastHiddenKey = hiddenKey;
     _lastTypeMask = visibleTypeMask;
-    _lastPeopleCatMask = visiblePeopleCatMask;
+    _lastSubCatKey = subCatKey;
     _lastColorMode = colorMode;
     _lastShowEvents = showEvents;
     _lastViewportBucket = vpBucket;

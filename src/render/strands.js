@@ -3,7 +3,7 @@
 
 import { noisyProject3D, noisyPointOnSurface3D, u as toU } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
-import { THREAD_TYPES, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK } from "../config.js";
+import { THREAD_TYPES, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK, ALL_SUBCAT_MASKS } from "../config.js";
 import { strandPath } from "../geometry/coil.js";
 import { buildStrandGeometry, traceStrand3DToScreen } from "../geometry/strand-geometry.js";
 import { colorIndex, colorAt, typeColorAt, PALETTE_SIZE } from "./palette.js";
@@ -248,7 +248,7 @@ function _renderCanvas2D3D(
   dpr,
   visibleTypeMask,
   colorMode,
-  visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
+  visibleSubCatMasks = ALL_SUBCAT_MASKS,
 ) {
   const geom = _geometry;
   const N = geom.strandCount;
@@ -290,13 +290,13 @@ function _renderCanvas2D3D(
   // Software Canvas 2D fallback only (hardware WebGL2 draws 100% of 150k+ strands at 60fps):
   // at zoomed-out overview with >45k unfiltered strands, sample tier-0 background mist deterministically
   // to stay < 25 ms/frame; draw 100% of strands once zoomed past 2.2× OR when filtering a people category.
-  const isAllPeopleCats = visiblePeopleCatMask === ALL_PEOPLE_CAT_MASK;
+  const isAllPeopleCats = visibleSubCatMasks[0] === ALL_PEOPLE_CAT_MASK;
   const tier0Stride = isAllPeopleCats && N > 45_000 && zoomRatio < 2.2 ? Math.max(1, Math.ceil(N / 38_000)) : 1;
 
   for (let i = 0; i < N; i++) {
     const tIdx = strandType[i];
     if ((visibleTypeMask & (1 << tIdx)) === 0) continue;
-    if (tIdx === 0 && strandPeopleCat && (strandPeopleCat[i] & visiblePeopleCatMask) === 0) continue;
+    if (strandPeopleCat && (strandPeopleCat[i] & visibleSubCatMasks[tIdx]) === 0) continue;
     const tier = strandTier ? strandTier[i] : 0;
     if (tier0Stride > 1 && tIdx === 0 && tier === 0 && (i % tier0Stride) !== 0) continue;
 
@@ -424,14 +424,18 @@ function _renderCanvas2D3D(
 
 // ── Cache rasterization ─────────────────────────────────────
 
-function _cacheMatches(meta, cam, vw, vh, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask) {
+function _subCatKey(masks) {
+  return `${masks[0]}|${masks[1]}|${masks[2]}|${masks[3]}|${masks[4]}|${masks[5]}|${masks[6]}`;
+}
+
+function _cacheMatches(meta, cam, vw, vh, dpr, visibleTypeMask, colorMode, subCatKey) {
   if (!meta) return false;
   return (
     meta.vw === vw &&
     meta.vh === vh &&
     meta.dpr === dpr &&
     meta.visibleTypeMask === visibleTypeMask &&
-    meta.visiblePeopleCatMask === visiblePeopleCatMask &&
+    meta.subCatKey === subCatKey &&
     meta.colorMode === colorMode &&
     meta.perspective === cam.perspective &&
     Math.abs(meta.tx - cam.tx) < 1e-4 &&
@@ -443,7 +447,7 @@ function _cacheMatches(meta, cam, vw, vh, dpr, visibleTypeMask, colorMode, visib
   );
 }
 
-function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK) {
+function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, visibleSubCatMasks = ALL_SUBCAT_MASKS) {
   if (!_geometry || _geometry.strandCount === 0) return false;
 
   const widthPx = Math.max(1, Math.min(MAX_CACHE_DIM, Math.round(vw * dpr)));
@@ -471,7 +475,7 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, visiblePe
       strokePx,
       alpha: STRAND_ALPHA,
       visibleTypeMask,
-      visiblePeopleCatMask,
+      visibleSubCatMasks,
       colorMode,
     });
     if (glCanvas) {
@@ -481,7 +485,7 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, visiblePe
   }
 
   if (!usedWebGL) {
-    _renderCanvas2D3D(_cacheCtx, widthPx, heightPx, cam, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask);
+    _renderCanvas2D3D(_cacheCtx, widthPx, heightPx, cam, dpr, visibleTypeMask, colorMode, visibleSubCatMasks);
   }
 
   _cacheMeta = {
@@ -496,7 +500,7 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, visiblePe
     zoom: cam.zoom,
     perspective: cam.perspective,
     visibleTypeMask,
-    visiblePeopleCatMask,
+    subCatKey: _subCatKey(visibleSubCatMasks),
     colorMode,
   };
   return true;
@@ -525,9 +529,11 @@ export function drawStrands(ctx, batchesOrHandle, opts = {}) {
     strands,
     forceCrisp,
     visibleTypeMask = ALL_THREAD_TYPES_MASK,
+    visibleSubCatMasks,
     visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
     colorMode = "type",
   } = opts;
+  const subMasks = visibleSubCatMasks || [visiblePeopleCatMask, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f];
   const hasHighlight = hoveredIndex != null && hoveredIndex >= 0 && strands != null;
 
   const dpr = window.devicePixelRatio || 1;
@@ -536,8 +542,9 @@ export function drawStrands(ctx, batchesOrHandle, opts = {}) {
   const cam = opts.camera || getCamera();
 
   if (_geometry && _geometry.strandCount > 0) {
-    if (forceCrisp || !_cacheMatches(_cacheMeta, cam, vw, vh, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask)) {
-      _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask);
+    const scKey = _subCatKey(subMasks);
+    if (forceCrisp || !_cacheMatches(_cacheMeta, cam, vw, vh, dpr, visibleTypeMask, colorMode, scKey)) {
+      _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, subMasks);
     }
 
     if (_cacheCanvas && _cacheMeta) {
