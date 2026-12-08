@@ -81,4 +81,36 @@ describe("buildStrandGeometry & pickStrandAtScene", () => {
     const pt = pointOnSurface(0.51, R(0.51), 0);
     expect(pickStrandAtScene(geom, pt.x, pt.y, 2.0)).toBe(1);
   });
+
+  it("produces uncorrelated single-braid coordinates with no 5-band collapse", async () => {
+    const { peopleStrands } = await import("../src/geometry/coil.js");
+    const people = Array.from({ length: 500 }, (_, i) => ({
+      id: `person-${i}-${(i * 2654435761) >>> 0}`,
+      name: `Person ${i}`,
+      birth: 1900,
+      death: 1975,
+    }));
+    const { strands } = peopleStrands(people, -2000, 2026, 20);
+    expect(strands.length).toBe(500);
+
+    // Every strand has cylindrical braid coordinates and zero artificial phase stagger
+    let sumSin = 0;
+    let sumCos = 0;
+    const radBins = new Array(10).fill(0);
+    for (const s of strands) {
+      expect(s.cohortPhase).toBe(0);
+      expect(s.braidRadius).toBeGreaterThanOrEqual(0);
+      expect(s.braidRadius).toBeLessThanOrEqual(20);
+      expect(s.braidAngle).toBeGreaterThanOrEqual(0);
+      expect(s.braidAngle).toBeLessThanOrEqual(2 * Math.PI);
+      sumCos += Math.cos(s.braidAngle);
+      sumSin += Math.sin(s.braidAngle);
+      radBins[Math.min(9, Math.floor((s.braidRadius / 20) * 10))]++;
+    }
+    // Mean resultant length of angles should be small (uniform around circle, not clustered)
+    const meanResultant = Math.hypot(sumCos, sumSin) / strands.length;
+    expect(meanResultant).toBeLessThan(0.15);
+    // Outer bins should be smoothly populated (no empty stripe gaps)
+    expect(radBins.slice(2).every((c) => c > 10)).toBe(true);
+  });
 });

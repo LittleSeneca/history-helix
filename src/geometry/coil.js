@@ -242,10 +242,17 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
     const u0c = Math.max(0, Math.min(1, u0));
     const u1c = Math.max(u0c, Math.min(1, u1));
 
-    // Per-strand visual jitter (deterministic from id hash for stability)
-    const idHash = p._idHash !== undefined ? p._idHash : hashCode(p.id || p.name || "");
-    const rho = ((idHash % 1000) / 1000 - 0.5) * 2 * bandPx;
-    const cohortPhase = ((idHash % 200) / 200 - 0.5) * 0.1;
+    // Per-strand uncorrelated cylindrical braid coordinates (Murmur3 avalanche mix
+    // eliminates the 1000/200 = 5 modular banding that previously split the coil
+    // into 5 separate sub-braids).
+    const rawHash = p._idHash !== undefined ? p._idHash : hashCode(p.id || p.name || "");
+    const mixed = mix32(rawHash);
+    const uRad = (mixed & 0xfff) / 4095;            // 12 independent bits → radial core distance
+    const uAng = ((mixed >>> 12) & 0xfff) / 4095;   // 12 independent bits → braid cross-section angle
+    const braidRadius = bandPx * Math.sqrt(uRad);   // uniform disk cross-section (dense core, soft edge)
+    const braidAngle = uAng * 2 * Math.PI;
+    const rho = braidRadius * Math.cos(braidAngle);
+    const cohortPhase = 0;                          // keep true birth/death alignment (no prong stagger)
     const era = getEra(p.birth);
 
     strands.push({
@@ -253,6 +260,8 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
       u1: u1c,
       rho,
       cohortPhase,
+      braidRadius,
+      braidAngle,
       era,
       // Person metadata for picking + tooltip (B-4)
       person: {
@@ -265,6 +274,20 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
   }
 
   return { strands, filtered };
+}
+
+/**
+ * Murmur3 32-bit finalizer avalanche mix — produces independent bitfields
+ * so radial and angular strand coordinates have zero modular correlation.
+ * @param {number} x
+ * @returns {number}
+ */
+function mix32(x) {
+  x = (x | 0) ^ (x >>> 16);
+  x = Math.imul(x, 0x85ebca6b);
+  x ^= x >>> 13;
+  x = Math.imul(x, 0xc2b2ae35);
+  return (x ^ (x >>> 16)) >>> 0;
 }
 
 /**

@@ -11,9 +11,12 @@ import { colorIndex } from "../render/palette.js";
 
 const GRID_W = 64;
 const GRID_H = 64;
-const MAX_ARC_STEP_RAD = 0.11; // ~6.3° → < 0.52 scene-px (~0.26 CSS px) sagitta error at R=350
+const MAX_ARC_STEP_RAD = 0.11; // ~6.3° → < 0.52 scene-px sagitta error at R=350
 const MIN_SEGMENTS = 2;
 const MAX_SEGMENTS = 12;
+// Gentle helical braid twist: 12 full weaves across the 4,026-year helix (2 twists/turn)
+// so each thread glides smoothly through the single unified multi-threaded braid.
+const BRAID_TWIST = 2 * Math.PI * 12;
 
 /**
  * Compute adaptive segment count for a strand spanning [u0, u1].
@@ -79,6 +82,9 @@ export function buildStrandGeometry(strands) {
     const du = s.u1 - u0;
     const rho = s.rho;
     const phase = s.cohortPhase;
+    const hasBraid = s.braidRadius != null && s.braidAngle != null;
+    const braidR = hasBraid ? s.braidRadius : 0;
+    const braidA = hasBraid ? s.braidAngle : 0;
     const segs = segCounts[i];
     const pStart = offsets[i];
     const pIdx = strandPalette[i];
@@ -91,7 +97,14 @@ export function buildStrandGeometry(strands) {
     for (let k = 0; k <= segs; k++) {
       const uVal = k === 0 ? u0 : k === segs ? s.u1 : u0 + (du * k) / segs;
       const cOff = (pStart + k) * 2;
-      pointOnSurfaceInto(uVal, R(uVal) + rho, phase, coords, cOff);
+      if (hasBraid) {
+        const phi = braidA + BRAID_TWIST * uVal;
+        const dr = braidR * Math.cos(phi);
+        const dz = braidR * Math.sin(phi);
+        pointOnSurfaceInto(uVal, R(uVal) + dr, phase, coords, cOff, dz);
+      } else {
+        pointOnSurfaceInto(uVal, R(uVal) + rho, phase, coords, cOff);
+      }
       const x = coords[cOff];
       const y = coords[cOff + 1];
 
