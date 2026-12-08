@@ -90,7 +90,7 @@ describe("buildStrandGeometry & pickStrandAtScene", () => {
       birth: 1900,
       death: 1975,
     }));
-    const { strands } = peopleStrands(people, -2000, 2026, 820);
+    const { strands } = peopleStrands(people, -2000, 2026, 1150);
     expect(strands.length).toBe(500);
 
     // Every strand has cylindrical braid coordinates and zero artificial phase stagger
@@ -100,12 +100,12 @@ describe("buildStrandGeometry & pickStrandAtScene", () => {
     for (const s of strands) {
       expect(s.cohortPhase).toBe(0);
       expect(s.braidRadius).toBeGreaterThanOrEqual(0);
-      expect(s.braidRadius).toBeLessThanOrEqual(820);
+      expect(s.braidRadius).toBeLessThanOrEqual(1150);
       expect(s.braidAngle).toBeGreaterThanOrEqual(0);
       expect(s.braidAngle).toBeLessThanOrEqual(2 * Math.PI);
       sumCos += Math.cos(s.braidAngle);
       sumSin += Math.sin(s.braidAngle);
-      radBins[Math.min(9, Math.floor((s.braidRadius / 820) * 10))]++;
+      radBins[Math.min(9, Math.floor((s.braidRadius / 1150) * 10))]++;
     }
     // Mean resultant length of angles should be small (uniform around circle, not clustered)
     const meanResultant = Math.hypot(sumCos, sumSin) / strands.length;

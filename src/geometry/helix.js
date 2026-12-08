@@ -17,8 +17,8 @@ let _densityCache = null;
 let _riseCache = null;
 let _boundsCache = null;
 
-const PITCH_PER_RADIUS_BASE = 1.95; // open 3D loop spacing along the slender neck
-const PITCH_PER_RADIUS_TOP = 1.60;  // generous open separation between wide modern funnel turns
+const PITCH_PER_RADIUS_BASE = 1.80; // open 3D loop spacing along the slender neck
+const PITCH_PER_RADIUS_TOP = 1.55;  // generous open separation between wide modern funnel turns
 
 /**
  * Normalized population density at position u (0..1).
@@ -76,15 +76,15 @@ export function buildDensityCache(popFn) {
 
 /**
  * Smooth funnel expansion factor 0..1 across time u.
- * Blends continuous time flare (u^2.1) with log-normalized population density (d^1.6)
- * so the helix opens from a needle-thin ancient neck and flares dramatically
+ * Blends continuous time flare (u^2.35) with log-normalized population density (d^1.8)
+ * so the 15-turn helix opens from a needle-thin ancient neck and flares dramatically
  * into a wide modern funnel mouth.
  * @param {number} uVal — normalised time 0..1
  * @returns {number} 0..1
  */
 export function funnelFactor(uVal) {
   const uc = uVal < 0 ? 0 : uVal > 1 ? 1 : uVal;
-  return 0.28 * Math.pow(uc, 2.1) + 0.72 * Math.pow(densityNorm(uc), 1.6);
+  return 0.24 * Math.pow(uc, 2.35) + 0.76 * Math.pow(densityNorm(uc), 1.8);
 }
 
 /**
@@ -98,15 +98,15 @@ export function R(u) {
 }
 
 /**
- * Local braid cross-section scale 0.014..1.0 along the funnel:
- * tight gossamer neck (~11.5 px) at 2,000 BCE blooming into a 5× wider
- * billowing cloud (SPREAD = 820 px) at the modern funnel mouth.
+ * Local braid cross-section scale 0.012..1.0 along the funnel:
+ * tight gossamer neck (~14 px) at 2,000 BCE blooming into a 5× wider
+ * billowing cloud (SPREAD = 1150 px) at the modern funnel mouth.
  * @param {number} uVal — normalised time 0..1
  * @returns {number}
  */
 export function spreadScale(uVal) {
   const f = funnelFactor(uVal);
-  return 0.014 + 0.986 * Math.pow(f, 1.3);
+  return 0.012 + 0.988 * Math.pow(f, 1.35);
 }
 
 // ── Coil dimensions (scene pixels) ─────────────────────────
