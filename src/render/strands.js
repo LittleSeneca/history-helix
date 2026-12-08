@@ -14,6 +14,7 @@
 //      locked 60 FPS and crisp-refresh on settle (~100 ms).
 
 import { project, tMin, tMax } from "../geometry/helix.js";
+import { SPREAD } from "../config.js";
 import { strandPath } from "../geometry/coil.js";
 import { buildStrandGeometry, traceStrandFromGeometry } from "../geometry/strand-geometry.js";
 import { colorIndex, colorAt, PALETTE_SIZE } from "./palette.js";
@@ -85,7 +86,7 @@ function _ensureEnvelopePath() {
     const up = i / samples;
     const pt = project(up);
     const frac = (Math.log10(pops[i]) - logMin) / logRange;
-    const halfWidth = 2 + frac * 16;
+    const halfWidth = 4 + frac * (SPREAD * 0.72);
 
     const ptAhead = project(Math.min(1, up + eps));
     const ptBehind = project(Math.max(0, up - eps));
