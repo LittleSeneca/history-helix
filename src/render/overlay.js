@@ -11,7 +11,7 @@ import { noisyProject3D, u } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
 import { eventVisualScale, dotProminence, dotAppearZoom } from "../geometry/prominence.js";
 import { typeColorAt } from "./palette.js";
-import { LABEL_OFFSET_X, ALL_THREAD_TYPES_MASK } from "../config.js";
+import { LABEL_OFFSET_X, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK } from "../config.js";
 import { assignTracks, decolideAllLabels } from "./labels.js";
 import { getCamera, getLODThreshold } from "../interaction/viewport.js";
 
@@ -79,6 +79,7 @@ let _lastEventsRef = null;
 let _lastLod = -1;
 let _lastHiddenKey = "";
 let _lastTypeMask = -1;
+let _lastPeopleCatMask = -1;
 let _lastColorMode = "type";
 let _lastShowEvents = true;
 let _lastViewportBucket = "";
@@ -233,7 +234,15 @@ function _rebuildStaticGeometry() {
 
 // ── Viewport-aware labeled event selection ──────────────────
 
-function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents) {
+function _selectEventsForLabels(
+  events,
+  cam,
+  lodThreshold,
+  hiddenCategories,
+  visibleTypeMask,
+  showEvents,
+  visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
+) {
   if (!showEvents || !events || events.length === 0 || visibleTypeMask === 0) return [];
 
   const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
@@ -263,7 +272,11 @@ function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, vis
 
   const isVisibleItem = (e) => {
     if (e.typeIdx != null) {
-      return (visibleTypeMask & (1 << e.typeIdx)) !== 0;
+      if ((visibleTypeMask & (1 << e.typeIdx)) === 0) return false;
+      if (e.typeIdx === 0 && e.parentPeopleCatMask != null && (e.parentPeopleCatMask & visiblePeopleCatMask) === 0) {
+        return false;
+      }
+      return true;
     }
     if (hiddenCategories && e.category && hiddenCategories.has(e.category)) return false;
     return true;
@@ -321,7 +334,16 @@ function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, vis
   return preserveStability ? top.filter(isVisibleItem) : top;
 }
 
-function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents, colorMode) {
+function _rebuildEventNodes(
+  events,
+  cam,
+  lodThreshold,
+  hiddenCategories,
+  visibleTypeMask,
+  showEvents,
+  colorMode,
+  visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
+) {
   while (_eventsG.firstChild) _eventsG.firstChild.remove();
   _eventItems = [];
   _labeledEventIds = new Set();
@@ -333,6 +355,7 @@ function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visible
     hiddenCategories,
     visibleTypeMask,
     showEvents,
+    visiblePeopleCatMask,
   );
   if (positioned.length === 0) return;
 
@@ -494,6 +517,7 @@ export function drawOverlay(
   const lodThreshold = getLODThreshold();
   const hiddenKey = _hiddenSetKey(hiddenCategories);
   const visibleTypeMask = opts.visibleTypeMask ?? ALL_THREAD_TYPES_MASK;
+  const visiblePeopleCatMask = opts.visiblePeopleCatMask ?? ALL_PEOPLE_CAT_MASK;
   const colorMode = opts.colorMode || "type";
   const showEvents = opts.showEvents !== false;
   const selectedEventId = opts.selectedEventId || null;
@@ -505,15 +529,26 @@ export function drawOverlay(
     lodThreshold !== _lastLod ||
     hiddenKey !== _lastHiddenKey ||
     visibleTypeMask !== _lastTypeMask ||
+    visiblePeopleCatMask !== _lastPeopleCatMask ||
     colorMode !== _lastColorMode ||
     showEvents !== _lastShowEvents ||
     vpBucket !== _lastViewportBucket
   ) {
-    _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents, colorMode);
+    _rebuildEventNodes(
+      events,
+      cam,
+      lodThreshold,
+      hiddenCategories,
+      visibleTypeMask,
+      showEvents,
+      colorMode,
+      visiblePeopleCatMask,
+    );
     _lastEventsRef = events;
     _lastLod = lodThreshold;
     _lastHiddenKey = hiddenKey;
     _lastTypeMask = visibleTypeMask;
+    _lastPeopleCatMask = visiblePeopleCatMask;
     _lastColorMode = colorMode;
     _lastShowEvents = showEvents;
     _lastViewportBucket = vpBucket;

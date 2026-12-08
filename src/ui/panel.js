@@ -2,7 +2,7 @@
 // 3D camera control dock (Orbit/Pan, Persp/Ortho, presets, live yaw/pitch),
 // era banner, unified search box, legend, and tooltip.
 
-import { THREAD_TYPES } from "../config.js";
+import { THREAD_TYPES, PEOPLE_CATEGORIES, ALL_PEOPLE_CAT_MASK } from "../config.js";
 import { CAMERA_PRESETS } from "../geometry/camera3d.js";
 import { typeSwatchGradient } from "../render/palette.js";
 
@@ -30,10 +30,11 @@ export function createPanel(container) {
   const eraBanner = _createEraBanner(container);
   const searchInput = _createSearchBox(container);
   const filterRail = _createFilterRail(container);
+  const peopleFilter = _createPeopleFilterDropdown(container);
   const cameraControls = _createCameraControls(container);
   const legend = _createLegend(container);
 
-  return { tooltip, eraBanner, searchInput, filterRail, cameraControls, legend };
+  return { tooltip, eraBanner, searchInput, filterRail, peopleFilter, cameraControls, legend };
 }
 
 // ── Tooltip ─────────────────────────────────────────────────
@@ -419,6 +420,424 @@ export function updateThreadFilterRail(rail, state, handlers) {
   utilRow.appendChild(colorBtn);
   utilRow.appendChild(eventsBtn);
   rail.appendChild(utilRow);
+}
+
+// ── Bottom-left People Category dropdown filter ─────────────
+
+function _createPeopleFilterDropdown(container) {
+  const wrap = document.createElement("div");
+  wrap.id = "helix-people-filter";
+  wrap.setAttribute("role", "region");
+  wrap.setAttribute("aria-label", "People category filter");
+  Object.assign(wrap.style, {
+    position: "fixed",
+    left: "12px",
+    bottom: "38px",
+    zIndex: "130",
+    fontFamily: "system-ui, -apple-system, sans-serif",
+  });
+
+  // Prevent scroll wheel & clicks inside the dropdown from zooming/orbiting the canvas
+  // or bubbling to the document outside-click handler after innerHTML refreshes.
+  wrap.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+  wrap.addEventListener("pointerdown", (e) => e.stopPropagation());
+  wrap.addEventListener("click", (e) => e.stopPropagation());
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.setAttribute("data-action", "toggle-people-dropdown");
+  trigger.setAttribute("aria-haspopup", "true");
+  trigger.setAttribute("aria-expanded", "false");
+  Object.assign(trigger.style, {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "8px",
+    minWidth: "226px",
+    padding: "6px 10px",
+    background: "rgba(11,11,16,0.88)",
+    backdropFilter: "blur(8px)",
+    border: "1px solid rgba(232,120,171,0.48)",
+    borderRadius: "7px",
+    color: "#f0f2f7",
+    fontSize: "11px",
+    fontFamily: "system-ui, -apple-system, sans-serif",
+    cursor: "pointer",
+    boxShadow: "0 6px 20px rgba(0,0,0,0.45)",
+    transition: "border-color 0.14s, background 0.14s",
+  });
+
+  const menu = document.createElement("div");
+  menu.id = "helix-people-menu";
+  menu.setAttribute("role", "menu");
+  Object.assign(menu.style, {
+    display: "none",
+    position: "absolute",
+    left: "0",
+    bottom: "calc(100% + 6px)",
+    width: "268px",
+    maxHeight: "min(430px, 68vh)",
+    overflowY: "auto",
+    padding: "8px",
+    background: "rgba(11,11,18,0.96)",
+    backdropFilter: "blur(12px)",
+    border: "1px solid rgba(232,120,171,0.36)",
+    borderRadius: "8px",
+    boxShadow: "0 14px 36px rgba(0,0,0,0.68)",
+    flexDirection: "column",
+    gap: "3px",
+  });
+
+  let isOpen = false;
+  function setOpen(next) {
+    isOpen = Boolean(next);
+    menu.style.display = isOpen ? "flex" : "none";
+    trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    const caret = trigger.querySelector(".people-dd-caret");
+    if (caret) caret.textContent = isOpen ? "▾" : "▴";
+  }
+
+  trigger.addEventListener("click", () => setOpen(!isOpen));
+
+  document.addEventListener("click", (e) => {
+    if (isOpen && !wrap.contains(e.target)) {
+      setOpen(false);
+    }
+  });
+
+  wrap.appendChild(menu);
+  wrap.appendChild(trigger);
+  container.appendChild(wrap);
+
+  return {
+    el: wrap,
+    trigger,
+    menu,
+    isOpen: () => isOpen,
+    open: () => setOpen(true),
+    close: () => setOpen(false),
+    toggle: () => setOpen(!isOpen),
+  };
+}
+
+/**
+ * Populate / refresh the bottom-left People Category dropdown filter.
+ *
+ * @param {ReturnType<typeof _createPeopleFilterDropdown>} dropdown
+ * @param {object} state
+ * @param {Record<string, number>} state.categoryCounts - count per people category id
+ * @param {number} state.totalPeople - total people strands
+ * @param {number} state.matchedPeople - people strands matching active category mask
+ * @param {Set<string>} state.hiddenCategories - hidden people category ids
+ * @param {boolean} state.peopleThreadVisible - whether the top-level People thread is enabled
+ * @param {boolean} state.peopleSoloed - whether the main rail is soloed on People
+ * @param {object} handlers
+ */
+export function updatePeopleFilterDropdown(dropdown, state, handlers) {
+  if (!dropdown) return;
+  const {
+    categoryCounts = {},
+    totalPeople = 0,
+    matchedPeople = totalPeople,
+    hiddenCategories = new Set(),
+    peopleThreadVisible = true,
+    peopleSoloed = false,
+  } = state;
+
+  const activeCats = PEOPLE_CATEGORIES.filter((c) => !hiddenCategories.has(c.id));
+  const isFiltered = hiddenCategories.size > 0;
+  const accent = "#e878ab";
+
+  // ── Trigger pill ────────────────────────────────────────────
+  let summaryText = "All categories";
+  if (activeCats.length === 0) {
+    summaryText = "None selected";
+  } else if (activeCats.length === 1) {
+    summaryText = activeCats[0].shortLabel;
+  } else if (activeCats.length < PEOPLE_CATEGORIES.length) {
+    summaryText = `${activeCats.length} categories`;
+  }
+
+  dropdown.trigger.style.borderColor = isFiltered
+    ? accent
+    : peopleThreadVisible
+      ? "rgba(232,120,171,0.45)"
+      : "rgba(255,255,255,0.14)";
+  dropdown.trigger.style.background = isFiltered
+    ? "rgba(232,120,171,0.18)"
+    : "rgba(11,11,16,0.88)";
+  dropdown.trigger.style.opacity = peopleThreadVisible ? "1" : "0.68";
+
+  dropdown.trigger.innerHTML = "";
+  const left = document.createElement("span");
+  Object.assign(left.style, {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    minWidth: "0",
+  });
+
+  const dot = document.createElement("span");
+  Object.assign(dot.style, {
+    display: "inline-block",
+    width: "8px",
+    height: "8px",
+    borderRadius: "50%",
+    flexShrink: "0",
+    background: typeSwatchGradient("people"),
+  });
+
+  const label = document.createElement("span");
+  label.style.whiteSpace = "nowrap";
+  label.style.overflow = "hidden";
+  label.style.textOverflow = "ellipsis";
+  label.innerHTML = `<span style="color:#9ba3b6">People:</span> <strong style="color:#f4f6fc;font-weight:600">${summaryText}</strong>`;
+
+  left.appendChild(dot);
+  left.appendChild(label);
+
+  const right = document.createElement("span");
+  Object.assign(right.style, {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    flexShrink: "0",
+  });
+
+  const countBadge = document.createElement("span");
+  countBadge.textContent = _formatCount(matchedPeople);
+  Object.assign(countBadge.style, {
+    fontSize: "10px",
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+    color: accent,
+  });
+
+  const caret = document.createElement("span");
+  caret.className = "people-dd-caret";
+  caret.textContent = dropdown.isOpen() ? "▾" : "▴";
+  caret.style.color = "#9ba3b6";
+  caret.style.fontSize = "11px";
+
+  right.appendChild(countBadge);
+  right.appendChild(caret);
+  dropdown.trigger.appendChild(left);
+  dropdown.trigger.appendChild(right);
+
+  // ── Upward dropdown menu ────────────────────────────────────
+  const menu = dropdown.menu;
+  menu.innerHTML = "";
+
+  const header = document.createElement("div");
+  Object.assign(header.style, {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "2px 2px 5px",
+    marginBottom: "2px",
+    borderBottom: "1px solid rgba(255,255,255,0.09)",
+  });
+
+  const hdrTitle = document.createElement("span");
+  hdrTitle.textContent = "PEOPLE CATEGORIES";
+  Object.assign(hdrTitle.style, {
+    fontSize: "10px",
+    fontWeight: "600",
+    letterSpacing: "0.08em",
+    color: "#9aa2b4",
+  });
+
+  const hdrBtns = document.createElement("span");
+  Object.assign(hdrBtns.style, { display: "inline-flex", gap: "8px" });
+
+  const allLink = document.createElement("button");
+  allLink.type = "button";
+  allLink.textContent = "All";
+  allLink.setAttribute("data-action", "people-all");
+  Object.assign(allLink.style, {
+    background: "none",
+    border: "none",
+    padding: "0",
+    fontSize: "10px",
+    color: isFiltered ? "#8ab4f8" : "#5c6375",
+    cursor: isFiltered ? "pointer" : "default",
+    fontFamily: "system-ui, -apple-system, sans-serif",
+  });
+  allLink.addEventListener("click", () => {
+    if (handlers.onShowAllCategories) handlers.onShowAllCategories();
+  });
+
+  const noneLink = document.createElement("button");
+  noneLink.type = "button";
+  noneLink.textContent = "None";
+  noneLink.setAttribute("data-action", "people-none");
+  Object.assign(noneLink.style, {
+    background: "none",
+    border: "none",
+    padding: "0",
+    fontSize: "10px",
+    color: activeCats.length > 0 ? "#9ba3b6" : "#5c6375",
+    cursor: activeCats.length > 0 ? "pointer" : "default",
+    fontFamily: "system-ui, -apple-system, sans-serif",
+  });
+  noneLink.addEventListener("click", () => {
+    if (handlers.onHideAllCategories) handlers.onHideAllCategories();
+  });
+
+  hdrBtns.appendChild(allLink);
+  hdrBtns.appendChild(noneLink);
+  header.appendChild(hdrTitle);
+  header.appendChild(hdrBtns);
+  menu.appendChild(header);
+
+  // Category toggle + 1-click "Only" solo rows
+  for (const cat of PEOPLE_CATEGORIES) {
+    const visible = !hiddenCategories.has(cat.id);
+    const isSolo = visible && hiddenCategories.size === PEOPLE_CATEGORIES.length - 1;
+    const cnt = categoryCounts[cat.id] || 0;
+
+    const row = document.createElement("div");
+    row.className = "helix-people-cat-row";
+    Object.assign(row.style, {
+      display: "flex",
+      alignItems: "center",
+      gap: "4px",
+    });
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.setAttribute("role", "menuitemcheckbox");
+    toggleBtn.setAttribute("data-people-cat", cat.id);
+    toggleBtn.setAttribute("aria-checked", visible ? "true" : "false");
+    toggleBtn.setAttribute("aria-pressed", visible ? "true" : "false");
+    Object.assign(toggleBtn.style, {
+      flex: "1",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: "6px",
+      padding: "4px 7px",
+      borderRadius: "4px",
+      background: visible ? "rgba(232,120,171,0.16)" : "rgba(255,255,255,0.03)",
+      border: `1px solid ${visible ? "rgba(232,120,171,0.58)" : "rgba(255,255,255,0.08)"}`,
+      color: visible ? "#f2f4fa" : "#6b7180",
+      fontSize: "11px",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+      cursor: "pointer",
+      textAlign: "left",
+      minWidth: "0",
+      transition: "all 0.12s",
+    });
+
+    const rowLeft = document.createElement("span");
+    Object.assign(rowLeft.style, {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "6px",
+      minWidth: "0",
+    });
+
+    const checkBox = document.createElement("span");
+    checkBox.textContent = visible ? "✓" : "";
+    Object.assign(checkBox.style, {
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "13px",
+      height: "13px",
+      borderRadius: "3px",
+      fontSize: "9px",
+      fontWeight: "700",
+      flexShrink: "0",
+      background: visible ? accent : "rgba(255,255,255,0.06)",
+      border: `1px solid ${visible ? accent : "rgba(255,255,255,0.2)"}`,
+      color: "#0b0b0e",
+    });
+
+    const lbl = document.createElement("span");
+    lbl.textContent = cat.label;
+    Object.assign(lbl.style, {
+      whiteSpace: "nowrap",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+    });
+
+    rowLeft.appendChild(checkBox);
+    rowLeft.appendChild(lbl);
+
+    const cntEl = document.createElement("span");
+    cntEl.textContent = _formatCount(cnt);
+    Object.assign(cntEl.style, {
+      fontSize: "10px",
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+      color: visible ? accent : "#565c6b",
+      flexShrink: "0",
+    });
+
+    toggleBtn.appendChild(rowLeft);
+    toggleBtn.appendChild(cntEl);
+    toggleBtn.addEventListener("click", () => {
+      if (handlers.onToggleCategory) handlers.onToggleCategory(cat.id);
+    });
+
+    const soloBtn = document.createElement("button");
+    soloBtn.type = "button";
+    soloBtn.textContent = isSolo ? "All" : "Only";
+    soloBtn.title = isSolo ? "Show all people categories" : `Show only ${cat.label}`;
+    soloBtn.setAttribute("data-solo-people-cat", cat.id);
+    Object.assign(soloBtn.style, {
+      background: isSolo ? "rgba(232,120,171,0.34)" : "rgba(255,255,255,0.04)",
+      border: `1px solid ${isSolo ? accent : "rgba(255,255,255,0.1)"}`,
+      borderRadius: "4px",
+      padding: "4px 6px",
+      color: isSolo ? "#ffffff" : "#8b91a0",
+      fontSize: "10px",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+      cursor: "pointer",
+      flexShrink: "0",
+      transition: "all 0.12s",
+    });
+    soloBtn.addEventListener("click", () => {
+      if (handlers.onSoloCategory) handlers.onSoloCategory(cat.id);
+    });
+
+    row.appendChild(toggleBtn);
+    row.appendChild(soloBtn);
+    menu.appendChild(row);
+  }
+
+  // Footer helper: one-click solo People vs show all threads
+  const footer = document.createElement("div");
+  Object.assign(footer.style, {
+    marginTop: "5px",
+    paddingTop: "6px",
+    borderTop: "1px solid rgba(255,255,255,0.09)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "6px",
+  });
+
+  const soloPeopleBtn = document.createElement("button");
+  soloPeopleBtn.type = "button";
+  soloPeopleBtn.setAttribute("data-action", "solo-people-threads");
+  soloPeopleBtn.textContent = peopleSoloed ? "Show all thread types" : "Hide non-people threads";
+  Object.assign(soloPeopleBtn.style, {
+    flex: "1",
+    background: peopleSoloed ? "rgba(232,120,171,0.22)" : "rgba(255,255,255,0.05)",
+    border: `1px solid ${peopleSoloed ? "rgba(232,120,171,0.6)" : "rgba(255,255,255,0.12)"}`,
+    borderRadius: "4px",
+    padding: "4px 8px",
+    color: peopleSoloed ? "#ffd1e6" : "#b8c0d4",
+    fontSize: "10px",
+    fontFamily: "system-ui, -apple-system, sans-serif",
+    cursor: "pointer",
+  });
+  soloPeopleBtn.addEventListener("click", () => {
+    if (handlers.onSoloPeopleThreads) handlers.onSoloPeopleThreads();
+  });
+
+  footer.appendChild(soloPeopleBtn);
+  menu.appendChild(footer);
 }
 
 /**

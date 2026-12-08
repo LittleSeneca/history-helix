@@ -22,7 +22,15 @@ import {
 } from "../src/geometry/helix.js";
 import { threadStrands, peopleStrands } from "../src/geometry/coil.js";
 import { buildStrandGeometry, pickStrandAtScreen3D } from "../src/geometry/strand-geometry.js";
-import { THREAD_TYPES, THREAD_TYPE_BY_ID, ALL_THREAD_TYPES_MASK } from "../src/config.js";
+import {
+  THREAD_TYPES,
+  THREAD_TYPE_BY_ID,
+  ALL_THREAD_TYPES_MASK,
+  PEOPLE_CATEGORIES,
+  PEOPLE_CATEGORY_BY_ID,
+  ALL_PEOPLE_CAT_MASK,
+  formatPeopleCategories,
+} from "../src/config.js";
 
 describe("camera3d — 3D rotation & projection math", () => {
   it("buildRotationMatrix produces an orthonormal 3x3 matrix at arbitrary angles", () => {
@@ -317,5 +325,61 @@ describe("universal thread types & 3D filtered picking", () => {
 
     expect(picked).toBeGreaterThanOrEqual(0);
     expect(dt).toBeLessThan(60);
+  });
+
+  it("people category bitmask filters pickStrandAtScreen3D and formats multi-category badges", () => {
+    expect(PEOPLE_CATEGORIES.length).toBe(10);
+    expect(ALL_PEOPLE_CAT_MASK).toBe(0b1111111111);
+
+    const artSciMask = PEOPLE_CATEGORY_BY_ID.artists.bit | PEOPLE_CATEGORY_BY_ID.scientists.bit;
+    expect(formatPeopleCategories(artSciMask)).toBe("Scientists · Artists");
+    expect(formatPeopleCategories(artSciMask | PEOPLE_CATEGORY_BY_ID.other.bit)).toBe("Scientists · Artists");
+    expect(formatPeopleCategories(PEOPLE_CATEGORY_BY_ID.other.bit)).toBe("Other");
+
+    const { strands } = peopleStrands([
+      {
+        id: "plato",
+        qid: "Q859",
+        name: "Plato",
+        birth: -429,
+        death: -349,
+        sitelinks: 300,
+        cats: PEOPLE_CATEGORY_BY_ID.philosophers.bit,
+      },
+      {
+        id: "leonardo",
+        qid: "Q762",
+        name: "Leonardo da Vinci",
+        birth: 1452,
+        death: 1519,
+        sitelinks: 305,
+        cats: artSciMask,
+      },
+    ], tMin, tMax, 1150);
+
+    const geom = buildStrandGeometry(strands);
+    expect(geom.strandPeopleCat[0]).toBe(PEOPLE_CATEGORY_BY_ID.philosophers.bit);
+    expect(geom.strandPeopleCat[1]).toBe(artSciMask);
+
+    const pMid = Math.floor((geom.offsets[0] + geom.offsets[1]) / 2);
+    const wx = geom.coords3D[pMid * 3];
+    const wy = geom.coords3D[pMid * 3 + 1];
+    const wz = geom.coords3D[pMid * 3 + 2];
+    const cam = {
+      rot: buildRotationMatrix(DEFAULT_YAW, DEFAULT_PITCH),
+      tx: wx,
+      ty: wy,
+      tz: wz,
+      zoom: 0.6,
+      screenW: 1200,
+      screenH: 800,
+      perspective: true,
+      focalDist: computeFocalDistance(1200, 800, 0.6),
+      sceneRadius: 4000,
+    };
+    const sp = projectPoint3D(wx, wy, wz, cam);
+
+    expect(pickStrandAtScreen3D(geom, cam, sp.x, sp.y, 12, ALL_THREAD_TYPES_MASK, PEOPLE_CATEGORY_BY_ID.philosophers.bit)).toBe(0);
+    expect(pickStrandAtScreen3D(geom, cam, sp.x, sp.y, 12, ALL_THREAD_TYPES_MASK, PEOPLE_CATEGORY_BY_ID.athletes.bit)).toBe(-1);
   });
 });

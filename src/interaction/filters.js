@@ -3,12 +3,22 @@
 
 import { getViewCenter, getZoom, getZoomRatio, jumpTo, animateTo } from "./viewport.js";
 import { u as toU, noisyProject3D, tMin, tMax } from "../geometry/helix.js";
-import { THREAD_TYPES, THREAD_TYPE_BY_ID, ALL_THREAD_TYPES_MASK } from "../config.js";
+import {
+  THREAD_TYPES,
+  THREAD_TYPE_BY_ID,
+  ALL_THREAD_TYPES_MASK,
+  PEOPLE_CATEGORIES,
+  PEOPLE_CATEGORY_BY_ID,
+  ALL_PEOPLE_CAT_MASK,
+} from "../config.js";
 
 // ── Thread-type filter state ────────────────────────────────
 
 /** @type {Set<string>} thread types currently hidden */
 const hiddenThreadTypes = new Set();
+
+/** @type {Set<string>} people occupation categories currently hidden */
+const hiddenPeopleCategories = new Set();
 
 /** @type {"type"|"pastel"} */
 let _colorMode = "type";
@@ -105,6 +115,83 @@ export function isSoloedOn(typeId) {
     !hiddenThreadTypes.has(typeId) &&
     hiddenThreadTypes.size === THREAD_TYPES.length - 1
   );
+}
+
+// ── People category toggles (World Leaders, Artists, Philosophers, etc.) ──
+
+export function togglePeopleCategory(catId) {
+  if (!PEOPLE_CATEGORY_BY_ID[catId]) return true;
+  // Selecting a people category while People threads are hidden auto-enables People
+  if (hiddenThreadTypes.has("people")) {
+    hiddenThreadTypes.delete("people");
+  }
+  let nowVisible;
+  if (hiddenPeopleCategories.has(catId)) {
+    hiddenPeopleCategories.delete(catId);
+    nowVisible = true;
+  } else {
+    hiddenPeopleCategories.add(catId);
+    nowVisible = false;
+  }
+  _fireThreadFiltersChanged();
+  return nowVisible;
+}
+
+/**
+ * Solo a single people category (hides all other people categories).
+ * Clicking Only on an already-soloed category restores all people categories.
+ */
+export function soloPeopleCategory(catId) {
+  if (!PEOPLE_CATEGORY_BY_ID[catId]) return false;
+  if (hiddenThreadTypes.has("people")) {
+    hiddenThreadTypes.delete("people");
+  }
+  const isAlreadySolo =
+    !hiddenPeopleCategories.has(catId) &&
+    hiddenPeopleCategories.size === PEOPLE_CATEGORIES.length - 1;
+
+  hiddenPeopleCategories.clear();
+  if (!isAlreadySolo) {
+    for (const c of PEOPLE_CATEGORIES) {
+      if (c.id !== catId) hiddenPeopleCategories.add(c.id);
+    }
+  }
+  _fireThreadFiltersChanged();
+  return !isAlreadySolo;
+}
+
+export function showAllPeopleCategories() {
+  hiddenPeopleCategories.clear();
+  if (hiddenThreadTypes.has("people")) {
+    hiddenThreadTypes.delete("people");
+  }
+  _fireThreadFiltersChanged();
+}
+
+export function hideAllPeopleCategories() {
+  hiddenPeopleCategories.clear();
+  for (const c of PEOPLE_CATEGORIES) {
+    hiddenPeopleCategories.add(c.id);
+  }
+  _fireThreadFiltersChanged();
+}
+
+export function getHiddenPeopleCategories() {
+  return [...hiddenPeopleCategories];
+}
+
+export function getVisiblePeopleCategoryMask() {
+  let mask = 0;
+  for (const c of PEOPLE_CATEGORIES) {
+    if (!hiddenPeopleCategories.has(c.id)) {
+      mask |= c.bit;
+    }
+  }
+  return mask;
+}
+
+export function isPeopleCategoryFilterActive() {
+  return hiddenPeopleCategories.size > 0;
 }
 
 // ── Color mode ("type" | "pastel") ──────────────────────────
@@ -389,8 +476,23 @@ export function jumpToEvent(event, opts = {}) {
  */
 export function jumpToThread(strand) {
   if (!strand) return null;
+  let filterChanged = false;
   if (strand.type && hiddenThreadTypes.has(strand.type)) {
     hiddenThreadTypes.delete(strand.type);
+    filterChanged = true;
+  }
+  if (strand.typeIdx === 0 && strand.peopleCatMask != null) {
+    const activeMask = getVisiblePeopleCategoryMask();
+    if ((strand.peopleCatMask & activeMask) === 0) {
+      for (const c of PEOPLE_CATEGORIES) {
+        if ((strand.peopleCatMask & c.bit) !== 0) {
+          hiddenPeopleCategories.delete(c.id);
+        }
+      }
+      filterChanged = true;
+    }
+  }
+  if (filterChanged) {
     _fireThreadFiltersChanged();
   }
   const uMid = Math.max(0, Math.min(1, (strand.u0 + strand.u1) * 0.5));
@@ -408,4 +510,4 @@ export function getTimeRangeLabel() {
   return year < 0 ? `${absY} BCE` : `${year} CE`;
 }
 
-export { ALL_THREAD_TYPES_MASK };
+export { ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK };

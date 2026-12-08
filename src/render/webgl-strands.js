@@ -19,6 +19,7 @@ layout(location = 3) in vec3 aTypeColor;
 layout(location = 4) in vec3 aPastelColor;
 layout(location = 5) in float aType;
 layout(location = 6) in vec3 aStyle; // x=widthScale, y=alphaScale, z=prominence
+layout(location = 7) in float aPeopleCat; // 10-bit occupation category bitmask for People (tIdx==0)
 
 uniform vec3 uTarget;
 uniform vec3 uRotRow0;
@@ -34,6 +35,7 @@ uniform float uSceneRadius;
 uniform float uBaseHalfWidth;
 uniform float uBaseAlpha;
 uniform int uTypeMask;
+uniform int uPeopleCatMask;
 uniform float uColorMix;
 uniform float uPeopleAlphaBoost;
 
@@ -52,6 +54,10 @@ vec3 toCam(vec3 w) {
 void main() {
   int tIdx = int(aType + 0.5);
   if (tIdx < 0 || tIdx > 6 || (uTypeMask & (1 << tIdx)) == 0) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  if (tIdx == 0 && (int(aPeopleCat + 0.5) & uPeopleCatMask) == 0) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
@@ -230,6 +236,7 @@ export function createWebGLStrandRenderer(geom) {
   let pastelColorBuf = null;
   let typeIdxBuf = null;
   let styleBuf = null;
+  let peopleCatBuf = null;
   let contextLost = false;
   let segmentCount = 0;
   let buckets = [];
@@ -272,6 +279,7 @@ export function createWebGLStrandRenderer(geom) {
     baseHalfWidth: gl.getUniformLocation(program, "uBaseHalfWidth"),
     baseAlpha: gl.getUniformLocation(program, "uBaseAlpha"),
     typeMask: gl.getUniformLocation(program, "uTypeMask"),
+    peopleCatMask: gl.getUniformLocation(program, "uPeopleCatMask"),
     colorMix: gl.getUniformLocation(program, "uColorMix"),
     peopleAlphaBoost: gl.getUniformLocation(program, "uPeopleAlphaBoost"),
   };
@@ -311,6 +319,10 @@ export function createWebGLStrandRenderer(geom) {
   gl.enableVertexAttribArray(6);
   gl.vertexAttribDivisor(6, 1);
 
+  peopleCatBuf = gl.createBuffer();
+  gl.enableVertexAttribArray(7);
+  gl.vertexAttribDivisor(7, 1);
+
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -332,6 +344,9 @@ export function createWebGLStrandRenderer(geom) {
 
     gl.bindBuffer(gl.ARRAY_BUFFER, styleBuf);
     gl.vertexAttribPointer(6, 3, gl.FLOAT, false, 12, startSeg * 12);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, peopleCatBuf);
+    gl.vertexAttribPointer(7, 1, gl.UNSIGNED_SHORT, false, 2, startSeg * 2);
   }
 
   function upload(g) {
@@ -355,6 +370,9 @@ export function createWebGLStrandRenderer(geom) {
     gl.bindBuffer(gl.ARRAY_BUFFER, styleBuf);
     gl.bufferData(gl.ARRAY_BUFFER, g.segStyle, gl.STATIC_DRAW);
 
+    gl.bindBuffer(gl.ARRAY_BUFFER, peopleCatBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, g.segPeopleCat || new Uint16Array(segmentCount).fill(0x3ff), gl.STATIC_DRAW);
+
     _bindBucketOffsets(0);
   }
 
@@ -373,13 +391,15 @@ export function createWebGLStrandRenderer(geom) {
     }
 
     const typeMask = opts.visibleTypeMask ?? 0x7f;
+    const peopleCatMask = opts.visiblePeopleCatMask ?? 0x3ff;
     const colorMode = opts.colorMode || "type";
     const baseHalfWidth = Math.max(0.28, (opts.strokePx ?? 0.9) * 0.5);
     const baseAlpha = opts.alpha ?? 0.92;
 
     const hasNonPeople = (typeMask & ~1) !== 0;
     const peopleOnly = typeMask === 1;
-    const peopleAlphaBoost = colorMode === "type" && hasNonPeople && !peopleOnly ? 0.78 : 1.12;
+    const isPeopleSubset = peopleCatMask !== 0x3ff;
+    const peopleAlphaBoost = colorMode === "type" && hasNonPeople && !peopleOnly && !isPeopleSubset ? 0.78 : 1.12;
 
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
@@ -405,6 +425,7 @@ export function createWebGLStrandRenderer(geom) {
     gl.uniform1f(locs.baseHalfWidth, baseHalfWidth);
     gl.uniform1f(locs.baseAlpha, baseAlpha);
     gl.uniform1i(locs.typeMask, typeMask);
+    gl.uniform1i(locs.peopleCatMask, peopleCatMask);
     gl.uniform1f(locs.colorMix, colorMode === "pastel" ? 1.0 : 0.0);
     gl.uniform1f(locs.peopleAlphaBoost, peopleAlphaBoost);
 
@@ -446,6 +467,7 @@ export function createWebGLStrandRenderer(geom) {
     gl.deleteBuffer(pastelColorBuf);
     gl.deleteBuffer(typeIdxBuf);
     gl.deleteBuffer(styleBuf);
+    gl.deleteBuffer(peopleCatBuf);
     gl.deleteVertexArray(vao);
     gl.deleteProgram(program);
     contextLost = true;

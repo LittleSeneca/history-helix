@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { resolve, extname } from "node:path";
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 
 const here = import.meta.dirname;
@@ -178,35 +179,58 @@ function precompressDir(dir) {
   }
 }
 
+function computeDataVersions(payloads) {
+  const versions = {};
+  for (const [name, content] of payloads) {
+    versions[name] = createHash("sha256").update(content).digest("hex").slice(0, 8);
+  }
+  return versions;
+}
+
 // Serves compact columnar datasets in dev (with on-the-fly gzip) and writes
 // compact + pre-compressed .gz files into dist/ on build.
 function optimizedDataPlugin() {
   let cachedPayloads = null;
   let cachedGzip = null;
+  let cachedVersions = null;
 
   function ensurePayloads() {
     if (!cachedPayloads) {
       cachedPayloads = buildCompactPayloads(resolve(here, "data"));
       cachedGzip = new Map();
+      cachedVersions = computeDataVersions(cachedPayloads);
     }
     return cachedPayloads;
   }
 
   return {
     name: "optimized-data",
+    config() {
+      ensurePayloads();
+      return {
+        define: {
+          __DATA_VERSIONS__: JSON.stringify(cachedVersions),
+        },
+      };
+    },
     transformIndexHtml: {
       order: "post",
       handler() {
+        ensurePayloads();
         return [
           "demographics.compact.json",
           "events.compact.json",
           "people.compact.json",
           "threads.compact.json",
-        ].map((file) => ({
-          tag: "link",
-          attrs: { rel: "preload", as: "fetch", crossorigin: "", href: `/data/${file}` },
-          injectTo: "head-prepend",
-        }));
+        ].map((file) => {
+          const v = cachedVersions?.[file];
+          const href = v ? `/data/${file}?v=${v}` : `/data/${file}`;
+          return {
+            tag: "link",
+            attrs: { rel: "preload", as: "fetch", crossorigin: "", href },
+            injectTo: "head-prepend",
+          };
+        });
       },
     },
     configureServer(server) {

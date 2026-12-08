@@ -4,7 +4,7 @@
 
 import { pointOnSurface, R, tMin, tMax } from "./helix.js";
 import { computeProminence, strandVisualWeight } from "./prominence.js";
-import { SPREAD, THREAD_TYPE_BY_ID } from "../config.js";
+import { SPREAD, THREAD_TYPE_BY_ID, ALL_PEOPLE_CAT_MASK } from "../config.js";
 
 const COHORT_WIDTH = 25;
 const STRAND_SAMPLES = 12;
@@ -208,6 +208,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
     const prominence = computeProminence(sitelinks, "people");
     const visual = strandVisualWeight(prominence, "people");
     const sourceUrl = p.sourceUrl || `https://www.wikidata.org/wiki/${p.qid || ""}`;
+    const peopleCatMask = p.cats != null && p.cats > 0 ? p.cats : ALL_PEOPLE_CAT_MASK;
 
     strands.push({
       u0: u0c,
@@ -224,6 +225,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
       era,
       type: "people",
       typeIdx: 0,
+      peopleCatMask,
       sitelinks,
       prominence,
       widthScale: visual.widthScale,
@@ -235,6 +237,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
         birth: p.birth,
         death: p.death,
         ongoing: Boolean(p.ongoing),
+        cats: peopleCatMask,
         sitelinks,
         sourceUrl,
       },
@@ -245,6 +248,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
         start: p.birth,
         end: p.death,
         ongoing: Boolean(p.ongoing),
+        cats: peopleCatMask,
         sitelinks,
         prominence,
         sourceUrl,

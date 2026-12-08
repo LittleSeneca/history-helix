@@ -48,6 +48,14 @@ import {
   showAllThreadTypes,
   getHiddenThreadTypes,
   getVisibleThreadTypeMask,
+  isSoloedOn,
+  togglePeopleCategory,
+  soloPeopleCategory,
+  showAllPeopleCategories,
+  hideAllPeopleCategories,
+  getHiddenPeopleCategories,
+  getVisiblePeopleCategoryMask,
+  isPeopleCategoryFilterActive,
   getColorMode,
   toggleColorMode,
   areEventMarkersVisible,
@@ -67,12 +75,13 @@ import {
   createPanel,
   updateEraBanner,
   updateThreadFilterRail,
+  updatePeopleFilterDropdown,
   updateCameraControls,
   updateLegend,
 } from "./ui/panel.js";
 import { createWikiPanel } from "./ui/wiki-panel.js";
 import { typeColorAt } from "./render/palette.js";
-import { SPREAD, THREAD_TYPES, THREAD_TYPE_BY_ID } from "./config.js";
+import { SPREAD, THREAD_TYPES, THREAD_TYPE_BY_ID, PEOPLE_CATEGORIES, ALL_PEOPLE_CAT_MASK } from "./config.js";
 
 // ── DOM refs ────────────────────────────────────────────────
 
@@ -88,6 +97,7 @@ let strandData = [];
 let dotCatalog = [];
 let childEventsByStrand = new Map();
 let threadCounts = {};
+let peopleCategoryCounts = {};
 let demographicsReady = false;
 let panel = null;
 let wikiPanel = null;
@@ -125,6 +135,7 @@ function _flushRender() {
   const cam = viewport.getCamera();
 
   const visibleMask = getVisibleThreadTypeMask();
+  const visiblePeopleCatMask = getVisiblePeopleCategoryMask();
   const colorMode = getColorMode();
   const showEvents = areEventMarkersVisible();
   const selectedEvent = wikiPanel ? wikiPanel.getSelectedEvent() : null;
@@ -135,6 +146,7 @@ function _flushRender() {
     const hiddenSet = new Set(getHiddenCategories());
     drawOverlay(svg, vw, vh, dotCatalog, hiddenSet, {
       visibleTypeMask: visibleMask,
+      visiblePeopleCatMask,
       colorMode,
       showEvents,
       selectedEventId,
@@ -161,6 +173,7 @@ function _flushRender() {
         hoveredIndex: highlightIdx >= 0 ? highlightIdx : undefined,
         strands: strandData,
         visibleTypeMask: visibleMask,
+        visiblePeopleCatMask,
         colorMode,
         forceCrisp,
       });
@@ -169,6 +182,7 @@ function _flushRender() {
     const labeledIds = getLabeledEventIds();
     const canvasDotAnchors = drawZoomDots(ctx, dotCatalog, cam, {
       visibleTypeMask: visibleMask,
+      visiblePeopleCatMask,
       colorMode,
       showEvents,
       labeledIds,
@@ -267,13 +281,34 @@ function _schedulePickingRebuild() {
   }, 120);
 }
 
+function _countMatchingPeople(catMask) {
+  if (catMask === ALL_PEOPLE_CAT_MASK) return threadCounts.people || 0;
+  if (catMask === 0) return 0;
+  let n = 0;
+  for (let i = 0; i < strandData.length; i++) {
+    const s = strandData[i];
+    if (s.typeIdx === 0 && ((s.peopleCatMask ?? ALL_PEOPLE_CAT_MASK) & catMask) !== 0) {
+      n++;
+    }
+  }
+  return n;
+}
+
 function _refreshFilterUI() {
   if (!panel) return;
+  const hiddenTypes = new Set(getHiddenThreadTypes());
+  const hiddenPeopleCats = new Set(getHiddenPeopleCategories());
+  const peopleCatMask = getVisiblePeopleCategoryMask();
+  const matchedPeople = _countMatchingPeople(peopleCatMask);
+  const displayCounts = isPeopleCategoryFilterActive()
+    ? { ...threadCounts, people: matchedPeople }
+    : threadCounts;
+
   updateThreadFilterRail(
     panel.filterRail,
     {
-      counts: threadCounts,
-      hiddenTypes: new Set(getHiddenThreadTypes()),
+      counts: displayCounts,
+      hiddenTypes,
       colorMode: getColorMode(),
       showEvents: areEventMarkersVisible(),
     },
@@ -296,6 +331,39 @@ function _refreshFilterUI() {
       },
       onToggleEvents: () => {
         toggleEventMarkers();
+        _refreshFilterUI();
+      },
+    },
+  );
+  updatePeopleFilterDropdown(
+    panel.peopleFilter,
+    {
+      categoryCounts: peopleCategoryCounts,
+      totalPeople: threadCounts.people || 0,
+      matchedPeople,
+      hiddenCategories: hiddenPeopleCats,
+      peopleThreadVisible: !hiddenTypes.has("people"),
+      peopleSoloed: isSoloedOn("people"),
+    },
+    {
+      onToggleCategory: (catId) => {
+        togglePeopleCategory(catId);
+        _refreshFilterUI();
+      },
+      onSoloCategory: (catId) => {
+        soloPeopleCategory(catId);
+        _refreshFilterUI();
+      },
+      onShowAllCategories: () => {
+        showAllPeopleCategories();
+        _refreshFilterUI();
+      },
+      onHideAllCategories: () => {
+        hideAllPeopleCategories();
+        _refreshFilterUI();
+      },
+      onSoloPeopleThreads: () => {
+        soloThreadType("people");
         _refreshFilterUI();
       },
     },
@@ -369,6 +437,7 @@ function _openStrandWiki(strandIdx) {
     ongoing: Boolean(ent.ongoing),
     category: s.type || "people",
     threadType: s.type || "people",
+    peopleCatMask: s.typeIdx === 0 ? (s.peopleCatMask ?? ALL_PEOPLE_CAT_MASK) : 0,
     color,
     qid: ent.qid || "",
     sourceUrl: ent.sourceUrl || "",
@@ -418,6 +487,15 @@ async function init() {
   window.__setDragMode = (mode) => viewport.setDragMode(mode);
   window.__setPerspective = (on) => viewport.setPerspective(on);
   window.__getVisibleThreadMask = () => getVisibleThreadTypeMask();
+  window.__getVisiblePeopleCatMask = () => getVisiblePeopleCategoryMask();
+  window.__soloPeopleCategory = (catId) => {
+    soloPeopleCategory(catId);
+    _refreshFilterUI();
+  };
+  window.__showAllPeopleCategories = () => {
+    showAllPeopleCategories();
+    _refreshFilterUI();
+  };
   window.__getColorMode = () => getColorMode();
   window.__openWikiForEvent = (ev) => _openEventWiki(ev);
   window.__openStrandWiki = (idx) => _openStrandWiki(idx);
@@ -489,8 +567,12 @@ async function init() {
     let sIdx = pickStrandIndex(px, py, 12);
     if (sIdx < 0 && _strandAtPointerDown >= 0 && _strandAtPointerDown < strandData.length) {
       const mask = getVisibleThreadTypeMask();
-      const sTypeIdx = strandData[_strandAtPointerDown]?.typeIdx ?? 0;
-      if ((mask & (1 << sTypeIdx)) !== 0) {
+      const peopleCatMask = getVisiblePeopleCategoryMask();
+      const st = strandData[_strandAtPointerDown];
+      const sTypeIdx = st?.typeIdx ?? 0;
+      const typeOk = (mask & (1 << sTypeIdx)) !== 0;
+      const catOk = sTypeIdx !== 0 || ((st?.peopleCatMask ?? ALL_PEOPLE_CAT_MASK) & peopleCatMask) !== 0;
+      if (typeOk && catOk) {
         sIdx = _strandAtPointerDown;
       }
     }
@@ -519,6 +601,11 @@ async function init() {
 
     if (e.key === "Escape" && wikiPanel?.isOpen()) {
       wikiPanel.close();
+      return;
+    }
+
+    if (e.key === "Escape" && panel?.peopleFilter?.isOpen()) {
+      panel.peopleFilter.close();
       return;
     }
 
@@ -694,14 +781,27 @@ async function init() {
 
   const counts = {};
   for (const t of THREAD_TYPES) counts[t.id] = 0;
+  const pCatCounts = {};
+  for (const c of PEOPLE_CATEGORIES) pCatCounts[c.id] = 0;
   for (let i = 0; i < strandData.length; i++) {
-    const id = strandData[i].type || "people";
+    const s = strandData[i];
+    const id = s.type || "people";
     counts[id] = (counts[id] || 0) + 1;
+    if (s.typeIdx === 0) {
+      const cm = s.peopleCatMask ?? ALL_PEOPLE_CAT_MASK;
+      for (let c = 0; c < PEOPLE_CATEGORIES.length; c++) {
+        if ((cm & PEOPLE_CATEGORIES[c].bit) !== 0) {
+          pCatCounts[PEOPLE_CATEGORIES[c].id]++;
+        }
+      }
+    }
   }
   threadCounts = counts;
+  peopleCategoryCounts = pCatCounts;
 
   window.__strandCount = strandData.length;
   window.__threadCounts = counts;
+  window.__peopleCategoryCounts = pCatCounts;
   window.__filteredOut = pRes.filtered + tRes.filtered;
 
   let geom = null;

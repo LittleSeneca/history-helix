@@ -13,7 +13,7 @@ import {
 import { strandCurlAt, turbulenceAt } from "./noise.js";
 import { computeProminence, strandVisualWeight } from "./prominence.js";
 import { projectPoint3D } from "./camera3d.js";
-import { TURNS, THREAD_TYPES, ALL_THREAD_TYPES_MASK, SPREAD } from "../config.js";
+import { TURNS, THREAD_TYPES, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK, SPREAD } from "../config.js";
 import { colorIndex, colorAt, typeColorAt, hexToRgbBytes } from "../render/palette.js";
 
 const GRID_W = 64;
@@ -67,6 +67,7 @@ export function buildStrandGeometry(strands) {
   const segCounts = new Uint16Array(N);
   const strandPalette = new Uint8Array(N);
   const strandType = new Uint8Array(N);
+  const strandPeopleCat = new Uint16Array(N);
   const strandProminence = new Float32Array(N);
   const strandWidth = new Float32Array(N);
   const strandAlpha = new Float32Array(N);
@@ -111,6 +112,9 @@ export function buildStrandGeometry(strands) {
     s._paletteIdx = pIdx;
     strandPalette[i] = pIdx;
     strandType[i] = typeIdx;
+    strandPeopleCat[i] = typeIdx === 0
+      ? (s.peopleCatMask ?? s.entity?.cats ?? s.person?.cats ?? ALL_PEOPLE_CAT_MASK)
+      : ALL_PEOPLE_CAT_MASK;
     if (typeIdx < typeCounts.length) typeCounts[typeIdx]++;
   }
   offsets[N] = totalPoints;
@@ -334,6 +338,7 @@ export function buildStrandGeometry(strands) {
   const segTypeColor = new Uint8Array(totalSegments * 3);
   const segPastelColor = new Uint8Array(totalSegments * 3);
   const segTypeIdx = new Uint8Array(totalSegments);
+  const segPeopleCat = new Uint16Array(totalSegments);
   const segStyle = new Float32Array(totalSegments * 3); // [widthScale, alphaScale, prominence]
   const writeCursor = new Uint32Array(subOffsets.subarray(0, SUB_BUCKETS));
 
@@ -361,6 +366,7 @@ export function buildStrandGeometry(strands) {
     const segs = segCounts[i];
     const pIdx = strandPalette[i] & 63;
     const tIdx = strandType[i];
+    const pCatMask = strandPeopleCat[i];
     const tRgbTable = typeRgb[tIdx] || pastelRgb;
     const tr = tRgbTable[pIdx * 3];
     const tg = tRgbTable[pIdx * 3 + 1];
@@ -394,6 +400,7 @@ export function buildStrandGeometry(strands) {
       segPastelColor[d3 + 1] = pg;
       segPastelColor[d3 + 2] = pb;
       segTypeIdx[dst] = tIdx;
+      segPeopleCat[dst] = pCatMask;
 
       segStyle[d3] = wScale;
       segStyle[d3 + 1] = aScale;
@@ -541,12 +548,14 @@ export function buildStrandGeometry(strands) {
     segTypeColor,
     segPastelColor,
     segTypeIdx,
+    segPeopleCat,
     segStyle,
     strandBounds,
     strandBounds3D,
     strandSpheres,
     strandPalette,
     strandType,
+    strandPeopleCat,
     strandProminence,
     strandWidth,
     strandAlpha,
@@ -691,6 +700,7 @@ export function pickStrandAtScreen3D(
   py,
   hitRadiusPx = 5,
   visibleTypeMask = ALL_THREAD_TYPES_MASK,
+  visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
 ) {
   if (!geom || geom.strandCount === 0 || !cam || visibleTypeMask === 0) return -1;
 
@@ -699,6 +709,7 @@ export function pickStrandAtScreen3D(
     strandBounds3D,
     strandSpheres,
     strandType,
+    strandPeopleCat,
     strandProminence,
     strandWidth,
     coords3D,
@@ -746,8 +757,9 @@ export function pickStrandAtScreen3D(
     const list = b.strands;
     for (let k = 0; k < list.length; k++) {
       const idx = list[k];
-      const tBit = 1 << strandType[idx];
-      if ((visibleTypeMask & tBit) === 0) continue;
+      const tIdx = strandType[idx];
+      if ((visibleTypeMask & (1 << tIdx)) === 0) continue;
+      if (tIdx === 0 && strandPeopleCat && (strandPeopleCat[idx] & visiblePeopleCatMask) === 0) continue;
       if (_pickVisitStamp[idx] === visitToken) continue;
       _pickVisitStamp[idx] = visitToken;
 
