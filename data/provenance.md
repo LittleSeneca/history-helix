@@ -131,6 +131,7 @@ All values are life expectancy at birth.
 - Late Medieval & Early Modern (`1251 – 1750 CE`, deceased): `sitelinks >= 10`
 - Modern historical (`1751 – 2026 CE`, deceased): `sitelinks >= 12`
 - Living notable figures (`1930 – 2015 CE`, no `P570` death date, `ongoing: true` extending to `2026 CE`): `sitelinks >= 28`
+- **Occupation classification (`pipeline/classify_people.py`):** Every individual's `P106` (occupation) and `P39` (position held) claims are queried from Wikidata and mapped via Wikidata's `P279` subclass hierarchy + English occupation labels into a 10-bit multi-category mask (`leaders`, `scientists`, `artists`, `philosophers`, `writers`, `musicians`, `military`, `religious`, `athletes`, `other`) so polymaths (e.g., Leonardo da Vinci as both Artist and Scientist) appear authentically under every matching category.
 
 ### Known Biases
 

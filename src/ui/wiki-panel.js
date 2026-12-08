@@ -5,7 +5,7 @@
 // directly from Wikimedia APIs via src/data/wikipedia.js.
 
 import { fetchWikipediaArticle } from "../data/wikipedia.js";
-import { THREAD_TYPE_BY_ID } from "../config.js";
+import { THREAD_TYPE_BY_ID, formatPeopleCategories } from "../config.js";
 
 function _fmtYear(y) {
   return y < 0 ? `${Math.abs(y)} BCE` : `${y} CE`;
@@ -333,7 +333,11 @@ export function createWikiPanel(container, handlers = {}) {
 
     const typeMeta = event.threadType ? THREAD_TYPE_BY_ID[event.threadType] : null;
     const accentColor = event.color || (typeMeta ? typeMeta.color : "#d4a853");
-    const badgeLabel = typeMeta ? typeMeta.shortLabel : (event.category || "event");
+    const baseBadge = typeMeta ? typeMeta.shortLabel : (event.category || "event");
+    const subCats = event.threadType === "people" && event.peopleCatMask
+      ? formatPeopleCategories(event.peopleCatMask, 2)
+      : "";
+    const badgeLabel = subCats ? `${baseBadge} · ${subCats}` : baseBadge;
 
     catBadge.textContent = badgeLabel;
     catBadge.style.color = accentColor;

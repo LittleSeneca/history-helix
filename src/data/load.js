@@ -3,6 +3,15 @@
 // Fetches compact columnar datasets first (/data/*.compact.json, >20x smaller over the wire)
 // with automatic fallback to canonical /data/*.json.
 
+import { ALL_PEOPLE_CAT_MASK } from "../config.js";
+
+/* global __DATA_VERSIONS__ */
+function _dataUrl(file) {
+  const map = typeof __DATA_VERSIONS__ !== "undefined" ? __DATA_VERSIONS__ : null;
+  const v = map && map[file];
+  return v ? `/data/${file}?v=${v}` : `/data/${file}`;
+}
+
 let _popYears = null;
 let _popValues = null;
 let _leYears = null;
@@ -23,7 +32,7 @@ function _hydrateSeries(years, values) {
  */
 export async function loadDemographics() {
   try {
-    const resp = await fetch("/data/demographics.compact.json");
+    const resp = await fetch(_dataUrl("demographics.compact.json"));
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.v === 1 && Array.isArray(data.pop) && Array.isArray(data.le)) {
@@ -107,11 +116,11 @@ let _people = null;
  */
 export async function loadPeople() {
   try {
-    const resp = await fetch("/data/people.compact.json");
+    const resp = await fetch(_dataUrl("people.compact.json"));
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.v === 1 && Array.isArray(data.names)) {
-        const { names, qids, births, spans, sitelinks, ongoing, hashes } = data;
+        const { names, qids, births, spans, sitelinks, ongoing, cats, hashes } = data;
         const n = names.length;
         const people = new Array(n);
         for (let i = 0; i < n; i++) {
@@ -124,6 +133,7 @@ export async function loadPeople() {
             birth,
             death: birth + spans[i],
             ongoing: ongoing ? Boolean(ongoing[i]) : false,
+            cats: cats ? cats[i] : ALL_PEOPLE_CAT_MASK,
             sitelinks: sitelinks ? sitelinks[i] : 25,
             _idHash: hashes[i],
           };
@@ -166,7 +176,7 @@ let _threads = null;
  */
 export async function loadThreads() {
   try {
-    const resp = await fetch("/data/threads.compact.json");
+    const resp = await fetch(_dataUrl("threads.compact.json"));
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.v === 1 && Array.isArray(data.names)) {
@@ -219,7 +229,7 @@ export function getThreads() {
  */
 export async function loadEventsData(minYear, maxYear) {
   try {
-    const resp = await fetch("/data/events.compact.json");
+    const resp = await fetch(_dataUrl("events.compact.json"));
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.v === 1 && Array.isArray(data.titles)) {

@@ -3,7 +3,7 @@
 
 import { noisyProject3D, noisyPointOnSurface3D, u as toU } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
-import { THREAD_TYPES, ALL_THREAD_TYPES_MASK } from "../config.js";
+import { THREAD_TYPES, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK } from "../config.js";
 import { strandPath } from "../geometry/coil.js";
 import { buildStrandGeometry, traceStrand3DToScreen } from "../geometry/strand-geometry.js";
 import { colorIndex, colorAt, typeColorAt, PALETTE_SIZE } from "./palette.js";
@@ -240,12 +240,21 @@ function _strokeStrandList(targetCtx, strandIndices, offsets) {
   targetCtx.stroke();
 }
 
-function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMask, colorMode) {
+function _renderCanvas2D3D(
+  targetCtx,
+  widthPx,
+  heightPx,
+  cam,
+  dpr,
+  visibleTypeMask,
+  colorMode,
+  visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
+) {
   const geom = _geometry;
   const N = geom.strandCount;
   if (N === 0 || visibleTypeMask === 0) return;
 
-  const { coords3D, offsets, strandPalette, strandType, strandTier, strandWidth } = geom;
+  const { coords3D, offsets, strandPalette, strandType, strandPeopleCat, strandTier, strandWidth } = geom;
   const totalPts = coords3D.length / 3;
 
   if (!_projX || _projX.length < totalPts) {
@@ -279,13 +288,15 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
   const margin = 16 * dpr;
   const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
   // Software Canvas 2D fallback only (hardware WebGL2 draws 100% of 150k+ strands at 60fps):
-  // at zoomed-out overview with >45k strands, sample tier-0 background mist deterministically
-  // to stay < 25 ms/frame, immediately drawing 100% of on-screen strands once zoomed past 2.2×.
-  const tier0Stride = N > 45_000 && zoomRatio < 2.2 ? Math.max(1, Math.ceil(N / 38_000)) : 1;
+  // at zoomed-out overview with >45k unfiltered strands, sample tier-0 background mist deterministically
+  // to stay < 25 ms/frame; draw 100% of strands once zoomed past 2.2× OR when filtering a people category.
+  const isAllPeopleCats = visiblePeopleCatMask === ALL_PEOPLE_CAT_MASK;
+  const tier0Stride = isAllPeopleCats && N > 45_000 && zoomRatio < 2.2 ? Math.max(1, Math.ceil(N / 38_000)) : 1;
 
   for (let i = 0; i < N; i++) {
     const tIdx = strandType[i];
     if ((visibleTypeMask & (1 << tIdx)) === 0) continue;
+    if (tIdx === 0 && strandPeopleCat && (strandPeopleCat[i] & visiblePeopleCatMask) === 0) continue;
     const tier = strandTier ? strandTier[i] : 0;
     if (tier0Stride > 1 && tIdx === 0 && tier === 0 && (i % tier0Stride) !== 0) continue;
 
@@ -367,7 +378,7 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
   const baseStroke = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8) + deepZoomBoost) * dpr;
   const hasNonPeople = (visibleTypeMask & ~1) !== 0;
   const peopleOnly = visibleTypeMask === 1;
-  const minorBoost = peopleOnly ? 1.18 : hasNonPeople && colorMode === "type" ? 0.88 : 1.0;
+  const minorBoost = (peopleOnly || !isAllPeopleCats) ? 1.18 : hasNonPeople && colorMode === "type" ? 0.88 : 1.0;
 
   targetCtx.setTransform(1, 0, 0, 1, 0, 0);
   targetCtx.lineJoin = "round";
@@ -413,13 +424,14 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
 
 // ── Cache rasterization ─────────────────────────────────────
 
-function _cacheMatches(meta, cam, vw, vh, dpr, visibleTypeMask, colorMode) {
+function _cacheMatches(meta, cam, vw, vh, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask) {
   if (!meta) return false;
   return (
     meta.vw === vw &&
     meta.vh === vh &&
     meta.dpr === dpr &&
     meta.visibleTypeMask === visibleTypeMask &&
+    meta.visiblePeopleCatMask === visiblePeopleCatMask &&
     meta.colorMode === colorMode &&
     meta.perspective === cam.perspective &&
     Math.abs(meta.tx - cam.tx) < 1e-4 &&
@@ -431,7 +443,7 @@ function _cacheMatches(meta, cam, vw, vh, dpr, visibleTypeMask, colorMode) {
   );
 }
 
-function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode) {
+function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK) {
   if (!_geometry || _geometry.strandCount === 0) return false;
 
   const widthPx = Math.max(1, Math.min(MAX_CACHE_DIM, Math.round(vw * dpr)));
@@ -459,6 +471,7 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode) {
       strokePx,
       alpha: STRAND_ALPHA,
       visibleTypeMask,
+      visiblePeopleCatMask,
       colorMode,
     });
     if (glCanvas) {
@@ -468,7 +481,7 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode) {
   }
 
   if (!usedWebGL) {
-    _renderCanvas2D3D(_cacheCtx, widthPx, heightPx, cam, dpr, visibleTypeMask, colorMode);
+    _renderCanvas2D3D(_cacheCtx, widthPx, heightPx, cam, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask);
   }
 
   _cacheMeta = {
@@ -483,6 +496,7 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode) {
     zoom: cam.zoom,
     perspective: cam.perspective,
     visibleTypeMask,
+    visiblePeopleCatMask,
     colorMode,
   };
   return true;
@@ -511,6 +525,7 @@ export function drawStrands(ctx, batchesOrHandle, opts = {}) {
     strands,
     forceCrisp,
     visibleTypeMask = ALL_THREAD_TYPES_MASK,
+    visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
     colorMode = "type",
   } = opts;
   const hasHighlight = hoveredIndex != null && hoveredIndex >= 0 && strands != null;
@@ -521,8 +536,8 @@ export function drawStrands(ctx, batchesOrHandle, opts = {}) {
   const cam = opts.camera || getCamera();
 
   if (_geometry && _geometry.strandCount > 0) {
-    if (forceCrisp || !_cacheMatches(_cacheMeta, cam, vw, vh, dpr, visibleTypeMask, colorMode)) {
-      _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode);
+    if (forceCrisp || !_cacheMatches(_cacheMeta, cam, vw, vh, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask)) {
+      _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode, visiblePeopleCatMask);
     }
 
     if (_cacheCanvas && _cacheMeta) {

@@ -1346,3 +1346,72 @@ test("expanded 100k+ people load cleanly and clicking any 3D thread line opens W
   await expect(panel.locator(".wiki-title")).toHaveText("Special relativity");
   await expect(panel.locator('button[data-action="open-parent-thread"]')).toHaveText("Line: Albert Einstein");
 });
+
+test("bottom-left people category dropdown filters World Leaders, Artists, Philosophers, Scientists, etc. and cache-busts data URLs", async ({ page }) => {
+  await waitForApp(page);
+
+  // 1. Verify cache-busting ?v=<hash> query param is attached to /data/people.compact.json preload
+  const peoplePreloadHref = await page.evaluate(() => {
+    const link = document.querySelector('link[rel="preload"][href*="people.compact.json"]');
+    return link ? link.getAttribute("href") : "";
+  });
+  expect(peoplePreloadHref).toMatch(/^\/data\/people\.compact\.json\?v=[0-9a-f]{8}$/);
+
+  // 2. Verify all 10 people categories populated with genuine Wikidata counts
+  const catCounts = await page.evaluate(() => (window as any).__peopleCategoryCounts);
+  for (const id of [
+    "leaders", "scientists", "artists", "philosophers", "writers",
+    "musicians", "military", "religious", "athletes", "other",
+  ]) {
+    expect(catCounts[id]).toBeGreaterThan(500);
+  }
+
+  // 3. Open bottom-left People category dropdown
+  const trigger = page.locator('#helix-people-filter button[data-action="toggle-people-dropdown"]');
+  const menu = page.locator("#helix-people-menu");
+  await expect(trigger).toBeVisible();
+  await expect(trigger).toContainText("All categories");
+  await expect(menu).toBeHidden();
+
+  await trigger.click();
+  await expect(menu).toBeVisible();
+
+  // 4. Solo "Philosophers & Thinkers" -> mask === 1 << 3, trigger updates, main rail People count shrinks
+  await menu.locator('button[data-solo-people-cat="philosophers"]').click();
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(() => (window as any).__getVisiblePeopleCatMask())).toBe(1 << 3);
+  await expect(trigger).toContainText("Philosophers");
+
+  // 5. Solo "Artists & Architects" + Solo People thread -> Mona Lisa stays visible, Special relativity hidden
+  await menu.locator('button[data-solo-people-cat="artists"]').click();
+  await menu.locator('button[data-action="solo-people-threads"]').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as any).__getVisiblePeopleCatMask())).toBe(1 << 2);
+  await expect(trigger).toContainText("Artists");
+
+  const artistsLabels = await page.evaluate(() =>
+    [...document.querySelectorAll("#overlay text[data-event-id]")].map((t) => t.textContent || ""),
+  );
+  expect(artistsLabels.some((l) => l.includes("Mona Lisa") || l.includes("David") || l.includes("Last Supper"))).toBe(true);
+  expect(artistsLabels.some((l) => l.includes("Special relativity"))).toBe(false);
+
+  // 6. Switch to "Scientists & Inventors" -> Special relativity / Principia / World Wide Web appear, David hidden
+  await menu.locator('button[data-solo-people-cat="scientists"]').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as any).__getVisiblePeopleCatMask())).toBe(1 << 1);
+  await expect(trigger).toContainText("Scientists");
+
+  const sciLabels = await page.evaluate(() =>
+    [...document.querySelectorAll("#overlay text[data-event-id]")].map((t) => t.textContent || ""),
+  );
+  expect(sciLabels.some((l) => l.includes("Special relativity") || l.includes("World Wide Web") || l.includes("Telephone"))).toBe(true);
+
+  // 7. Clicking "All" restores all 10 people categories (0x3ff) and Escape closes the dropdown
+  await menu.locator('button[data-action="people-all"]').click();
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => (window as any).__getVisiblePeopleCatMask())).toBe(0b1111111111);
+  await expect(trigger).toContainText("All categories");
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});

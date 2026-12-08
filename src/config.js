@@ -92,6 +92,47 @@ export const THREAD_TYPE_BY_ID = Object.fromEntries(
 
 export const ALL_THREAD_TYPES_MASK = (1 << THREAD_TYPES.length) - 1;
 
+// People occupation categories (bit 0..9 matches GPU uint16 bitmask `aPeopleCat`)
+export const PEOPLE_CATEGORIES = [
+  { id: "leaders",      index: 0, bit: 1 << 0, label: "World Leaders & Royalty", shortLabel: "World Leaders" },
+  { id: "scientists",   index: 1, bit: 1 << 1, label: "Scientists & Inventors",  shortLabel: "Scientists" },
+  { id: "artists",      index: 2, bit: 1 << 2, label: "Artists & Architects",    shortLabel: "Artists" },
+  { id: "philosophers", index: 3, bit: 1 << 3, label: "Philosophers & Thinkers", shortLabel: "Philosophers" },
+  { id: "writers",      index: 4, bit: 1 << 4, label: "Writers & Poets",         shortLabel: "Writers" },
+  { id: "musicians",    index: 5, bit: 1 << 5, label: "Musicians & Performers",  shortLabel: "Musicians" },
+  { id: "military",     index: 6, bit: 1 << 6, label: "Military & Explorers",    shortLabel: "Military" },
+  { id: "religious",    index: 7, bit: 1 << 7, label: "Religious Figures",       shortLabel: "Religious" },
+  { id: "athletes",     index: 8, bit: 1 << 8, label: "Athletes",                shortLabel: "Athletes" },
+  { id: "other",        index: 9, bit: 1 << 9, label: "Business, Law & Other",   shortLabel: "Other" },
+];
+
+export const PEOPLE_CATEGORY_BY_ID = Object.fromEntries(
+  PEOPLE_CATEGORIES.map((c) => [c.id, c]),
+);
+
+export const ALL_PEOPLE_CAT_MASK = (1 << PEOPLE_CATEGORIES.length) - 1;
+
+/**
+ * Format a person's category bitmask into a short human-readable list (e.g. "Artists · Scientists").
+ * Omits "Other" when at least one primary category is present.
+ * @param {number} mask
+ * @param {number} [maxItems=2]
+ * @returns {string}
+ */
+export function formatPeopleCategories(mask, maxItems = 2) {
+  if (!mask || mask === ALL_PEOPLE_CAT_MASK) return "";
+  const primary = [];
+  for (let i = 0; i < PEOPLE_CATEGORIES.length - 1; i++) {
+    const c = PEOPLE_CATEGORIES[i];
+    if ((mask & c.bit) !== 0) primary.push(c.shortLabel);
+  }
+  if (primary.length > 0) return primary.slice(0, maxItems).join(" · ");
+  if ((mask & PEOPLE_CATEGORIES[PEOPLE_CATEGORIES.length - 1].bit) !== 0) {
+    return PEOPLE_CATEGORIES[PEOPLE_CATEGORIES.length - 1].shortLabel;
+  }
+  return "";
+}
+
 // Era-based color map (DESIGN.md §5 question 4).
 export const colors = {
   prehistory:  "#8b9a8b",  // –10000 .. –3000  (muted sage)
