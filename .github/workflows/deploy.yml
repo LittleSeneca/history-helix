@@ -6,7 +6,9 @@ on:
       - "src/**"
       - "data/**"
       - "index.html"
+      - "vite.config.js"
       - "deploy/Dockerfile"
+      - "deploy/nginx.conf"
       - ".github/workflows/deploy.yml"
 
 jobs:

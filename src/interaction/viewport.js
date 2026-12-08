@@ -338,12 +338,10 @@ export function wireCanvas(canvas) {
         const newCy = (pts[0].clientY + pts[1].clientY) / 2;
 
         if (_pinchDist > 0 && newDist > 0) {
-          // Pan to follow midpoint movement — content follows the fingers.
-          // Under the convention pan(dx,dy) = move content by (dx,dy):
-          // midpoint moves right → ds>0 → content right. Correct.
-          pan(newCx - _pinchCx, newCy - _pinchCy);
+          // Combined pan + zoom in one update (avoids firing two renders per pinch frame)
+          _viewX -= (newCx - _pinchCx) / _zoom;
+          _viewY -= (newCy - _pinchCy) / _zoom;
 
-          // Zoom at the new midpoint
           const factor = newDist / _pinchDist;
           zoom(factor, newCx, newCy);
         }

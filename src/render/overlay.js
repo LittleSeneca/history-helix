@@ -1,15 +1,24 @@
-// SVG overlay rendering — era markers, event markers, leader lines, labels
+// SVG overlay rendering — persistent DOM, cached glyph metrics, zero per-frame reflows
 // (DESIGN.md §2.4, §4.4)
 //
-// Uses the viewport module's toScreen() for transforms.
-// Emits event anchor positions for hover hit-testing via a callback.
+// Performance architecture:
+// 1. Helix guide <path> is built ONCE in scene space and updated via a single SVG
+//    transform matrix on pan/zoom (vector-effect="non-scaling-stroke").
+// 2. Era markers and visible event nodes are persistent SVG elements — reconciled ONLY
+//    when the event dataset, LOD threshold, or category filter changes (never on pan/zoom).
+// 3. Each <text> element's getBBox() is measured ONCE on creation (batched after a single
+//    DocumentFragment append) to cache {dxLeft, dyTop, width, height}.
+// 4. On pure pan (zoom unchanged), de-collision shifts are translation-invariant and reused
+//    directly without calling getBBox() or re-running decolideAllLabels().
+// 5. On zoom, decolideAllLabels() runs in pure JS against cached box metrics (zero reflows).
 
-import { project, u, depth, tMin, tMax } from "../geometry/helix.js";
-import { TURNS, TRACK_GAP, LABEL_OFFSET_X, colors, LOD_SITELINK_THRESHOLDS } from "../config.js";
-import { assignTracks, maxTrack, decolideAllLabels } from "./labels.js";
-import { toScreen, getLODThreshold } from "../interaction/viewport.js";
+import { project, u, depth } from "../geometry/helix.js";
+import { LABEL_OFFSET_X } from "../config.js";
+import { assignTracks, decolideAllLabels } from "./labels.js";
+import { toScreen, getZoom, getLODThreshold } from "../interaction/viewport.js";
 
-const SPINE_SAMPLES = 2000;
+const SVG_NS = "http://www.w3.org/2000/svg";
+const SPINE_SAMPLES = 480;
 
 // Category → stroke color
 const CATEGORY_COLORS = {
@@ -51,41 +60,300 @@ const ERA_MARKERS = [
   { year: 2026, label: "2026 CE" },
 ];
 
+// ── Persistent overlay state ────────────────────────────────
+
+let _geomVersion = 0;
+
+/** @type {SVGSVGElement|null} */
+let _mountedSvg = null;
+/** @type {SVGGElement|null} */
+let _rootG = null;
+/** @type {SVGPathElement|null} */
+let _guidePath = null;
+/** @type {SVGGElement|null} */
+let _eraG = null;
+/** @type {SVGGElement|null} */
+let _eventsG = null;
+
+/** @type {Array<{key:string, year:number, label:string, sceneX:number, sceneY:number, tickEl:SVGLineElement, textEl:SVGTextElement, dxLeft:number, dyTop:number, width:number, height:number}>} */
+let _eraItems = [];
+
+/** @type {Array<{key:string, event:object, placement:object, side:string, trackOffset:number, labelXDir:number, lineEl:SVGPolylineElement, circEl:SVGCircleElement, textEl:SVGTextElement, dxLeft:number, dyTop:number, width:number, height:number}>} */
+let _eventItems = [];
+
+// Cache keys to avoid redundant recomputation & DOM rebuilds
+let _builtGeomVersion = -1;
+let _lastEventsRef = null;
+let _lastLod = -1;
+let _lastHiddenKey = "";
+let _lastZoom = NaN;
+/** @type {Map<string, number>} */
+let _lastShifts = new Map();
+
 /**
- * Compute screen-space positions for all era/millennium tick labels.
- * Filters out markers outside the visible timeline range.
- * @returns {Array<{year: number, label: string, anchorX: number, anchorY: number, labelScreenX: number, labelScreenY: number}>}
+ * Invalidate scene-space overlay geometry (call after buildDensityCache(pop)).
  */
-function computeEraScreenPositions() {
-  const results = [];
-  for (const era of ERA_MARKERS) {
+export function invalidateOverlayGeometry() {
+  _geomVersion++;
+  _builtGeomVersion = -1;
+  _lastEventsRef = null;
+  _lastZoom = NaN;
+}
+
+// ── Static guide + era setup ────────────────────────────────
+
+function _buildGuidePathD() {
+  const parts = new Array(SPINE_SAMPLES + 1);
+  for (let i = 0; i <= SPINE_SAMPLES; i++) {
+    const p = project(i / SPINE_SAMPLES);
+    parts[i] = i === 0
+      ? `M${p.x.toFixed(2)} ${p.y.toFixed(2)}`
+      : `L${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
+  }
+  return parts.join(" ");
+}
+
+function _ensureMounted(svg) {
+  if (_mountedSvg === svg && _rootG && _rootG.parentNode === svg) {
+    return;
+  }
+
+  while (svg.firstChild) svg.firstChild.remove();
+
+  _mountedSvg = svg;
+  _rootG = document.createElementNS(SVG_NS, "g");
+  _guidePath = document.createElementNS(SVG_NS, "path");
+  _guidePath.setAttribute("fill", "none");
+  _guidePath.setAttribute("stroke", "#5a7d9a");
+  _guidePath.setAttribute("stroke-width", "0.5");
+  _guidePath.setAttribute("opacity", "0.25");
+  _guidePath.setAttribute("pointer-events", "none");
+  _guidePath.setAttribute("vector-effect", "non-scaling-stroke");
+
+  _eraG = document.createElementNS(SVG_NS, "g");
+  _eventsG = document.createElementNS(SVG_NS, "g");
+
+  _rootG.appendChild(_guidePath);
+  _rootG.appendChild(_eraG);
+  _rootG.appendChild(_eventsG);
+  svg.appendChild(_rootG);
+
+  _builtGeomVersion = -1;
+  _eraItems = [];
+  _eventItems = [];
+  _lastEventsRef = null;
+  _lastZoom = NaN;
+}
+
+function _rebuildStaticGeometry() {
+  _guidePath.setAttribute("d", _buildGuidePathD());
+
+  // Build era nodes once and measure their glyph boxes once
+  while (_eraG.firstChild) _eraG.firstChild.remove();
+  _eraItems = [];
+
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < ERA_MARKERS.length; i++) {
+    const era = ERA_MARKERS[i];
     const up = u(era.year);
     if (up < 0 || up > 1) continue;
     const p = project(up);
-    const s = toScreen(p.x, p.y);
-    results.push({
+
+    const tickEl = document.createElementNS(SVG_NS, "line");
+    tickEl.setAttribute("stroke", "#8b9a8b");
+    tickEl.setAttribute("stroke-width", "0.5");
+    tickEl.setAttribute("opacity", "0.5");
+    tickEl.setAttribute("pointer-events", "none");
+    frag.appendChild(tickEl);
+
+    const textEl = document.createElementNS(SVG_NS, "text");
+    textEl.setAttribute("x", "0");
+    textEl.setAttribute("y", "0");
+    textEl.setAttribute("fill", "#8b9a8b");
+    textEl.setAttribute("font-family", "monospace");
+    textEl.setAttribute("font-size", "9");
+    textEl.setAttribute("opacity", "0.6");
+    textEl.setAttribute("pointer-events", "none");
+    textEl.setAttribute("data-label-key", `era:${i}`);
+    textEl.textContent = era.label;
+    frag.appendChild(textEl);
+
+    _eraItems.push({
+      key: `era:${i}`,
       year: era.year,
       label: era.label,
-      anchorX: s.x,
-      anchorY: s.y,
-      labelScreenX: s.x + 8,
-      labelScreenY: s.y + 4,
+      sceneX: p.x,
+      sceneY: p.y,
+      tickEl,
+      textEl,
+      dxLeft: 0,
+      dyTop: -8,
+      width: 0,
+      height: 10,
     });
   }
-  return results;
+  _eraG.appendChild(frag);
+
+  // Batch-read getBBox() once after a single DOM append
+  for (let i = 0; i < _eraItems.length; i++) {
+    const item = _eraItems[i];
+    const box = item.textEl.getBBox();
+    item.dxLeft = box.x;
+    item.dyTop = box.y;
+    item.width = box.width;
+    item.height = box.height;
+  }
+
+  _builtGeomVersion = _geomVersion;
+}
+
+// ── Event placement (filtering + track assignment) ──────────
+
+function computeEventPlacements(events, lodThreshold, hiddenCategories) {
+  if (!events || events.length === 0) {
+    return { positioned: [], placements: [] };
+  }
+
+  const visible = [];
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    if ((e.sitelinks || 0) < lodThreshold) continue;
+    if (hiddenCategories && hiddenCategories.has(e.category)) continue;
+    visible.push(e);
+  }
+
+  if (visible.length === 0) {
+    return { positioned: [], placements: [] };
+  }
+
+  visible.sort((a, b) => (b.sitelinks || 0) - (a.sitelinks || 0));
+  const limit = Math.min(200, visible.length);
+
+  const positioned = new Array(limit);
+  for (let i = 0; i < limit; i++) {
+    const e = visible[i];
+    const up = u(e.year);
+    const p = project(up);
+    positioned[i] = {
+      ...e,
+      anchorX: p.x,
+      anchorY: p.y,
+      depth: depth(up),
+    };
+  }
+
+  const placements = assignTracks(positioned);
+  return { positioned, placements };
+}
+
+function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
+  while (_eventsG.firstChild) _eventsG.firstChild.remove();
+  _eventItems = [];
+
+  const { positioned, placements } = computeEventPlacements(
+    events,
+    lodThreshold,
+    hiddenCategories,
+  );
+  if (positioned.length === 0) return;
+
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < positioned.length; i++) {
+    const e = positioned[i];
+    const pl = placements[i];
+    if (!pl || pl.clusterSize === 0) continue;
+
+    const color = CATEGORY_COLORS[e.category] || "#c49a6c";
+    const yearLabel = e.year < 0 ? `${Math.abs(e.year)} BCE` : `${e.year} CE`;
+    const labelXDir = pl.side === "left" ? -1 : 1;
+    const trackOffset = LABEL_OFFSET_X + pl.track * 20;
+
+    const lineEl = document.createElementNS(SVG_NS, "polyline");
+    lineEl.setAttribute("fill", "none");
+    lineEl.setAttribute("stroke", color);
+    lineEl.setAttribute("stroke-width", "0.6");
+    lineEl.setAttribute("opacity", "0.4");
+    lineEl.setAttribute("pointer-events", "none");
+    lineEl.setAttribute("data-event-id", e.id || "");
+    lineEl.setAttribute("data-category", e.category || "");
+    lineEl.setAttribute("data-label-key", `event:${i}`);
+    frag.appendChild(lineEl);
+
+    const circEl = document.createElementNS(SVG_NS, "circle");
+    circEl.setAttribute("r", "3");
+    circEl.setAttribute("fill", color);
+    circEl.setAttribute("opacity", "0.8");
+    circEl.setAttribute("pointer-events", "auto");
+    circEl.setAttribute("tabindex", "0");
+    circEl.setAttribute("role", "button");
+    circEl.setAttribute("aria-label", `${e.title || "Event"} — ${yearLabel}, ${e.category || ""}`);
+    circEl.setAttribute("data-event-id", e.id || "");
+    circEl.setAttribute("data-category", e.category || "");
+    frag.appendChild(circEl);
+
+    const textEl = document.createElementNS(SVG_NS, "text");
+    textEl.setAttribute("x", "0");
+    textEl.setAttribute("y", "0");
+    textEl.setAttribute("text-anchor", pl.side === "left" ? "end" : "start");
+    textEl.setAttribute("fill", color);
+    textEl.setAttribute("font-family", "sans-serif");
+    textEl.setAttribute("font-size", "10");
+    textEl.setAttribute("opacity", "0.8");
+    textEl.setAttribute("pointer-events", "none");
+    textEl.setAttribute("data-event-id", e.id || "");
+    textEl.setAttribute("data-category", e.category || "");
+    textEl.setAttribute("data-label-key", `event:${i}`);
+
+    if (pl.clustered && pl.clusterSize > 1) {
+      textEl.textContent = `+${pl.clusterSize} more`;
+      textEl.setAttribute("font-weight", "bold");
+    } else {
+      const maxLen = 30;
+      let title = e.title;
+      if (title.length > maxLen) title = title.slice(0, maxLen - 1) + "\u2026";
+      textEl.textContent = `${title} (${yearLabel})`;
+    }
+    frag.appendChild(textEl);
+
+    _eventItems.push({
+      key: `event:${i}`,
+      event: e,
+      placement: pl,
+      side: pl.side,
+      trackOffset,
+      labelXDir,
+      lineEl,
+      circEl,
+      textEl,
+      dxLeft: 0,
+      dyTop: -9,
+      width: 0,
+      height: 11,
+    });
+  }
+
+  _eventsG.appendChild(frag);
+
+  // Single batched getBBox() pass for all newly mounted event labels
+  for (let i = 0; i < _eventItems.length; i++) {
+    const item = _eventItems[i];
+    const box = item.textEl.getBBox();
+    item.dxLeft = box.x;
+    item.dyTop = box.y;
+    item.width = box.width;
+    item.height = box.height;
+  }
+}
+
+function _hiddenSetKey(hiddenCategories) {
+  if (!hiddenCategories || hiddenCategories.size === 0) return "";
+  return [...hiddenCategories].sort().join("|");
 }
 
 // ── Main draw entry point ───────────────────────────────────
 
 /**
- * Draw the full SVG overlay on the given SVG element.
- *
- * Phase 1: compute all label positions in screen space (events + era ticks).
- * Phase 2: draw every label at its provisional Y, collecting a ref per text
- *          element (key → textEl + optional leader line + baseline Y).
- * Phase 3: measure each rendered text's getBBox() and run height-aware
- *          de-collision over the actual bounding boxes.
- * Phase 4: apply the resulting shifts to text baselines and leader-line ends.
+ * Draw/update the full SVG overlay on the given SVG element.
  *
  * @param {SVGSVGElement} svg
  * @param {number} vw - viewport width (screen pixels)
@@ -94,52 +362,143 @@ function computeEraScreenPositions() {
  * @param {Set<string>} [hiddenCategories] - categories to hide
  */
 export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
-  // Clear SVG
-  while (svg.firstChild) svg.firstChild.remove();
+  _ensureMounted(svg);
 
-  // Create main group
-  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-  svg.appendChild(g);
-
-  // 1. Helix guide line (subtle)
-  drawHelixGuide(g);
-
-  // ── Phase 1: Compute positions in screen space ─────────────
-
-  const eraScreen = computeEraScreenPositions();
-  const eventData = computeEventPlacements(events, hiddenCategories);
-
-  // ── Phase 2: Draw at provisional Y, collecting text refs ───
-  // Each ref links a rendered <text> (and its leader line, for event
-  // labels) to its key + baseline screenY, so the measured-height
-  // de-collision pass can nudge it down without redrawing.
-
-  /** @type {Array<{key:string, screenX:number, screenY:number, textEl:SVGTextElement, lineEl:SVGPolylineElement|null}>} */
-  const refs = [];
-  drawEraMarkers(g, eraScreen, refs);
-
-  const anchorList = [];
-  if (eventData.positioned.length > 0) {
-    drawEvents(g, eventData.positioned, eventData.placements, anchorList, refs);
+  let setChanged = false;
+  if (_builtGeomVersion !== _geomVersion) {
+    _rebuildStaticGeometry();
+    setChanged = true;
   }
 
-  // ── Phase 3: measure boxes, de-collide by real height ──────
+  const lodThreshold = getLODThreshold();
+  const hiddenKey = _hiddenSetKey(hiddenCategories);
+  if (
+    setChanged ||
+    events !== _lastEventsRef ||
+    lodThreshold !== _lastLod ||
+    hiddenKey !== _lastHiddenKey
+  ) {
+    _rebuildEventNodes(events, lodThreshold, hiddenCategories);
+    _lastEventsRef = events;
+    _lastLod = lodThreshold;
+    _lastHiddenKey = hiddenKey;
+    setChanged = true;
+  }
 
-  const boxes = refs.map((r) => {
-    const box = r.textEl.getBBox();
-    return {
-      key: r.key,
-      left: box.x,
-      right: box.x + box.width,
-      top: box.y,
-      bottom: box.y + box.height,
-    };
-  });
-  const shifts = decolideAllLabels(boxes);
+  // 1. Update helix guide with a single SVG transform matrix
+  const zoom = getZoom();
+  const vp = toScreen(0, 0);
+  _guidePath.setAttribute(
+    "transform",
+    `matrix(${zoom},0,0,${zoom},${vp.x},${vp.y})`,
+  );
 
-  // ── Phase 4: apply shifts to text baselines + leader lines ─
+  // 2. Compute screen coordinates for era ticks and event markers
+  const eraCount = _eraItems.length;
+  const evCount = _eventItems.length;
+  const needDecollide = setChanged || zoom !== _lastZoom;
 
-  applyLabelShifts(refs, shifts);
+  const boxes = needDecollide ? new Array(eraCount + evCount) : null;
+  let boxIdx = 0;
+
+  // Era screen coords
+  const eraScreenX = new Float64Array(eraCount);
+  const eraScreenY = new Float64Array(eraCount);
+  for (let i = 0; i < eraCount; i++) {
+    const item = _eraItems[i];
+    const ax = item.sceneX * zoom + vp.x;
+    const ay = item.sceneY * zoom + vp.y;
+    const lx = ax + 8;
+    const ly = ay + 4;
+    eraScreenX[i] = ax;
+    eraScreenY[i] = ay;
+
+    if (needDecollide) {
+      boxes[boxIdx++] = {
+        key: item.key,
+        left: lx + item.dxLeft,
+        right: lx + item.dxLeft + item.width,
+        top: ly + item.dyTop,
+        bottom: ly + item.dyTop + item.height,
+      };
+    }
+  }
+
+  // Event screen coords
+  const evAnchorX = new Float64Array(evCount);
+  const evAnchorY = new Float64Array(evCount);
+  const evLabelX = new Float64Array(evCount);
+  const evLabelY = new Float64Array(evCount);
+  const evElbowX = new Float64Array(evCount);
+  const evTextX = new Float64Array(evCount);
+  const anchorList = new Array(evCount);
+
+  for (let i = 0; i < evCount; i++) {
+    const item = _eventItems[i];
+    const e = item.event;
+    const pl = item.placement;
+
+    const ax = e.anchorX * zoom + vp.x;
+    const ay = e.anchorY * zoom + vp.y;
+    const lx = ax + item.labelXDir * item.trackOffset;
+    const ly = pl.labelY != null ? pl.labelY * zoom + vp.y + 4 : ay + 4;
+    const ex = ax + item.labelXDir * LABEL_OFFSET_X * 0.6;
+    const tx = item.side === "left" ? lx - 4 : lx + 4;
+
+    evAnchorX[i] = ax;
+    evAnchorY[i] = ay;
+    evLabelX[i] = lx;
+    evLabelY[i] = ly;
+    evElbowX[i] = ex;
+    evTextX[i] = tx;
+    anchorList[i] = { event: e, sx: ax, sy: ay };
+
+    if (needDecollide) {
+      boxes[boxIdx++] = {
+        key: item.key,
+        left: tx + item.dxLeft,
+        right: tx + item.dxLeft + item.width,
+        top: ly + item.dyTop,
+        bottom: ly + item.dyTop + item.height,
+      };
+    }
+  }
+
+  // 3. Recompute de-collision shifts only when zoom or visible set changed
+  if (needDecollide) {
+    _lastShifts = decolideAllLabels(boxes);
+    _lastZoom = zoom;
+  }
+
+  // 4. Apply final coordinates in a single write-only pass (zero reads → zero reflows)
+  for (let i = 0; i < eraCount; i++) {
+    const item = _eraItems[i];
+    const ax = eraScreenX[i];
+    const ay = eraScreenY[i];
+    const shift = _lastShifts.get(item.key) ?? 0;
+
+    item.tickEl.setAttribute("x1", String(ax - 4));
+    item.tickEl.setAttribute("y1", String(ay));
+    item.tickEl.setAttribute("x2", String(ax + 4));
+    item.tickEl.setAttribute("y2", String(ay));
+
+    item.textEl.setAttribute("x", String(ax + 8));
+    item.textEl.setAttribute("y", String(ay + 4 + shift));
+  }
+
+  for (let i = 0; i < evCount; i++) {
+    const item = _eventItems[i];
+    const ax = evAnchorX[i];
+    const ay = evAnchorY[i];
+    const lx = evLabelX[i];
+    const finalY = evLabelY[i] + (_lastShifts.get(item.key) ?? 0);
+
+    item.lineEl.setAttribute("points", `${ax},${ay} ${evElbowX[i]},${ay} ${lx},${finalY}`);
+    item.circEl.setAttribute("cx", String(ax));
+    item.circEl.setAttribute("cy", String(ay));
+    item.textEl.setAttribute("x", String(evTextX[i]));
+    item.textEl.setAttribute("y", String(finalY));
+  }
 
   // Store on window for keyboard tooltip access
   window.__lastAnchors = anchorList;
@@ -147,273 +506,5 @@ export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
   // Notify hover system
   if (_onAnchorsRendered) {
     _onAnchorsRendered(anchorList);
-  }
-}
-
-// ── Event placement (filtering + track assignment, no drawing) ─
-
-/**
- * @typedef {Object} EventPlacementData
- * @property {Object[]} positioned - events with anchorX, anchorY, depth
- * @property {import("./labels.js").LabelPlacement[]} placements - track assignments
- */
-
-/**
- * Filter, sort, position, and assign tracks for events.
- * Pure computation — no DOM access.
- *
- * @param {Object[]} events
- * @param {Set<string>} [hiddenCategories]
- * @returns {EventPlacementData}
- */
-function computeEventPlacements(events, hiddenCategories) {
-  if (!events || events.length === 0) {
-    return { positioned: [], placements: [] };
-  }
-
-  const lodThreshold = getLODThreshold();
-
-  // Filter by LOD sitelink threshold
-  const filtered = events.filter(
-    (e) => (e.sitelinks || 0) >= lodThreshold,
-  );
-
-  // Filter by hidden categories
-  const visible = hiddenCategories
-    ? filtered.filter((e) => !hiddenCategories.has(e.category))
-    : filtered;
-
-  // Sort by sitelinks desc, cap at 200
-  const sorted = [...visible].sort((a, b) => b.sitelinks - a.sitelinks);
-  const toShow = sorted.slice(0, 200);
-
-  if (toShow.length === 0) {
-    return { positioned: [], placements: [] };
-  }
-
-  // Compute anchor positions
-  const positioned = toShow.map((e) => {
-    const up = u(e.year);
-    const p = project(up);
-    return {
-      ...e,
-      anchorX: p.x,
-      anchorY: p.y,
-      depth: depth(up),
-    };
-  });
-
-  // Assign tracks (includes scene-space de-collision pass)
-  const placements = assignTracks(positioned);
-
-  return { positioned, placements };
-}
-
-// ── Drawing helpers ─────────────────────────────────────────
-
-/**
- * Draw the subtle helix guide line on the SVG overlay.
- */
-function drawHelixGuide(g) {
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  let d = "";
-
-  for (let i = 0; i <= SPINE_SAMPLES; i++) {
-    const up = i / SPINE_SAMPLES;
-    const p = project(up);
-    const s = toScreen(p.x, p.y);
-    if (i === 0) {
-      d += `M ${s.x} ${s.y}`;
-    } else {
-      d += ` L ${s.x} ${s.y}`;
-    }
-  }
-
-  path.setAttribute("d", d);
-  path.setAttribute("fill", "none");
-  path.setAttribute("stroke", "#5a7d9a");
-  path.setAttribute("stroke-width", "0.5");
-  path.setAttribute("opacity", "0.25");
-  path.setAttribute("pointer-events", "none");
-  g.appendChild(path);
-}
-
-/**
- * Draw era/millennium tick marks at their original anchor positions,
- * and label text at its provisional screen Y. The label text is measured
- * and de-collided (height-aware) after all drawing; the tick stays put.
- *
- * @param {SVGGElement} g
- * @param {Array<{year:number, label:string, anchorX:number, anchorY:number, labelScreenX:number, labelScreenY:number}>} eraScreen
- * @param {Array} refs - output: pushed label refs for the de-collision pass
- */
-function drawEraMarkers(g, eraScreen, refs) {
-  for (let i = 0; i < eraScreen.length; i++) {
-    const era = eraScreen[i];
-
-    // Tick mark at original anchor position (does not move)
-    const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    tick.setAttribute("x1", era.anchorX - 4);
-    tick.setAttribute("y1", era.anchorY);
-    tick.setAttribute("x2", era.anchorX + 4);
-    tick.setAttribute("y2", era.anchorY);
-    tick.setAttribute("stroke", "#8b9a8b");
-    tick.setAttribute("stroke-width", "0.5");
-    tick.setAttribute("opacity", "0.5");
-    tick.setAttribute("pointer-events", "none");
-    g.appendChild(tick);
-
-    // Label at provisional Y (measured + de-collided after all drawing)
-    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    text.setAttribute("x", era.labelScreenX);
-    text.setAttribute("y", era.labelScreenY);
-    text.setAttribute("fill", "#8b9a8b");
-    text.setAttribute("font-family", "monospace");
-    text.setAttribute("font-size", "9");
-    text.setAttribute("opacity", "0.6");
-    text.setAttribute("pointer-events", "none");
-    text.setAttribute("data-label-key", `era:${i}`);
-    text.textContent = era.label;
-    g.appendChild(text);
-
-    refs.push({
-      key: `era:${i}`,
-      screenX: era.labelScreenX,
-      screenY: era.labelScreenY,
-      textEl: text,
-      lineEl: null,
-    });
-  }
-}
-
-/**
- * Draw event markers with leader lines and labels.
- * Leader lines terminate at the label position (de-collided later).
- * Emits {event, sx, sy} for each visible event anchor.
- *
- * @param {SVGGElement} g
- * @param {Object[]} positioned - events with anchorX, anchorY, depth, plus event fields
- * @param {import("./labels.js").LabelPlacement[]} placements - track assignments
- * @param {Object[]} anchorList - output: filled with {event, sx, sy}
- * @param {Array} refs - output: pushed label refs for the de-collision pass
- */
-function drawEvents(g, positioned, placements, anchorList, refs) {
-  for (let i = 0; i < positioned.length; i++) {
-    const e = positioned[i];
-    const pl = placements[i];
-    if (!pl || pl.clusterSize === 0) continue; // absorbed into cluster
-
-    const color = CATEGORY_COLORS[e.category] || "#c49a6c";
-
-    // Anchor point in screen space
-    const anchor = toScreen(e.anchorX, e.anchorY);
-
-    // Emit anchor for hover
-    anchorList.push({ event: e, sx: anchor.x, sy: anchor.y });
-
-    // Label position — provisional baseline Y (scene-space labelY),
-    // de-collided height-aware after all drawing
-    const labelXDir = pl.side === "left" ? -1 : 1;
-    const trackOffset = LABEL_OFFSET_X + pl.track * 20;
-    const labelX = anchor.x + labelXDir * trackOffset;
-
-    const labelY = pl.labelY != null
-      ? toScreen(e.anchorX, pl.labelY).y + 4
-      : anchor.y + 4;
-
-    // Elbow point (midway in X, same Y as anchor)
-    const elbowX = anchor.x + labelXDir * LABEL_OFFSET_X * 0.6;
-
-    // Leader line — provisional end point (shifted later)
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-    const pts = `${anchor.x},${anchor.y} ${elbowX},${anchor.y} ${labelX},${labelY}`;
-    line.setAttribute("points", pts);
-    line.setAttribute("fill", "none");
-    line.setAttribute("stroke", color);
-    line.setAttribute("stroke-width", "0.6");
-    line.setAttribute("opacity", "0.4");
-    line.setAttribute("pointer-events", "none");
-    line.setAttribute("data-event-id", e.id || "");
-    line.setAttribute("data-category", e.category || "");
-    line.setAttribute("data-label-key", `event:${i}`);
-    g.appendChild(line);
-
-    // Event marker (small circle at anchor) — keyboard-focusable
-    const circ = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    circ.setAttribute("cx", anchor.x);
-    circ.setAttribute("cy", anchor.y);
-    circ.setAttribute("r", "3");
-    circ.setAttribute("fill", color);
-    circ.setAttribute("opacity", "0.8");
-    circ.setAttribute("pointer-events", "auto");
-    circ.setAttribute("tabindex", "0");
-    circ.setAttribute("role", "button");
-    const yearLabel = e.year < 0 ? `${Math.abs(e.year)} BCE` : `${e.year} CE`;
-    circ.setAttribute("aria-label", `${e.title || "Event"} — ${yearLabel}, ${e.category || ""}`);
-    circ.setAttribute("data-event-id", e.id || "");
-    circ.setAttribute("data-category", e.category || "");
-    g.appendChild(circ);
-
-    // Label text at provisional Y (measured + de-collided after all drawing)
-    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    const textAnchor = pl.side === "left" ? "end" : "start";
-    const tx = pl.side === "left" ? labelX - 4 : labelX + 4;
-
-    text.setAttribute("x", tx);
-    text.setAttribute("y", labelY);
-    text.setAttribute("text-anchor", textAnchor);
-    text.setAttribute("fill", color);
-    text.setAttribute("font-family", "sans-serif");
-    text.setAttribute("font-size", "10");
-    text.setAttribute("opacity", "0.8");
-    text.setAttribute("pointer-events", "none");
-    text.setAttribute("data-event-id", e.id || "");
-    text.setAttribute("data-category", e.category || "");
-    text.setAttribute("data-label-key", `event:${i}`);
-
-    if (pl.clustered && pl.clusterSize > 1) {
-      text.textContent = `+${pl.clusterSize} more`;
-      text.setAttribute("font-weight", "bold");
-    } else {
-      const yearLabel = e.year < 0 ? `${Math.abs(e.year)} BCE` : `${e.year} CE`;
-      const maxLen = 30;
-      let title = e.title;
-      if (title.length > maxLen) title = title.slice(0, maxLen - 1) + "\u2026";
-      text.textContent = `${title} (${yearLabel})`;
-    }
-
-    g.appendChild(text);
-
-    refs.push({
-      key: `event:${i}`,
-      screenX: labelX,
-      screenY: labelY,
-      textEl: text,
-      lineEl: line,
-    });
-  }
-}
-
-/**
- * Apply the height-aware de-collision shifts to each text baseline and,
- * for event labels, to the end point of its leader line.
- *
- * @param {Array<{key:string, screenY:number, textEl:SVGTextElement, lineEl:SVGPolylineElement|null}>} refs
- * @param {Map<string, number>} shifts - vertical shift (px) per key
- */
-function applyLabelShifts(refs, shifts) {
-  for (const r of refs) {
-    const shift = shifts.get(r.key) ?? 0;
-    if (shift === 0) continue;
-
-    r.textEl.setAttribute("y", String(r.screenY + shift));
-
-    if (r.lineEl) {
-      const points = r.lineEl.getAttribute("points").trim().split(/\s+/);
-      const last = points[points.length - 1].split(",");
-      last[1] = String(r.screenY + shift);
-      points[points.length - 1] = last.join(",");
-      r.lineEl.setAttribute("points", points.join(" "));
-    }
   }
 }

@@ -116,6 +116,9 @@ function _createEraBanner(container) {
  */
 export function updateEraBanner(el, eraInfo) {
   if (!el || !eraInfo) return;
+  if (el._lastEraKey === eraInfo.eraKey && el._lastYears === eraInfo.years) return;
+  el._lastEraKey = eraInfo.eraKey;
+  el._lastYears = eraInfo.years;
   const color = ERA_COLORS[eraInfo.eraKey] || "#aaa";
   el.innerHTML = `<span style="color:${color}">${eraInfo.label}</span> · ${eraInfo.years}`;
 }

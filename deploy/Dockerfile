@@ -13,11 +13,11 @@ RUN npm run build
 # ── Stage 2: Serve ─────────────────────────────────────────
 FROM nginx:alpine
 
-# Copy static dist/ into nginx's default document root
-COPY --from=build /app/dist /usr/share/nginx/html
+# Enable gzip_static + long-lived asset caching
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 
-# Single-page static file — no SPA fallback needed.
-# Default nginx config serves index.html for / and static files as-is.
+# Copy static dist/ (including pre-compressed .gz assets & compact datasets)
+COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

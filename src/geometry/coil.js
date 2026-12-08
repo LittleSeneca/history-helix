@@ -242,8 +242,8 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
     const u0c = Math.max(0, Math.min(1, u0));
     const u1c = Math.max(u0c, Math.min(1, u1));
 
-    // Per-strand visual jitter (deterministic-ish from id hash for stability)
-    const idHash = hashCode(p.id || p.name || "");
+    // Per-strand visual jitter (deterministic from id hash for stability)
+    const idHash = p._idHash !== undefined ? p._idHash : hashCode(p.id || p.name || "");
     const rho = ((idHash % 1000) / 1000 - 0.5) * 2 * bandPx;
     const cohortPhase = ((idHash % 200) / 200 - 0.5) * 0.1;
     const era = getEra(p.birth);
