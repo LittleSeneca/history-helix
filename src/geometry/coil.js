@@ -1,12 +1,10 @@
-// Coil surface geometry — strand paths and cohort sampling (DESIGN.md §2.2–2.3)
+// Coil surface geometry — strand paths, cohort sampling, and universal thread descriptors
 // Depends on helix.js for the underlying math.
-//
 // No DOM. No canvas drawing. Pure geometry + data allocation.
 
-import { u as toU, pointOnSurface, R, R_BASE, tMin, tMax } from "./helix.js";
-import { BUDGET, colors, SPREAD } from "../config.js";
+import { pointOnSurface, R, tMin, tMax } from "./helix.js";
+import { SPREAD, THREAD_TYPE_BY_ID } from "../config.js";
 
-const FLOOR = 1;
 const COHORT_WIDTH = 25;
 const STRAND_SAMPLES = 12;
 
@@ -22,11 +20,6 @@ const ERA_BOUNDS = [
   { key: "future",      end: 2100  },
 ];
 
-/**
- * Map a year to its era key (matches config.colors keys).
- * @param {number} year
- * @returns {string} era key
- */
 export function getEra(year) {
   for (const b of ERA_BOUNDS) {
     if (year < b.end) return b.key;
@@ -36,42 +29,16 @@ export function getEra(year) {
 
 // ── Strand points (pure, testable) ──────────────────────────
 
-/**
- * Compute the polyline points along a strand on the coil surface.
- *
- * @param {number} u0      - start normalized position (0..1)
- * @param {number} u1      - end normalized position (0..1)
- * @param {number} rho     - radial offset in px (relative to R)
- * @param {number} phase   - angular phase offset in radians
- * @param {number} [samples=12] - polyline segment count
- * @returns {{x:number, y:number}[]} array of points
- */
 export function strandPoints(u0, u1, rho, phase, samples = STRAND_SAMPLES) {
   const points = [];
-
-  // Start point
   points.push(pointOnSurface(u0, R(u0) + rho, phase));
-
-  // Intermediate points
   for (let i = 1; i <= samples; i++) {
     const u = u0 + (u1 - u0) * (i / samples);
     points.push(pointOnSurface(u, R(u) + rho, phase));
   }
-
   return points;
 }
 
-/**
- * Build a Path2D polyline for the strand. Browser-only (Path2D
- * is not available in Node/vitest).
- *
- * @param {number} u0
- * @param {number} u1
- * @param {number} rho
- * @param {number} phase
- * @param {number} [samples=12]
- * @returns {Path2D}
- */
 export function strandPath(u0, u1, rho, phase, samples = STRAND_SAMPLES) {
   const points = strandPoints(u0, u1, rho, phase, samples);
   const path = new Path2D();
@@ -84,19 +51,6 @@ export function strandPath(u0, u1, rho, phase, samples = STRAND_SAMPLES) {
 
 // ── Cohort allocation ───────────────────────────────────────
 
-/**
- * Allocate strand budget across 25-year cohorts spanning [tMin, tMax].
- * Uses the largest-remainder method for exact conservation.
- * Every cohort gets at least `floor` strands.
- *
- * @param {function(number):number} popFn    - year → population
- * @param {number} budget                    - total strand budget
- * @param {number} floor                     - minimum per cohort
- * @param {number} tStart                    - start year
- * @param {number} tEnd                      - end year
- * @param {number} [cohortWidth=25]          - cohort bin width in years
- * @returns {{start:number, end:number, midpoint:number, pop:number, count:number}[]}
- */
 export function allocCohorts(
   popFn,
   budget,
@@ -105,7 +59,6 @@ export function allocCohorts(
   tEnd,
   cohortWidth = COHORT_WIDTH,
 ) {
-  // Build cohort bins aligned to cohortWidth grid
   const cohorts = [];
   const gridStart = Math.floor(tStart / cohortWidth) * cohortWidth;
 
@@ -127,7 +80,6 @@ export function allocCohorts(
     return cohorts;
   }
 
-  // Raw proportional allocation, floored with FLOOR gate
   let totalAlloc = 0;
   const fracts = [];
 
@@ -139,7 +91,6 @@ export function allocCohorts(
     fracts.push({ i, frac: c.raw - c.count });
   }
 
-  // Largest-remainder: distribute remaining budget
   let remainder = budget - totalAlloc;
   fracts.sort((a, b) => b.frac - a.frac);
 
@@ -150,23 +101,12 @@ export function allocCohorts(
   return cohorts;
 }
 
-// ── Strand generation ───────────────────────────────────────
+// ── Synthetic strand generation ─────────────────────────────
 
-/**
- * Generate individual strand descriptors from cohort allocations.
- *
- * Each strand: { u0, u1, rho, cohortPhase, era }
- *
- * @param {object[]} cohorts      - output of allocCohorts()
- * @param {function(number):number} lifeExpFn - year → life expectancy
- * @param {number} [bandPx=8]     - radial band width in px
- * @returns {object[]}
- */
 export function generateStrands(cohorts, lifeExpFn, bandPx = SPREAD) {
   const strands = [];
 
   for (const cohort of cohorts) {
-    // Coherent jitter shared by all strands in this cohort (± ~3°)
     const cohortPhase = (Math.random() - 0.5) * 0.1;
 
     for (let i = 0; i < cohort.count; i++) {
@@ -174,8 +114,6 @@ export function generateStrands(cohorts, lifeExpFn, bandPx = SPREAD) {
         cohort.start + Math.random() * (cohort.end - cohort.start);
       const lifeExp = lifeExpFn(birthYear);
 
-      // Individual lifespan: Gaussian around lifeExp, σ = 0.25 * lifeExp
-      // Box-Muller transform
       let lifespan;
       do {
         const u1 = Math.random();
@@ -186,15 +124,12 @@ export function generateStrands(cohorts, lifeExpFn, bandPx = SPREAD) {
       } while (lifespan <= 0);
 
       const deathYear = birthYear + lifespan;
-
-      // Clamp u to [0, 1]
       const u0 = Math.max(0, Math.min(1, (birthYear - tMin) / (tMax - tMin)));
       const u1Clamp = Math.max(
         u0,
         Math.min(1, (deathYear - tMin) / (tMax - tMin)),
       );
 
-      // Per-strand radial offset (uniform in [-bandPx, +bandPx])
       const rho = (Math.random() - 0.5) * 2 * bandPx;
       const era = getEra(birthYear);
 
@@ -204,6 +139,8 @@ export function generateStrands(cohorts, lifeExpFn, bandPx = SPREAD) {
         rho,
         cohortPhase,
         era,
+        type: "people",
+        typeIdx: 0,
       });
     }
   }
@@ -211,25 +148,27 @@ export function generateStrands(cohorts, lifeExpFn, bandPx = SPREAD) {
   return strands;
 }
 
+// ── Shared cylindrical braid coordinate helper ──────────────
+
+function computeBraidCoords(rawHash, bandPx) {
+  const mixed = mix32(rawHash);
+  const uRad = (mixed & 0xfff) / 4095;
+  const uAng = ((mixed >>> 12) & 0xfff) / 4095;
+  const uTwist = ((mixed >>> 24) & 0xff) / 255;
+  const braidRadius = bandPx * Math.pow(uRad, 1.25);
+  const braidAngle = uAng * 2 * Math.PI;
+  const braidTwistScale = 0.65 + 0.70 * uTwist;
+  const rho = braidRadius * Math.cos(braidAngle);
+  return { braidRadius, braidAngle, braidTwistScale, rho };
+}
+
 // ── Real-people strand generation (B-3) ─────────────────────
 
-/**
- * Generate strand descriptors from real people data.
- *
- * Each strand: { u0, u1, rho, cohortPhase, era }
- *
- * @param {object[]} people      - array of {birth, death, name, ...}
- * @param {number} tStart         - timeline start year
- * @param {number} tEnd           - timeline end year
- * @param {number} [bandPx=8]    - radial band width in px
- * @returns {{strands: object[], filtered: number}}
- */
 export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
   const strands = [];
   let filtered = 0;
 
   for (const p of people) {
-    // Defensive filter: skip people outside the timeline span
     if (p.death < tStart || p.birth > tEnd) {
       filtered++;
       continue;
@@ -237,25 +176,14 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
 
     const u0 = (p.birth - tStart) / (tEnd - tStart);
     const u1 = (p.death - tStart) / (tEnd - tStart);
-
-    // Clamp to [0, 1]
     const u0c = Math.max(0, Math.min(1, u0));
     const u1c = Math.max(u0c, Math.min(1, u1));
 
-    // Per-strand uncorrelated cylindrical braid coordinates (Murmur3 avalanche mix
-    // eliminates the 1000/200 = 5 modular banding that previously split the coil
-    // into 5 separate sub-braids).
     const rawHash = p._idHash !== undefined ? p._idHash : hashCode(p.id || p.name || "");
-    const mixed = mix32(rawHash);
-    const uRad = (mixed & 0xfff) / 4095;             // 12 independent bits → radial core distance
-    const uAng = ((mixed >>> 12) & 0xfff) / 4095;    // 12 independent bits → braid cross-section angle
-    const uTwist = ((mixed >>> 24) & 0xff) / 255;    // 8 independent bits → organic twist-rate drift
-    const braidRadius = bandPx * Math.pow(uRad, 1.25); // luminous braided core feathering out into airy wide halo filaments
-    const braidAngle = uAng * 2 * Math.PI;
-    const braidTwistScale = 0.65 + 0.70 * uTwist;
-    const rho = braidRadius * Math.cos(braidAngle);
-    const cohortPhase = 0;                           // keep true birth/death alignment (no prong stagger)
+    const { braidRadius, braidAngle, braidTwistScale, rho } = computeBraidCoords(rawHash, bandPx);
+    const cohortPhase = 0;
     const era = getEra(p.birth);
+    const sourceUrl = p.sourceUrl || `https://www.wikidata.org/wiki/${p.qid || ""}`;
 
     strands.push({
       u0: u0c,
@@ -266,12 +194,22 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
       braidAngle,
       braidTwistScale,
       era,
-      // Person metadata for picking + tooltip (B-4)
+      type: "people",
+      typeIdx: 0,
       person: {
         name: p.name,
         birth: p.birth,
         death: p.death,
-        sourceUrl: p.sourceUrl || `https://www.wikidata.org/wiki/${p.qid || ""}`,
+        sourceUrl,
+      },
+      entity: {
+        type: "people",
+        name: p.name,
+        start: p.birth,
+        end: p.death,
+        ongoing: false,
+        sitelinks: p.sitelinks || 0,
+        sourceUrl,
       },
     });
   }
@@ -279,12 +217,81 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
   return { strands, filtered };
 }
 
+// ── Universal historical thread generation ──────────────────
+
 /**
- * Murmur3 32-bit finalizer avalanche mix — produces independent bitfields
- * so radial and angular strand coordinates have zero modular correlation.
- * @param {number} x
- * @returns {number}
+ * Generate strand descriptors for universal historical span entities
+ * (countries/empires, wars, dynasties/civilizations, movements/religions,
+ * institutions/alliances, pandemics/crises).
+ *
+ * Ensures single-year spans (start === end) still get a tiny minimum visual arc
+ * of ~1 year so they render crisply while preserving exact dates in `entity`.
+ *
+ * @param {object[]} threads - array of {name, type, start, end, ongoing, qid, sitelinks, ...}
+ * @param {number} tStart
+ * @param {number} tEnd
+ * @param {number} [bandPx=SPREAD]
+ * @returns {{strands: object[], filtered: number}}
  */
+export function threadStrands(threads, tStart, tEnd, bandPx = SPREAD) {
+  const strands = [];
+  let filtered = 0;
+  const spanYears = Math.max(1, tEnd - tStart);
+  const minVisualDu = 1.0 / spanYears;
+
+  for (const t of threads) {
+    const typeMeta = THREAD_TYPE_BY_ID[t.type];
+    if (!typeMeta) {
+      filtered++;
+      continue;
+    }
+    if (t.end < tStart || t.start > tEnd) {
+      filtered++;
+      continue;
+    }
+
+    let u0 = (t.start - tStart) / spanYears;
+    let u1 = (t.end - tStart) / spanYears;
+    u0 = Math.max(0, Math.min(1, u0));
+    u1 = Math.max(u0, Math.min(1, u1));
+
+    if (u1 - u0 < minVisualDu) {
+      const mid = (u0 + u1) * 0.5;
+      u0 = Math.max(0, mid - minVisualDu * 0.5);
+      u1 = Math.min(1, u0 + minVisualDu);
+    }
+
+    const rawHash = t._idHash !== undefined ? t._idHash : hashCode(t.id || `${t.type}:${t.name}`);
+    const { braidRadius, braidAngle, braidTwistScale, rho } = computeBraidCoords(rawHash, bandPx * 0.92);
+    const era = getEra(Math.max(tStart, t.start));
+    const sourceUrl = t.sourceUrl || `https://www.wikidata.org/wiki/${t.qid || ""}`;
+
+    strands.push({
+      u0,
+      u1,
+      rho,
+      cohortPhase: 0,
+      braidRadius,
+      braidAngle,
+      braidTwistScale,
+      era,
+      type: t.type,
+      typeIdx: typeMeta.index,
+      entity: {
+        type: t.type,
+        name: t.name,
+        start: t.start,
+        end: t.end,
+        ongoing: Boolean(t.ongoing),
+        sitelinks: t.sitelinks || 0,
+        sourceUrl,
+      },
+    });
+  }
+
+  return { strands, filtered };
+}
+
 function mix32(x) {
   x = (x | 0) ^ (x >>> 16);
   x = Math.imul(x, 0x85ebca6b);
@@ -293,11 +300,6 @@ function mix32(x) {
   return (x ^ (x >>> 16)) >>> 0;
 }
 
-/**
- * Simple string hash for deterministic strand jitter.
- * @param {string} str
- * @returns {number}
- */
 function hashCode(str) {
   let hash = 5381;
   for (let i = 0; i < str.length; i++) {

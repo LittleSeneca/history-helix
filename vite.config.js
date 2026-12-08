@@ -113,6 +113,45 @@ function buildCompactPayloads(dataDir) {
     );
   }
 
+  const threadsPath = resolve(dataDir, "threads.json");
+  if (existsSync(threadsPath)) {
+    const raw = JSON.parse(readFileSync(threadsPath, "utf8"));
+    const types = [];
+    const typeMap = new Map();
+    const names = [];
+    const qids = [];
+    const typeIdx = [];
+    const starts = [];
+    const ends = [];
+    const ongoing = [];
+    const sitelinks = [];
+    const hashes = [];
+
+    for (const t of raw.threads || []) {
+      if (t.end < T_MIN || t.start > T_MAX) continue;
+      let ti = typeMap.get(t.type);
+      if (ti === undefined) {
+        ti = types.length;
+        typeMap.set(t.type, ti);
+        types.push(t.type);
+      }
+      names.push(t.name);
+      const q = t.qid || "";
+      qids.push(/^Q\d+$/.test(q) ? Number(q.slice(1)) : q);
+      typeIdx.push(ti);
+      starts.push(t.start);
+      ends.push(t.end);
+      ongoing.push(t.ongoing ? 1 : 0);
+      sitelinks.push(t.sitelinks || 0);
+      hashes.push(hashCode(t.id || t.name || "") & 0xfffff);
+    }
+
+    payloads.set(
+      "threads.compact.json",
+      JSON.stringify({ v: 1, types, names, qids, typeIdx, starts, ends, ongoing, sitelinks, hashes }),
+    );
+  }
+
   return payloads;
 }
 

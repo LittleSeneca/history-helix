@@ -1,132 +1,137 @@
-// Strand rendering — WebGL2 instanced renderer + offscreen bitmap cache + 2D fallback
-// (DESIGN.md §2.2, §3.2–3.3)
+// 3D Strand rendering — WebGL2 instanced 3D renderer + fast 3D Canvas 2D fallback
+// + offscreen bitmap cache + hover highlight.
 //
 // Performance architecture:
-// 1. Population envelope and spine Path2Ds are built ONCE in scene space (not per frame).
-// 2. Strands are uploaded ONCE to WebGL2 as instanced segments (1 draw call for all 27,944
-//    strands), with automatic Canvas 2D fallback if WebGL2 is unavailable.
-// 3. Rendered strands are cached in an offscreen 2D layer with overscan:
-//    - Hover highlight/dim composites the cached layer at reduced alpha + 1 highlighted
-//      strand in < 1 ms (zero re-rasterization).
-//    - Pan within overscan is a single pixel-exact drawImage() blit (< 1 ms).
-//    - On fast hardware GPUs (raster < 8 ms), zoom & pan re-rasterize crisp WebGL2 every
-//      frame. On slower/software GPUs, active gestures blit the affine-transformed cache at
-//      locked 60 FPS and crisp-refresh on settle (~100 ms).
+// 1. Hardware WebGL2 draws all depth-sorted 3D spatial buckets in ~1–2 ms with instant
+//    GPU bitmask thread-type filtering & color-mode switching (zero buffer re-upload).
+// 2. Canvas 2D fallback (used in headless Chromium / software WebGL) projects all 3D
+//    vertices once into reusable typed arrays, sorts strands into depth bands with
+//    per-type emphasis & color batching, and renders cleanly well under frame budgets.
+// 3. Rendered strands are cached in an offscreen layer so hover highlight/dim composites
+//    at 60 FPS in < 1 ms without re-rasterizing the 3D scene.
 
-import { project, spreadScale } from "../geometry/helix.js";
-import { SPREAD } from "../config.js";
+import { project3D, pointOnSurface3D, R, u as toU } from "../geometry/helix.js";
+import { projectPoint3D } from "../geometry/camera3d.js";
+import { THREAD_TYPES, ALL_THREAD_TYPES_MASK } from "../config.js";
 import { strandPath } from "../geometry/coil.js";
-import { buildStrandGeometry, traceStrandFromGeometry } from "../geometry/strand-geometry.js";
-import { colorIndex, colorAt, PALETTE_SIZE } from "./palette.js";
+import { buildStrandGeometry, traceStrand3DToScreen } from "../geometry/strand-geometry.js";
+import { colorIndex, colorAt, typeColorAt, PALETTE_SIZE } from "./palette.js";
 import { createWebGLStrandRenderer } from "./webgl-strands.js";
-import { toScreen, getZoom, getViewCenter } from "../interaction/viewport.js";
+import { getCamera } from "../interaction/viewport.js";
 
-const SPINE_SAMPLES = 600;
-const ENVELOPE_SAMPLES = 300;
-const STRAND_ALPHA = 0.82;
-const DIM_ALPHA_RATIO = 0.15 / STRAND_ALPHA; // dimmed hover backdrop ≈ 0.15 effective alpha
-const MAX_CACHE_DIM = 3200; // cap backing canvas size to limit VRAM/RAM on retina screens
-const FAST_GPU_THRESHOLD_MS = 8; // below this, re-rasterize crisp WebGL2 every gesture frame
-const CRISP_SETTLE_MS = 100;
+const SPINE_SAMPLES = 480;
+const RING_SEGMENTS = 48;
+const GUIDE_RING_YEARS = [-2000, -1000, -500, 1, 500, 1000, 1500, 1800, 1900, 1950, 2000, 2026];
+const STRAND_ALPHA = 0.86;
+const DIM_ALPHA_RATIO = 0.16 / STRAND_ALPHA;
+const MAX_CACHE_DIM = 3200;
+const DEPTH_BANDS_2D = 4; // back-to-front painter bands for fast 3D Canvas 2D fallback
 
-// ── Static scene-space Path2D cache (envelope + spine) ──────
+// ── Cached 3D spine & funnel-ring guide points ──────────────
 
-let _spinePath = null;
-let _envelopePath = null;
+let _spinePoints3D = null;
+let _guideRings3D = null;
 
-/**
- * Invalidate cached static paths (call after buildDensityCache(pop)).
- */
 export function invalidateStaticPaths() {
-  _spinePath = null;
-  _envelopePath = null;
+  _spinePoints3D = null;
+  _guideRings3D = null;
 }
 
-function _ensureSpinePath() {
-  if (_spinePath) return _spinePath;
-  const path = new Path2D();
+function _ensureSpinePoints3D() {
+  if (_spinePoints3D) return _spinePoints3D;
+  const pts = new Float32Array((SPINE_SAMPLES + 1) * 3);
   for (let i = 0; i <= SPINE_SAMPLES; i++) {
-    const pt = project(i / SPINE_SAMPLES);
-    if (i === 0) path.moveTo(pt.x, pt.y);
-    else path.lineTo(pt.x, pt.y);
+    const p = project3D(i / SPINE_SAMPLES);
+    pts[i * 3] = p.x;
+    pts[i * 3 + 1] = p.y;
+    pts[i * 3 + 2] = p.z;
   }
-  _spinePath = path;
-  return _spinePath;
+  _spinePoints3D = pts;
+  return pts;
 }
 
-function _ensureEnvelopePath() {
-  if (_envelopePath) return _envelopePath;
-
-  const samples = ENVELOPE_SAMPLES;
-  const upperX = new Float32Array(samples + 1);
-  const upperY = new Float32Array(samples + 1);
-  const lowerX = new Float32Array(samples + 1);
-  const lowerY = new Float32Array(samples + 1);
-
-  const eps = 0.0005;
-  for (let i = 0; i <= samples; i++) {
-    const up = i / samples;
-    const pt = project(up);
-    const halfWidth = SPREAD * 0.32 * spreadScale(up);
-
-    const ptAhead = project(Math.min(1, up + eps));
-    const ptBehind = project(Math.max(0, up - eps));
-    const dx = ptAhead.x - ptBehind.x;
-    const dy = ptAhead.y - ptBehind.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
-
-    upperX[i] = pt.x + nx * halfWidth;
-    upperY[i] = pt.y + ny * halfWidth;
-    lowerX[i] = pt.x - nx * halfWidth;
-    lowerY[i] = pt.y - ny * halfWidth;
+function _ensureGuideRings3D() {
+  if (_guideRings3D) return _guideRings3D;
+  const rings = [];
+  for (const year of GUIDE_RING_YEARS) {
+    const up = toU(year);
+    if (up < 0 || up > 1) continue;
+    const rad = R(up);
+    const pts = new Float32Array((RING_SEGMENTS + 1) * 3);
+    for (let k = 0; k <= RING_SEGMENTS; k++) {
+      const phi = (k / RING_SEGMENTS) * 2 * Math.PI;
+      const p = pointOnSurface3D(up, rad, phi);
+      pts[k * 3] = p.x;
+      pts[k * 3 + 1] = p.y;
+      pts[k * 3 + 2] = p.z;
+    }
+    rings.push(pts);
   }
-
-  const path = new Path2D();
-  path.moveTo(upperX[0], upperY[0]);
-  for (let i = 1; i <= samples; i++) {
-    path.lineTo(upperX[i], upperY[i]);
-  }
-  for (let i = samples; i >= 0; i--) {
-    path.lineTo(lowerX[i], lowerY[i]);
-  }
-  path.closePath();
-
-  _envelopePath = path;
-  return _envelopePath;
+  _guideRings3D = rings;
+  return rings;
 }
 
-// ── Spine guide (faint) ─────────────────────────────────────
+// ── 3D Spine & Funnel Latitude Guide Rings ──────────────────
 
-/**
- * Draw the bare corkscrew spine as a faint guide behind the strands.
- * @param {CanvasRenderingContext2D} ctx
- */
-export function drawSpine(ctx) {
+export function drawSpine(ctx, cam = getCamera()) {
+  const pts = _ensureSpinePoints3D();
+  const dpr = window.devicePixelRatio || 1;
+
   ctx.save();
-  _applyViewportTransform(ctx);
-  ctx.strokeStyle = "rgba(90,125,154,0.15)";
-  ctx.lineWidth = 0.8 / _normalizedLineWidth();
-  ctx.stroke(_ensureSpinePath());
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.strokeStyle = "rgba(90,125,154,0.22)";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+
+  let penDown = false;
+  for (let i = 0; i <= SPINE_SAMPLES; i++) {
+    const o = i * 3;
+    const sp = projectPoint3D(pts[o], pts[o + 1], pts[o + 2], cam);
+    if (!sp.visible) {
+      penDown = false;
+      continue;
+    }
+    if (!penDown) {
+      ctx.moveTo(sp.x, sp.y);
+      penDown = true;
+    } else {
+      ctx.lineTo(sp.x, sp.y);
+    }
+  }
+  ctx.stroke();
   ctx.restore();
 }
 
-// ── Population envelope (B-3) ────────────────────────────────
+export function drawPopulationEnvelope(ctx, cam = getCamera()) {
+  const rings = _ensureGuideRings3D();
+  const dpr = window.devicePixelRatio || 1;
 
-/**
- * Draw the cached population envelope ribbon along the coil.
- * @param {CanvasRenderingContext2D} ctx
- */
-export function drawPopulationEnvelope(ctx) {
   ctx.save();
-  _applyViewportTransform(ctx);
-  const path = _ensureEnvelopePath();
-  ctx.fillStyle = "rgba(90,125,154,0.06)";
-  ctx.fill(path);
-  ctx.strokeStyle = "rgba(90,125,154,0.12)";
-  ctx.lineWidth = 1.0 / _normalizedLineWidth();
-  ctx.stroke(path);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.strokeStyle = "rgba(90,125,154,0.13)";
+  ctx.lineWidth = 0.75;
+  ctx.beginPath();
+
+  for (let r = 0; r < rings.length; r++) {
+    const pts = rings[r];
+    let penDown = false;
+    for (let k = 0; k <= RING_SEGMENTS; k++) {
+      const o = k * 3;
+      const sp = projectPoint3D(pts[o], pts[o + 1], pts[o + 2], cam);
+      if (!sp.visible) {
+        penDown = false;
+        continue;
+      }
+      if (!penDown) {
+        ctx.moveTo(sp.x, sp.y);
+        penDown = true;
+      } else {
+        ctx.lineTo(sp.x, sp.y);
+      }
+    }
+  }
+
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -134,43 +139,33 @@ export function drawPopulationEnvelope(ctx) {
 
 let _geometry = null;
 let _webgl = null;
-let _fallbackBatches = null; // 64-color full-scene Path2D batches (used when full helix visible)
-let _fallbackChunks = null;  // 16 spatial chunks with AABBs (used for zoomed-in culling on 2D fallback)
-
-const FALLBACK_CHUNKS = 16;
 
 /** @type {HTMLCanvasElement|null} */
 let _cacheCanvas = null;
 /** @type {CanvasRenderingContext2D|null} */
 let _cacheCtx = null;
-/** @type {{viewX:number, viewY:number, zoom:number, vw:number, vh:number, padX:number, padY:number, dpr:number}|null} */
+/** @type {object|null} */
 let _cacheMeta = null;
 
-let _avgRasterMs = 20; // conservative initial estimate until first render is timed
-let _crispTimer = null;
+// Reusable projected vertex buffers for zero-GC 3D Canvas 2D fallback
+let _projX = null;
+let _projY = null;
+let _projZ = null;
+let _projVis = null;
+
 let _onCrispRefresh = null;
 
-/**
- * Register a callback invoked when a deferred crisp cache refresh completes,
- * so main.js can re-composite `#scene` cleanly.
- * @param {function} cb
- */
 export function onStrandsCacheRefreshed(cb) {
   _onCrispRefresh = cb;
 }
 
-/**
- * Initialize the strand renderer from precomputed StrandGeometry.
- * Uploads segments once to WebGL2 (falling back lazily to Canvas 2D if unavailable).
- *
- * @param {import("../geometry/strand-geometry.js").StrandGeometry} geometry
- * @returns {{size: number, backend: string, geometry: object}}
- */
 export function initStrandRenderer(geometry) {
   _geometry = geometry;
-  _fallbackBatches = null;
-  _fallbackChunks = null;
   _cacheMeta = null;
+  _projX = null;
+  _projY = null;
+  _projZ = null;
+  _projVis = null;
 
   if (_webgl) {
     if (_webgl.isAvailable()) {
@@ -189,11 +184,13 @@ export function initStrandRenderer(geometry) {
   };
 }
 
-function _buildPalettePaths(geom, start, end) {
+export function buildStrandBatches(strands) {
+  const geom = _geometry && _geometry.strandCount === strands.length
+    ? _geometry
+    : buildStrandGeometry(strands);
   const batches = new Map();
   const { strandPalette, offsets, coords } = geom;
-
-  for (let i = start; i < end; i++) {
+  for (let i = 0; i < geom.strandCount; i++) {
     const idx = strandPalette[i];
     let batch = batches.get(idx);
     if (!batch) {
@@ -208,140 +205,230 @@ function _buildPalettePaths(geom, start, end) {
       batch.lineTo(coords[p * 2], coords[p * 2 + 1]);
     }
   }
-
   return batches;
 }
 
-/**
- * Legacy helper: build Canvas 2D Path2D batches directly from precomputed geometry.
- * @param {object[]} strands
- * @returns {Map<number, Path2D>}
- */
-export function buildStrandBatches(strands) {
-  const geom = _geometry && _geometry.strandCount === strands.length
-    ? _geometry
-    : buildStrandGeometry(strands);
-  return _buildPalettePaths(geom, 0, geom.strandCount);
-}
+// ── 3D Canvas 2D fallback rasterizer ────────────────────────
 
-const INTERLEAVE_LAYERS = 8;
+function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMask, colorMode) {
+  const geom = _geometry;
+  const N = geom.strandCount;
+  if (N === 0 || visibleTypeMask === 0) return;
 
-function _buildInterleavedBatches(geom, start, end) {
-  // Split strands into interleaved passes and walk the 64-color wheel with
-  // coprime stride 23 so adjacent strokes span opposite hues — keeping even
-  // the densest modern braid sections a balanced multicolor pastel weave.
-  const layers = Array.from({ length: INTERLEAVE_LAYERS }, () => new Map());
-  const { strandPalette, offsets, coords } = geom;
+  const { coords3D, offsets, strandPalette, strandType } = geom;
+  const totalPts = coords3D.length / 3;
 
-  for (let i = start; i < end; i++) {
-    const layer = layers[i & (INTERLEAVE_LAYERS - 1)];
-    const idx = strandPalette[i];
-    let batch = layer.get(idx);
-    if (!batch) {
-      batch = new Path2D();
-      layer.set(idx, batch);
-    }
+  if (!_projX || _projX.length < totalPts) {
+    _projX = new Float32Array(totalPts);
+    _projY = new Float32Array(totalPts);
+    _projZ = new Float32Array(totalPts);
+    _projVis = new Uint8Array(totalPts);
+  }
+
+  const r = cam.rot;
+  const r0 = r[0], r1 = r[1], r2 = r[2];
+  const r3 = r[3], r4 = r[4], r5 = r[5];
+  const r6 = r[6], r7 = r[7], r8 = r[8];
+  const tx = cam.tx, ty = cam.ty, tz = cam.tz;
+  const scalePx = cam.zoom * dpr;
+  const halfW = widthPx * 0.5;
+  const halfH = heightPx * 0.5;
+  const persp = cam.perspective;
+  const focal = cam.focalDist;
+  const zNear = focal * 0.08;
+  const invRadius = 1 / Math.max(1, cam.sceneRadius || 2000);
+
+  // Project only vertices belonging to visible strand types
+  const bandPeople = Array.from({ length: DEPTH_BANDS_2D }, () => new Map());
+  const bandFocal = Array.from({ length: DEPTH_BANDS_2D }, () => new Map());
+
+  const margin = 12 * dpr;
+  for (let i = 0; i < N; i++) {
+    const tIdx = strandType[i];
+    if ((visibleTypeMask & (1 << tIdx)) === 0) continue;
+
     const pStart = offsets[i];
     const pEnd = offsets[i + 1];
-    if (pEnd <= pStart) continue;
-    batch.moveTo(coords[pStart * 2], coords[pStart * 2 + 1]);
-    for (let p = pStart + 1; p < pEnd; p++) {
-      batch.lineTo(coords[p * 2], coords[p * 2 + 1]);
+    if (pEnd <= pStart + 1) continue;
+
+    let anyOnScreen = false;
+    let zSum = 0;
+    let visCount = 0;
+
+    for (let p = pStart; p < pEnd; p++) {
+      const o3 = p * 3;
+      const dx = coords3D[o3] - tx;
+      const dy = coords3D[o3 + 1] - ty;
+      const dz = coords3D[o3 + 2] - tz;
+
+      const vx = r0 * dx + r1 * dy + r2 * dz;
+      const vy = r3 * dx + r4 * dy + r5 * dz;
+      const vz = r6 * dx + r7 * dy + r8 * dz;
+
+      let s = scalePx;
+      if (persp) {
+        const zCam = focal - vz;
+        if (zCam <= zNear) {
+          _projVis[p] = 0;
+          continue;
+        }
+        s = scalePx * (focal / zCam);
+      }
+
+      const sx = vx * s + halfW;
+      const sy = vy * s + halfH;
+      _projX[p] = sx;
+      _projY[p] = sy;
+      _projZ[p] = vz;
+      _projVis[p] = 1;
+      zSum += vz;
+      visCount++;
+
+      if (sx >= -margin && sx <= widthPx + margin && sy >= -margin && sy <= heightPx + margin) {
+        anyOnScreen = true;
+      }
+    }
+
+    if (!anyOnScreen || visCount < 2) continue;
+
+    const zNorm = Math.max(-1, Math.min(1, (zSum / visCount) * invRadius));
+    let band = Math.floor(((zNorm + 1) * 0.5) * DEPTH_BANDS_2D);
+    if (band < 0) band = 0;
+    else if (band >= DEPTH_BANDS_2D) band = DEPTH_BANDS_2D - 1;
+
+    const pIdx = strandPalette[i];
+    const isFocal = tIdx !== 0;
+
+    let batchKey;
+    if (colorMode === "pastel") {
+      // Group pastel hues into 16 clean wheel buckets on 2D fallback for fast stroke calls
+      batchKey = (pIdx >> 2) * 4;
+    } else if (!isFocal) {
+      batchKey = (pIdx >> 2) * 4;
+    } else {
+      // 4 shades per non-people type
+      batchKey = tIdx * 16 + (pIdx & 3);
+    }
+
+    const bucketMap = isFocal ? bandFocal[band] : bandPeople[band];
+    let list = bucketMap.get(batchKey);
+    if (!list) {
+      list = [];
+      bucketMap.set(batchKey, list);
+    }
+    list.push(i);
+  }
+
+  const baseStroke = (0.62 + 0.24 * Math.min(1, cam.zoom / 0.8)) * dpr;
+  const hasNonPeople = (visibleTypeMask & ~1) !== 0;
+  const peopleOnly = visibleTypeMask === 1;
+  const peopleBaseAlpha = colorMode === "type" && hasNonPeople && !peopleOnly ? 0.50 : 0.82;
+
+  targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+  targetCtx.lineJoin = "bevel";
+  targetCtx.lineCap = "butt";
+
+  // Draw bands back-to-front (band 0 farthest → band DEPTH_BANDS_2D-1 nearest)
+  for (let b = 0; b < DEPTH_BANDS_2D; b++) {
+    const depthFrac = b / Math.max(1, DEPTH_BANDS_2D - 1); // 0=far, 1=near
+    const depthAlpha = 0.56 + 0.44 * depthFrac;
+
+    // 1. People cloud in this depth band
+    const pMap = bandPeople[b];
+    if (pMap.size > 0) {
+      targetCtx.lineWidth = baseStroke;
+      targetCtx.globalAlpha = Math.min(1, peopleBaseAlpha * depthAlpha);
+      for (const [colorKey, strandIndices] of pMap) {
+        targetCtx.strokeStyle = colorAt(colorKey);
+        targetCtx.beginPath();
+        for (let k = 0; k < strandIndices.length; k++) {
+          const idx = strandIndices[k];
+          const pStart = offsets[idx];
+          const pEnd = offsets[idx + 1];
+          let penDown = false;
+          for (let p = pStart; p < pEnd; p++) {
+            if (_projVis[p] === 0) {
+              penDown = false;
+              continue;
+            }
+            if (!penDown) {
+              targetCtx.moveTo(_projX[p], _projY[p]);
+              penDown = true;
+            } else {
+              targetCtx.lineTo(_projX[p], _projY[p]);
+            }
+          }
+        }
+        targetCtx.stroke();
+      }
+    }
+
+    // 2. Focal non-people threads in this depth band (thicker, brighter, distinct type colors)
+    const fMap = bandFocal[b];
+    if (fMap.size > 0) {
+      targetCtx.lineWidth = baseStroke * 1.9;
+      targetCtx.globalAlpha = Math.min(1, 0.94 * depthAlpha);
+      for (const [batchKey, strandIndices] of fMap) {
+        if (colorMode === "pastel") {
+          targetCtx.strokeStyle = colorAt(batchKey);
+        } else {
+          const tIdx = Math.floor(batchKey / 16);
+          const shadeIdx = batchKey % 16;
+          const typeMeta = THREAD_TYPES[tIdx];
+          targetCtx.strokeStyle = typeColorAt(typeMeta ? typeMeta.id : "countries", shadeIdx, "type");
+        }
+        targetCtx.beginPath();
+        for (let k = 0; k < strandIndices.length; k++) {
+          const idx = strandIndices[k];
+          const pStart = offsets[idx];
+          const pEnd = offsets[idx + 1];
+          let penDown = false;
+          for (let p = pStart; p < pEnd; p++) {
+            if (_projVis[p] === 0) {
+              penDown = false;
+              continue;
+            }
+            if (!penDown) {
+              targetCtx.moveTo(_projX[p], _projY[p]);
+              penDown = true;
+            } else {
+              targetCtx.lineTo(_projX[p], _projY[p]);
+            }
+          }
+        }
+        targetCtx.stroke();
+      }
     }
   }
 
-  const drawList = [];
-  for (let l = 0; l < INTERLEAVE_LAYERS; l++) {
-    const layer = layers[l];
-    const rot = (l * 11) % PALETTE_SIZE;
-    for (let k = 0; k < PALETTE_SIZE; k++) {
-      const idx = (k * 23 + rot) % PALETTE_SIZE;
-      const path = layer.get(idx);
-      if (path) drawList.push([idx, path]);
-    }
-  }
-  return drawList;
+  targetCtx.globalAlpha = 1;
 }
 
-function _ensureFallbackBatches() {
-  if (_fallbackBatches || !_geometry) return _fallbackBatches;
-  _fallbackBatches = _buildInterleavedBatches(_geometry, 0, _geometry.strandCount);
-  return _fallbackBatches;
+// ── Cache rasterization ─────────────────────────────────────
+
+function _cacheMatches(meta, cam, vw, vh, dpr, visibleTypeMask, colorMode) {
+  if (!meta) return false;
+  return (
+    meta.vw === vw &&
+    meta.vh === vh &&
+    meta.dpr === dpr &&
+    meta.visibleTypeMask === visibleTypeMask &&
+    meta.colorMode === colorMode &&
+    meta.perspective === cam.perspective &&
+    Math.abs(meta.tx - cam.tx) < 1e-4 &&
+    Math.abs(meta.ty - cam.ty) < 1e-4 &&
+    Math.abs(meta.tz - cam.tz) < 1e-4 &&
+    Math.abs(meta.yaw - cam.yaw) < 1e-5 &&
+    Math.abs(meta.pitch - cam.pitch) < 1e-5 &&
+    Math.abs(meta.zoom - cam.zoom) < 1e-6
+  );
 }
 
-function _ensureFallbackChunks() {
-  if (_fallbackChunks || !_geometry) return _fallbackChunks;
-  const { strandCount, strandBounds } = _geometry;
-  const chunkSize = Math.ceil(strandCount / FALLBACK_CHUNKS);
-  const chunks = [];
-
-  for (let start = 0; start < strandCount; start += chunkSize) {
-    const end = Math.min(strandCount, start + chunkSize);
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-
-    for (let i = start; i < end; i++) {
-      const bOff = i * 4;
-      if (strandBounds[bOff] < minX) minX = strandBounds[bOff];
-      if (strandBounds[bOff + 1] < minY) minY = strandBounds[bOff + 1];
-      if (strandBounds[bOff + 2] > maxX) maxX = strandBounds[bOff + 2];
-      if (strandBounds[bOff + 3] > maxY) maxY = strandBounds[bOff + 3];
-    }
-
-    chunks.push({ minX, minY, maxX, maxY, batches: _buildInterleavedBatches(_geometry, start, end) });
-  }
-
-  _fallbackChunks = chunks;
-  return _fallbackChunks;
-}
-
-function _applyViewportTransform(ctx) {
-  const dpr = window.devicePixelRatio || 1;
-  const zoom = getZoom();
-  const vp = toScreen(0, 0);
-  ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, vp.x * dpr, vp.y * dpr);
-}
-
-function _normalizedLineWidth() {
-  return Math.max(0.02, getZoom());
-}
-
-// ── Offscreen strands layer rasterization ───────────────────
-
-function _computeBlitRect(meta, vw, vh, viewX, viewY, zoom) {
-  const s0x = meta.viewX - (meta.vw / 2 + meta.padX) / meta.zoom;
-  const s0y = meta.viewY - (meta.vh / 2 + meta.padY) / meta.zoom;
-  const dx = (s0x - viewX) * zoom + vw / 2;
-  const dy = (s0y - viewY) * zoom + vh / 2;
-  const ratio = zoom / meta.zoom;
-  const dw = (meta.vw + 2 * meta.padX) * ratio;
-  const dh = (meta.vh + 2 * meta.padY) * ratio;
-  return { dx, dy, dw, dh, ratio };
-}
-
-function _rasterizeCache(vw, vh, viewX, viewY, zoom, dpr) {
+function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode) {
   if (!_geometry || _geometry.strandCount === 0) return false;
 
-  const t0 = performance.now();
-
-  // Add modest overscan so small/medium pans stay 100% pixel-exact with zero re-raster
-  const maxCssW = Math.floor(MAX_CACHE_DIM / dpr);
-  const maxCssH = Math.floor(MAX_CACHE_DIM / dpr);
-  const desiredPad = Math.min(180, Math.round(Math.min(vw, vh) * 0.18));
-  const padX = Math.max(0, Math.min(desiredPad, Math.floor((maxCssW - vw) / 2)));
-  const padY = Math.max(0, Math.min(desiredPad, Math.floor((maxCssH - vh) / 2)));
-
-  const widthPx = Math.max(1, Math.round((vw + 2 * padX) * dpr));
-  const heightPx = Math.max(1, Math.round((vh + 2 * padY) * dpr));
-
-  const scalePx = zoom * dpr;
-  const offsetX = (-viewX * zoom + vw / 2 + padX) * dpr;
-  const offsetY = (-viewY * zoom + vh / 2 + padY) * dpr;
-  const strokeCss = 0.55 + 0.25 * Math.min(1, zoom / 0.8);
-  const lwScene = strokeCss / Math.max(0.02, zoom);
-  const strokePx = lwScene * scalePx;
+  const widthPx = Math.max(1, Math.min(MAX_CACHE_DIM, Math.round(vw * dpr)));
+  const heightPx = Math.max(1, Math.min(MAX_CACHE_DIM, Math.round(vh * dpr)));
 
   if (!_cacheCanvas) {
     _cacheCanvas = document.createElement("canvas");
@@ -355,200 +442,96 @@ function _rasterizeCache(vw, vh, viewX, viewY, zoom, dpr) {
   _cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
   _cacheCtx.clearRect(0, 0, widthPx, heightPx);
 
+  const strokePx = (0.62 + 0.26 * Math.min(1, cam.zoom / 0.8)) * dpr;
+
   let usedWebGL = false;
   if (_webgl && _webgl.isAvailable()) {
-    const glCanvas = _webgl.render(
-      widthPx,
-      heightPx,
-      scalePx,
-      offsetX,
-      offsetY,
+    const glCanvas = _webgl.render(widthPx, heightPx, cam, dpr, {
       strokePx,
-      STRAND_ALPHA,
-    );
+      alpha: STRAND_ALPHA,
+      visibleTypeMask,
+      colorMode,
+    });
     if (glCanvas) {
-      _cacheCtx.drawImage(glCanvas, 0, 0);
+      _cacheCtx.drawImage(glCanvas, 0, 0, widthPx, heightPx);
       usedWebGL = true;
     }
   }
 
   if (!usedWebGL) {
-    // Canvas 2D fallback with bevel joins + spatial chunk culling when zoomed in
-    const visMinX = viewX - (vw / 2 + padX) / zoom;
-    const visMaxX = viewX + (vw / 2 + padX) / zoom;
-    const visMinY = viewY - (vh / 2 + padY) / zoom;
-    const visMaxY = viewY + (vh / 2 + padY) / zoom;
-    const gb = _geometry.bounds;
-    const isClipped =
-      visMinX > gb.minX + 20 ||
-      visMaxX < gb.maxX - 20 ||
-      visMinY > gb.minY + 20 ||
-      visMaxY < gb.maxY - 20;
-
-    _cacheCtx.setTransform(scalePx, 0, 0, scalePx, offsetX, offsetY);
-    _cacheCtx.lineWidth = lwScene;
-    _cacheCtx.lineJoin = "bevel";
-    _cacheCtx.globalAlpha = STRAND_ALPHA;
-
-    if (isClipped) {
-      const chunks = _ensureFallbackChunks();
-      for (let c = 0; c < chunks.length; c++) {
-        const ch = chunks[c];
-        if (
-          ch.maxX < visMinX ||
-          ch.minX > visMaxX ||
-          ch.maxY < visMinY ||
-          ch.minY > visMaxY
-        ) {
-          continue;
-        }
-        for (const [idx, path] of ch.batches) {
-          _cacheCtx.strokeStyle = colorAt(idx);
-          _cacheCtx.stroke(path);
-        }
-      }
-    } else {
-      const batches = _ensureFallbackBatches();
-      if (batches) {
-        for (const [idx, path] of batches) {
-          _cacheCtx.strokeStyle = colorAt(idx);
-          _cacheCtx.stroke(path);
-        }
-      }
-    }
-
-    _cacheCtx.globalAlpha = 1;
-    _cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
+    _renderCanvas2D3D(_cacheCtx, widthPx, heightPx, cam, dpr, visibleTypeMask, colorMode);
   }
 
-  _cacheMeta = { viewX, viewY, zoom, vw, vh, padX, padY, dpr };
-
-  const elapsed = performance.now() - t0;
-  _avgRasterMs = _avgRasterMs * 0.5 + elapsed * 0.5;
+  _cacheMeta = {
+    vw,
+    vh,
+    dpr,
+    tx: cam.tx,
+    ty: cam.ty,
+    tz: cam.tz,
+    yaw: cam.yaw,
+    pitch: cam.pitch,
+    zoom: cam.zoom,
+    perspective: cam.perspective,
+    visibleTypeMask,
+    colorMode,
+  };
   return true;
 }
 
-function _scheduleCrispRefresh(vw, vh) {
-  clearTimeout(_crispTimer);
-  _crispTimer = setTimeout(() => {
-    _crispTimer = null;
-    if (!_geometry) return;
-    const dpr = window.devicePixelRatio || 1;
-    const vc = getViewCenter();
-    const zoom = getZoom();
-    _rasterizeCache(vw, vh, vc.x, vc.y, zoom, dpr);
-    if (_onCrispRefresh) _onCrispRefresh();
-  }, CRISP_SETTLE_MS);
-}
-
-/**
- * Invalidate the offscreen strands cache (e.g., on window resize or data reload).
- */
 export function invalidateStrandsCache() {
-  clearTimeout(_crispTimer);
-  _crispTimer = null;
   _cacheMeta = null;
 }
 
 /**
- * Copy the current viewport's strands mask into a target canvas (used to keep
- * `window.__pickingCanvas` synchronized for test inspection in < 0.5 ms).
- *
- * @param {HTMLCanvasElement} targetCanvas
- * @returns {boolean}
+ * Copy the current viewport's rendered strands bitmap to a target canvas
+ * (keeps window.__pickingCanvas synced for test inspection in < 0.5 ms).
  */
 export function syncStrandsToCanvas(targetCanvas) {
   if (!_cacheCanvas || !_cacheMeta || !targetCanvas) return false;
   const ctx = targetCanvas.getContext("2d");
   if (!ctx) return false;
 
-  const dpr = window.devicePixelRatio || 1;
-  const vw = targetCanvas.width / dpr;
-  const vh = targetCanvas.height / dpr;
-  const vc = getViewCenter();
-  const zoom = getZoom();
-  const { dx, dy, dw, dh } = _computeBlitRect(_cacheMeta, vw, vh, vc.x, vc.y, zoom);
-
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.drawImage(_cacheCanvas, dx, dy, dw, dh);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(_cacheCanvas, 0, 0, targetCanvas.width, targetCanvas.height);
   return true;
 }
 
 // ── Strand drawing ──────────────────────────────────────────
 
-/**
- * Draw all strands via the cached WebGL2/2D layer, plus optional hover highlight.
- *
- * @param {CanvasRenderingContext2D} ctx
- * @param {Map<number, Path2D>|object} batchesOrHandle
- * @param {object} [opts]
- * @param {number} [opts.hoveredIndex]
- * @param {object[]} [opts.strands]
- * @param {number} [opts.vw]
- * @param {number} [opts.vh]
- * @param {boolean} [opts.forceCrisp]
- */
 export function drawStrands(ctx, batchesOrHandle, opts = {}) {
-  const { hoveredIndex, strands, forceCrisp } = opts;
+  const {
+    hoveredIndex,
+    strands,
+    forceCrisp,
+    visibleTypeMask = ALL_THREAD_TYPES_MASK,
+    colorMode = "type",
+  } = opts;
   const hasHighlight = hoveredIndex != null && hoveredIndex >= 0 && strands != null;
 
   const dpr = window.devicePixelRatio || 1;
   const vw = opts.vw || window.innerWidth;
   const vh = opts.vh || window.innerHeight;
-  const vc = getViewCenter();
-  const zoom = getZoom();
+  const cam = opts.camera || getCamera();
 
-  // Fast path when initialized via initStrandRenderer(geometry)
   if (_geometry && _geometry.strandCount > 0) {
-    let needCrispNow = forceCrisp || !_cacheMeta || _cacheMeta.dpr !== dpr;
-    let needDeferredCrisp = false;
-
-    if (!needCrispNow) {
-      const rect = _computeBlitRect(_cacheMeta, vw, vh, vc.x, vc.y, zoom);
-      const zoomMismatch = Math.abs(rect.ratio - 1) > 0.002;
-      const outOfBounds =
-        rect.dx > 0.5 ||
-        rect.dy > 0.5 ||
-        rect.dx + rect.dw < vw - 0.5 ||
-        rect.dy + rect.dh < vh - 0.5;
-
-      if (zoomMismatch || outOfBounds) {
-        if (_webgl && _webgl.isAvailable() && _avgRasterMs < FAST_GPU_THRESHOLD_MS) {
-          // Hardware GPU: re-rasterize crisp vector strands directly every frame
-          needCrispNow = true;
-        } else {
-          // Software / slower GPU: blit affine-transformed cache at 60 FPS and crisp on settle
-          needDeferredCrisp = true;
-        }
-      }
-    }
-
-    if (needCrispNow) {
-      clearTimeout(_crispTimer);
-      _crispTimer = null;
-      _rasterizeCache(vw, vh, vc.x, vc.y, zoom, dpr);
-    } else if (needDeferredCrisp) {
-      _scheduleCrispRefresh(vw, vh);
+    if (forceCrisp || !_cacheMatches(_cacheMeta, cam, vw, vh, dpr, visibleTypeMask, colorMode)) {
+      _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode);
     }
 
     if (_cacheCanvas && _cacheMeta) {
-      const { dx, dy, dw, dh } = _computeBlitRect(_cacheMeta, vw, vh, vc.x, vc.y, zoom);
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalAlpha = hasHighlight ? DIM_ALPHA_RATIO : 1;
-      ctx.drawImage(_cacheCanvas, dx, dy, dw, dh);
+      ctx.drawImage(_cacheCanvas, 0, 0, vw, vh);
       ctx.restore();
     }
   } else if (batchesOrHandle instanceof Map) {
-    // Legacy Map<number, Path2D> direct draw path
     ctx.save();
-    _applyViewportTransform(ctx);
-    const lw = 0.8 / _normalizedLineWidth();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = hasHighlight ? 0.15 : STRAND_ALPHA;
-    ctx.lineWidth = lw;
+    ctx.lineWidth = 1;
     for (const [idx, path] of batchesOrHandle) {
       ctx.strokeStyle = colorAt(idx);
       ctx.stroke(path);
@@ -556,50 +539,31 @@ export function drawStrands(ctx, batchesOrHandle, opts = {}) {
     ctx.restore();
   }
 
-  // Highlight pass: draw the single hovered strand bright and thick
-  if (hasHighlight) {
+  // Highlight pass: draw the single hovered 3D strand bright and crisp
+  if (hasHighlight && _geometry && hoveredIndex < _geometry.strandCount) {
     const s = strands[hoveredIndex];
     if (s) {
-      const highlightIdx = s._paletteIdx ?? colorIndex(s.person || null);
-      const highlightColor = colorAt(highlightIdx);
-      const lw = 0.8 / _normalizedLineWidth();
+      const pIdx = s._paletteIdx ?? colorIndex(s.entity || s.person || null);
+      const highlightColor = typeColorAt(s.type || "people", pIdx, colorMode);
 
       ctx.save();
-      _applyViewportTransform(ctx);
-
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.beginPath();
-      if (_geometry && hoveredIndex < _geometry.strandCount) {
-        traceStrandFromGeometry(_geometry, hoveredIndex, ctx);
-      } else {
-        const p = strandPath(s.u0, s.u1, s.rho, s.cohortPhase);
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = lw * 2.5;
-        ctx.stroke(p);
-        ctx.strokeStyle = highlightColor;
-        ctx.lineWidth = lw * 1.5;
-        ctx.globalAlpha = 0.7;
-        ctx.stroke(p);
-        ctx.restore();
-        return;
-      }
+      traceStrand3DToScreen(_geometry, hoveredIndex, cam, ctx);
 
       ctx.globalAlpha = 1;
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = lw * 2.5;
+      ctx.lineWidth = 2.8;
       ctx.stroke();
 
       ctx.strokeStyle = highlightColor;
-      ctx.lineWidth = lw * 1.5;
-      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1.8;
+      ctx.globalAlpha = 0.85;
       ctx.stroke();
-
       ctx.restore();
     }
   }
 }
-
-// ── Single strand drawing ───────────────────────────────────
 
 export function drawSingleStrand(ctx, strand, style = {}) {
   if (style.strokeStyle) ctx.strokeStyle = style.strokeStyle;
@@ -609,30 +573,7 @@ export function drawSingleStrand(ctx, strand, style = {}) {
   ctx.stroke(p);
 }
 
-// ── Legacy picking buffer rendering (kept for API compatibility) ──
-
 export function drawStrandsToPickingBuffer(ctx, strands) {
-  if (_geometry && _geometry.strandCount === strands.length) {
-    const { strandCount, offsets, coords } = _geometry;
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < strandCount; i++) {
-      const r = (i >> 16) & 0xff;
-      const g = (i >> 8) & 0xff;
-      const b = i & 0xff;
-      ctx.strokeStyle = `rgb(${r},${g},${b})`;
-      const pStart = offsets[i];
-      const pEnd = offsets[i + 1];
-      if (pEnd <= pStart) continue;
-      ctx.beginPath();
-      ctx.moveTo(coords[pStart * 2], coords[pStart * 2 + 1]);
-      for (let p = pStart + 1; p < pEnd; p++) {
-        ctx.lineTo(coords[p * 2], coords[p * 2 + 1]);
-      }
-      ctx.stroke();
-    }
-    return;
-  }
-
   for (let i = 0; i < strands.length; i++) {
     const s = strands[i];
     const r = (i >> 16) & 0xff;
@@ -647,19 +588,11 @@ export function drawStrandsToPickingBuffer(ctx, strands) {
 
 // ── Full render orchestration ───────────────────────────────
 
-/**
- * Render the full canvas scene: population envelope → faint spine → strands.
- *
- * @param {CanvasRenderingContext2D} ctx
- * @param {Map<number, Path2D>|object} batches
- * @param {number} vw - viewport CSS width
- * @param {number} vh - viewport CSS height
- * @param {object} [opts] - passed through to drawStrands
- */
 export function renderScene(ctx, batches, vw, vh, opts = {}) {
-  drawPopulationEnvelope(ctx);
-  drawSpine(ctx);
+  const cam = opts.camera || getCamera();
+  drawPopulationEnvelope(ctx, cam);
+  drawSpine(ctx, cam);
   if ((_geometry && _geometry.strandCount > 0) || (batches && batches.size > 0)) {
-    drawStrands(ctx, batches, { ...opts, vw, vh });
+    drawStrands(ctx, batches, { ...opts, vw, vh, camera: cam });
   }
 }
