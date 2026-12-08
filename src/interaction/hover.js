@@ -80,6 +80,12 @@ export function getHoveredEventId() {
   return _hoveredEvent ? (_hoveredEvent.id || null) : null;
 }
 
+export function getHoveredParentStrandIndex() {
+  return _hoveredEvent && _hoveredEvent.parentStrandIdx >= 0
+    ? _hoveredEvent.parentStrandIdx
+    : -1;
+}
+
 export function setEventAnchors(anchors) {
   _eventAnchors = anchors;
 }
@@ -227,7 +233,11 @@ function _buildTooltipHTML(info) {
     const cat = typeMeta ? typeMeta.shortLabel : (info.category || "event");
     const color = info.color || (typeMeta ? typeMeta.color : "#d4a853");
     const url = info.sourceUrl || `https://www.wikidata.org/wiki/${info.qid || ""}`;
-    return `<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:${color};margin-bottom:2px">${_escapeHtml(cat)}</div><strong>${_escapeHtml(info.title)}</strong><br><small>${spanText}</small><br><span style="color:#8ab4f8;font-size:10px">Click for Wikipedia</span> · <a href="${_escapeHtml(url)}" target="_blank" rel="noopener">wikidata</a>`;
+    const parentHtml =
+      info.parentLinked && info.parentName && info.parentName !== info.title
+        ? `<div style="font-size:11px;color:${color};margin-top:2px">On: <strong>${_escapeHtml(info.parentName)}</strong></div>`
+        : "";
+    return `<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:${color};margin-bottom:2px">${_escapeHtml(cat)}</div><strong>${_escapeHtml(info.title)}</strong><br><small>${spanText}</small>${parentHtml}<br><span style="color:#8ab4f8;font-size:10px">Click for Wikipedia</span> · <a href="${_escapeHtml(url)}" target="_blank" rel="noopener">wikidata</a>`;
   }
 
   // Universal thread entity (people, countries, wars, dynasties, movements, institutions, crises)
@@ -326,8 +336,10 @@ function _processPointerMove(px, py) {
       _clearStrandHover();
       _showTooltip(event, px, py);
       if (_onHighlight) _onHighlight({ event });
-      // Re-render canvas so hovered zoom-dot gets a crisp highlight ring
-      if (hadStrand || hadEvent || _canvasDotAnchors.length > 0) _requestRender();
+      // Re-render canvas so hovered dot gets a highlight ring and its parent strand illuminates
+      if (hadStrand || hadEvent || _canvasDotAnchors.length > 0 || event.parentStrandIdx >= 0) {
+        _requestRender();
+      }
     }
     return;
   }
@@ -351,7 +363,9 @@ function _processPointerMove(px, py) {
   }
 
   if (_hoveredEvent || _hoveredStrandIndex >= 0) {
-    const hadVisual = _hoveredStrandIndex >= 0 || (_hoveredEvent !== null && _canvasDotAnchors.length > 0);
+    const hadVisual =
+      _hoveredStrandIndex >= 0 ||
+      (_hoveredEvent !== null && (_canvasDotAnchors.length > 0 || _hoveredEvent.parentStrandIdx >= 0));
     _hoveredEvent = null;
     _clearStrandHover();
     _hideTooltip();
@@ -392,12 +406,14 @@ function _onPointerLeave() {
     _pointerRafId = 0;
   }
   if (_canvas && _canvas.style.cursor) _canvas.style.cursor = "";
-  const hadStrand = _hoveredStrandIndex >= 0;
+  const hadVisual =
+    _hoveredStrandIndex >= 0 ||
+    (_hoveredEvent !== null && (_canvasDotAnchors.length > 0 || _hoveredEvent.parentStrandIdx >= 0));
   _hoveredEvent = null;
   _clearStrandHover();
   _hideTooltip();
   if (_onHighlight) _onHighlight(null);
-  if (hadStrand) _requestRender();
+  if (hadVisual) _requestRender();
 }
 
 function _clearStrandHover() {

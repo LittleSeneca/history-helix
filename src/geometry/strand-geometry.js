@@ -787,6 +787,36 @@ export function traceStrandFromGeometry(geom, idx, target) {
   }
 }
 
+export function sampleStrand3DAtU(geom, strands, strandIndex, uVal) {
+  if (!geom || !strands || strandIndex < 0 || strandIndex >= geom.strandCount) return null;
+  const s = strands[strandIndex];
+  if (!s) return null;
+
+  const pStart = geom.offsets[strandIndex];
+  const pEnd = geom.offsets[strandIndex + 1];
+  const segs = pEnd - pStart - 1;
+  const coords3D = geom.coords3D;
+  if (!coords3D || pEnd <= pStart) return null;
+  if (segs <= 0) {
+    const o = pStart * 3;
+    return { x: coords3D[o], y: coords3D[o + 1], z: coords3D[o + 2] };
+  }
+
+  const du = s.u1 - s.u0;
+  const frac = du > 1e-9 ? Math.max(0, Math.min(1, (uVal - s.u0) / du)) : 0.5;
+  const f = frac * segs;
+  const k0 = Math.min(segs - 1, Math.floor(f));
+  const alpha = f - k0;
+
+  const o0 = (pStart + k0) * 3;
+  const o1 = (pStart + k0 + 1) * 3;
+  return {
+    x: coords3D[o0] + (coords3D[o1] - coords3D[o0]) * alpha,
+    y: coords3D[o0 + 1] + (coords3D[o1 + 1] - coords3D[o0 + 1]) * alpha,
+    z: coords3D[o0 + 2] + (coords3D[o1 + 2] - coords3D[o0 + 2]) * alpha,
+  };
+}
+
 export function traceStrand3DToScreen(geom, idx, cam, ctx) {
   const pStart = geom.offsets[idx];
   const pEnd = geom.offsets[idx + 1];

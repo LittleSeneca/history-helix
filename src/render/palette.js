@@ -1,8 +1,16 @@
-// Color palettes for History Helix strands:
-//   1. Type-coded palettes (default): distinct signature color family per universal
-//      thread type (countries=gold, wars=crimson, dynasties=violet, movements=emerald,
-//      institutions=cobalt, crises=burnt-amber, people=soft pastel mosaic).
-//   2. Classic 64-color individual pastel mosaic (toggleable).
+// Color palettes for History Helix strands & dots:
+//   1. Type-coded palettes (default): EVERY universal thread type — including People —
+//      owns a dedicated signature color family with a rich 16-shade lightness/saturation/hue
+//      range so individual strands inside a category stay distinct while remaining
+//      immediately recognizable by type:
+//        - people:       Rose / Pink       (blush → rose → berry)
+//        - countries:    Gold / Amber      (champagne → gold → antique bronze)
+//        - wars:         Crimson / Red     (coral-red → scarlet → deep ruby)
+//        - dynasties:    Violet / Purple   (lavender → amethyst → royal purple)
+//        - movements:    Emerald / Green   (mint → emerald → forest jade)
+//        - institutions: Cobalt / Blue     (sky-ice → cerulean → deep sapphire)
+//        - crises:       Tangerine / Orange(apricot → tangerine → burnt ember)
+//   2. Classic 64-color individual pastel mosaic (toggleable via "Color: Pastel").
 
 import { THREAD_TYPE_BY_ID } from "../config.js";
 
@@ -17,15 +25,62 @@ const PASTEL = [
   "#edb6df", "#f0bcde", "#f3c3de", "#efb9d2", "#ecb6ca", "#f2c0ce", "#efb9c3", "#edb6bb",
 ];
 
-// 8-shade subtle tonal micro-palettes per non-people thread type so adjacent threads
-// within the same category stay individually legible while keeping clear type identity.
+// 16-shade tonal/hue ranges per thread type (ordered from light to rich/deep,
+// indexed deterministically per entity so adjacent threads weave together with
+// organic tonal variation inside their category's dedicated color family).
 export const TYPE_SHADES = {
-  countries:    ["#f2c96b", "#e8b84b", "#dfab3c", "#f4d27c", "#d9a236", "#ecc058", "#e0b044", "#f0c762"],
-  wars:         ["#f0685b", "#e65548", "#d94538", "#f4786b", "#cf3c31", "#eb5e50", "#e04c40", "#f26f61"],
-  dynasties:    ["#b78ced", "#a678e2", "#9566d6", "#c29bf2", "#8b5cc9", "#ae82e8", "#9d6fdc", "#bc93ef"],
-  movements:    ["#63d49e", "#4ec48b", "#3eb57b", "#74dca9", "#36a670", "#58cc94", "#45bc83", "#6bd8a3"],
-  institutions: ["#6cb8f0", "#56a8e8", "#4398dc", "#7ec3f5", "#3889cc", "#60b0ec", "#4ca0e2", "#75bdf2"],
-  crises:       ["#f09b52", "#e68a3e", "#d97a2e", "#f4a864", "#cc6f26", "#eb9248", "#df8235", "#f2a15a"],
+  people: [
+    "#ffd2e6", "#fcbed9", "#f7a8cb", "#f294be",
+    "#ee82b3", "#e870a6", "#e05f9a", "#d6518e",
+    "#f5b4ce", "#eb8eb4", "#df6c9e", "#cb4c84",
+    "#c04179", "#b33a6f", "#f9c6dc", "#e57aa9",
+  ],
+  countries: [
+    "#ffeb9e", "#fce082", "#f7d368", "#f2c64f",
+    "#ebb93a", "#e3ab28", "#d69c1c", "#c78e15",
+    "#fae48c", "#f0ca58", "#e6b432", "#cf951a",
+    "#be8512", "#ad770e", "#ffdf78", "#e8b838",
+  ],
+  wars: [
+    "#ff9a92", "#fa8076", "#f4685c", "#ee5448",
+    "#e64438", "#da362a", "#cb2b20", "#b82218",
+    "#fd8c82", "#f05c50", "#e23d31", "#c2261c",
+    "#b01e15", "#9e1911", "#f8746a", "#e6483e",
+  ],
+  dynasties: [
+    "#e1c7ff", "#d2aefb", "#c295f6", "#b27ff0",
+    "#a36ae8", "#9357df", "#8347d2", "#733ac2",
+    "#d9b8fd", "#ba88f3", "#9b60e4", "#7b40ca",
+    "#6b33b5", "#5c2aa1", "#caa1f8", "#a46ee8",
+  ],
+  movements: [
+    "#a2f4cc", "#84ebb9", "#68e0a6", "#50d494",
+    "#3cc482", "#2db573", "#23a364", "#1b9056",
+    "#92f0c2", "#5ad99b", "#33bc7a", "#1f995d",
+    "#18864f", "#137544", "#76e6b0", "#3ec484",
+  ],
+  institutions: [
+    "#a6daff", "#88cbff", "#6cbbfa", "#54acf3",
+    "#419de8", "#318edc", "#257ecc", "#1d6eb8",
+    "#96d2ff", "#5fb3f6", "#3995e2", "#2176c2",
+    "#1a65ab", "#155796", "#7ac3fc", "#4ba2eb",
+  ],
+  crises: [
+    "#ffc488", "#fab068", "#f59d4c", "#f08c36",
+    "#ea7d24", "#de6f18", "#cf6110", "#bd540a",
+    "#fcb976", "#f29440", "#e4761e", "#c65a0d",
+    "#b34d08", "#9e4206", "#f8a65a", "#eb812d",
+  ],
+};
+
+export const TYPE_SWATCH_STOPS = {
+  people:       ["#ffd2e6", "#e870a6", "#b33a6f"],
+  countries:    ["#ffeb9e", "#e8b838", "#ad770e"],
+  wars:         ["#ff9a92", "#e6483e", "#9e1911"],
+  dynasties:    ["#e1c7ff", "#a46ee8", "#5c2aa1"],
+  movements:    ["#a2f4cc", "#3ec484", "#137544"],
+  institutions: ["#a6daff", "#4ba2eb", "#155796"],
+  crises:       ["#ffc488", "#eb812d", "#9e4206"],
 };
 
 const SIZE = PASTEL.length; // 64
@@ -45,14 +100,14 @@ function hashCode(str) {
 }
 
 /**
- * Deterministic pastel palette index for a person or thread record.
- * @param {{name?:string, birth?:number, start?:number, sourceUrl?:string}|null} entity
+ * Deterministic palette index (0..63) for a person, thread, or event record.
+ * @param {{name?:string, title?:string, birth?:number, start?:number, year?:number, sourceUrl?:string}|null} entity
  * @returns {number} palette index 0..63
  */
 export function colorIndex(entity) {
-  if (entity && entity.name) {
-    const startYear = entity.birth ?? entity.start ?? "";
-    const key = `${entity.name}:${startYear}`;
+  if (entity && (entity.name || entity.title)) {
+    const startYear = entity.birth ?? entity.start ?? entity.year ?? "";
+    const key = `${entity.name || entity.title}:${startYear}`;
     return hashCode(key) % SIZE;
   }
   if (entity && entity.sourceUrl) {
@@ -80,9 +135,10 @@ export function colorFor(entity) {
 }
 
 /**
- * Resolve hex color for a strand under the given colorMode ("type" | "pastel").
- * In "type" mode, people keep the soft pastel weave while non-people categories
- * use their dedicated tonal color families.
+ * Resolve hex color for a strand or dot under the given colorMode ("type" | "pastel").
+ * In "type" mode, EVERY thread type — including "people" — maps into its own
+ * dedicated 16-shade color range. In "pastel" mode, all threads use the 64-color
+ * individual pastel mosaic.
  *
  * @param {string} threadType - "people" | "countries" | "wars" | ...
  * @param {number} paletteIdx - 0..63
@@ -90,7 +146,7 @@ export function colorFor(entity) {
  * @returns {string}
  */
 export function typeColorAt(threadType, paletteIdx, colorMode = "type") {
-  if (colorMode === "pastel" || !threadType || threadType === "people") {
+  if (colorMode === "pastel") {
     return PASTEL[paletteIdx % SIZE];
   }
   const shades = TYPE_SHADES[threadType];
@@ -99,6 +155,17 @@ export function typeColorAt(threadType, paletteIdx, colorMode = "type") {
   }
   const meta = THREAD_TYPE_BY_ID[threadType];
   return meta ? meta.color : PASTEL[paletteIdx % SIZE];
+}
+
+/**
+ * CSS linear-gradient representing the tonal color range of a thread type.
+ * @param {string} threadType
+ * @returns {string}
+ */
+export function typeSwatchGradient(threadType) {
+  const stops = TYPE_SWATCH_STOPS[threadType];
+  if (!stops) return THREAD_TYPE_BY_ID[threadType]?.color || "#d4a853";
+  return `linear-gradient(135deg, ${stops[0]}, ${stops[1]} 52%, ${stops[2]})`;
 }
 
 /**

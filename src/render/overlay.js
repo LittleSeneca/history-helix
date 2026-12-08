@@ -10,6 +10,7 @@
 import { noisyProject3D, u } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
 import { eventVisualScale, dotProminence, dotAppearZoom } from "../geometry/prominence.js";
+import { typeColorAt } from "./palette.js";
 import { LABEL_OFFSET_X, ALL_THREAD_TYPES_MASK } from "../config.js";
 import { assignTracks, decolideAllLabels } from "./labels.js";
 import { getCamera, getLODThreshold } from "../interaction/viewport.js";
@@ -78,6 +79,7 @@ let _lastEventsRef = null;
 let _lastLod = -1;
 let _lastHiddenKey = "";
 let _lastTypeMask = -1;
+let _lastColorMode = "type";
 let _lastShowEvents = true;
 let _lastViewportBucket = "";
 let _lastCamKey = "";
@@ -241,19 +243,28 @@ function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, vis
   const vw = cam.screenW;
   const vh = cam.screenH;
 
-  // Count active non-people thread types (bits 1..6).
-  // When hiding 1-2 types from a broad view (4-5 active), select from the stable
+  // Count active thread types across all 7 categories (bits 0..6, including People).
+  // When hiding 1-2 types from a broad view (5-6 active), select from the stable
   // unfiltered top-maxLabels set so hiding a category cleanly removes its markers
-  // without shuffling unrelated labels. When focusing/soloing (<= 3 active), backfill
+  // without shuffling unrelated labels. When focusing/soloing (<= 4 active), backfill
   // the full label budget exclusively for the chosen categories.
-  let activeEventTypes = 0;
-  for (let b = 1; b <= 6; b++) {
-    if ((visibleTypeMask & (1 << b)) !== 0) activeEventTypes++;
+  let activeTypes = 0;
+  for (let b = 0; b <= 6; b++) {
+    if ((visibleTypeMask & (1 << b)) !== 0) activeTypes++;
   }
-  const preserveStability = activeEventTypes >= 4 && activeEventTypes < 6;
+  const preserveStability = activeTypes >= 5 && activeTypes < 7;
+  // When soloing 1–2 categories (e.g. Only → People), gently relax appearZoom so
+  // that category's signature milestones surface cleanly at 1× overview.
+  const effectiveZoom = activeTypes === 1
+    ? zoomRatio * 3.6
+    : activeTypes === 2
+      ? zoomRatio * 2.2
+      : zoomRatio;
 
   const isVisibleItem = (e) => {
-    if (e.typeIdx != null && (visibleTypeMask & (1 << e.typeIdx)) === 0) return false;
+    if (e.typeIdx != null) {
+      return (visibleTypeMask & (1 << e.typeIdx)) !== 0;
+    }
     if (hiddenCategories && e.category && hiddenCategories.has(e.category)) return false;
     return true;
   };
@@ -267,10 +278,10 @@ function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, vis
     // Progressive prominence/zoom filter: bigger events appear further out, smaller on zoom-in
     const prom = e.prom != null ? e.prom : dotProminence(e);
     const appearZ = e.appearZoom != null ? e.appearZoom : dotAppearZoom(prom);
-    const passesZoom = appearZ <= zoomRatio;
-    const passesLod = (e.sitelinks || 0) >= lodThreshold && appearZ <= Math.max(1.02, zoomRatio * 1.15);
+    const passesZoom = appearZ <= effectiveZoom;
+    const passesLod = (e.sitelinks || 0) >= lodThreshold && appearZ <= Math.max(1.02, effectiveZoom * 1.15);
     if (!passesZoom && !passesLod) {
-      if (e.appearZoom != null && e.appearZoom > Math.max(1.05, zoomRatio * 1.2)) break;
+      if (e.appearZoom != null && e.appearZoom > Math.max(1.05, effectiveZoom * 1.2)) break;
       continue;
     }
 
@@ -310,7 +321,7 @@ function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, vis
   return preserveStability ? top.filter(isVisibleItem) : top;
 }
 
-function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents) {
+function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents, colorMode) {
   while (_eventsG.firstChild) _eventsG.firstChild.remove();
   _eventItems = [];
   _labeledEventIds = new Set();
@@ -333,7 +344,9 @@ function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visible
     const pl = placements[i];
     if (!pl || pl.clusterSize === 0) continue;
 
-    const color = e.color || CATEGORY_COLORS[e.category] || "#c49a6c";
+    const color = e.colorType != null && e.paletteIdx != null
+      ? typeColorAt(e.colorType, e.paletteIdx, colorMode)
+      : (e.color || CATEGORY_COLORS[e.category] || "#c49a6c");
     const yearLabel = e.year < 0 ? `${Math.abs(e.year)} BCE` : `${e.year} CE`;
     const scale = e.scale || eventVisualScale(e.sitelinks || 15, e.category || "");
 
@@ -481,6 +494,7 @@ export function drawOverlay(
   const lodThreshold = getLODThreshold();
   const hiddenKey = _hiddenSetKey(hiddenCategories);
   const visibleTypeMask = opts.visibleTypeMask ?? ALL_THREAD_TYPES_MASK;
+  const colorMode = opts.colorMode || "type";
   const showEvents = opts.showEvents !== false;
   const selectedEventId = opts.selectedEventId || null;
   const vpBucket = _viewportBucketKey(cam);
@@ -491,14 +505,16 @@ export function drawOverlay(
     lodThreshold !== _lastLod ||
     hiddenKey !== _lastHiddenKey ||
     visibleTypeMask !== _lastTypeMask ||
+    colorMode !== _lastColorMode ||
     showEvents !== _lastShowEvents ||
     vpBucket !== _lastViewportBucket
   ) {
-    _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents);
+    _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents, colorMode);
     _lastEventsRef = events;
     _lastLod = lodThreshold;
     _lastHiddenKey = hiddenKey;
     _lastTypeMask = visibleTypeMask;
+    _lastColorMode = colorMode;
     _lastShowEvents = showEvents;
     _lastViewportBucket = vpBucket;
     setChanged = true;

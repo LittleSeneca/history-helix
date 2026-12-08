@@ -231,6 +231,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
       tier: visual.tier,
       person: {
         name: p.name,
+        qid: p.qid || "",
         birth: p.birth,
         death: p.death,
         sitelinks,
@@ -239,6 +240,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
       entity: {
         type: "people",
         name: p.name,
+        qid: p.qid || "",
         start: p.birth,
         end: p.death,
         ongoing: false,
@@ -313,6 +315,7 @@ export function threadStrands(threads, tStart, tEnd, bandPx = SPREAD) {
       entity: {
         type: t.type,
         name: t.name,
+        qid: t.qid || "",
         start: t.start,
         end: t.end,
         ongoing: Boolean(t.ongoing),

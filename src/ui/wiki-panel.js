@@ -30,7 +30,7 @@ function _formatEventSpan(ev) {
  * @param {{ onClose?: () => void, onFocusEvent?: (event: object) => void }} [handlers]
  */
 export function createWikiPanel(container, handlers = {}) {
-  const { onClose = null, onFocusEvent = null } = handlers;
+  const { onClose = null, onFocusEvent = null, onOpenParent = null } = handlers;
 
   const aside = document.createElement("aside");
   aside.id = "helix-wiki-panel";
@@ -87,6 +87,12 @@ export function createWikiPanel(container, handlers = {}) {
   focusBtn.setAttribute("data-action", "focus-event");
   focusBtn.textContent = "Focus on helix";
 
+  const parentBtn = document.createElement("button");
+  parentBtn.type = "button";
+  parentBtn.className = "wiki-action-btn";
+  parentBtn.setAttribute("data-action", "open-parent-thread");
+  parentBtn.style.display = "none";
+
   const wikiLink = document.createElement("a");
   wikiLink.className = "wiki-action-link";
   wikiLink.setAttribute("data-role", "wiki-link");
@@ -102,6 +108,7 @@ export function createWikiPanel(container, handlers = {}) {
   wikidataLink.textContent = "Wikidata";
 
   actionRow.appendChild(focusBtn);
+  actionRow.appendChild(parentBtn);
   actionRow.appendChild(wikiLink);
   actionRow.appendChild(wikidataLink);
 
@@ -302,6 +309,16 @@ export function createWikiPanel(container, handlers = {}) {
     wikiLink.href = fallbackWikiUrl;
     wikiLink.style.display = "inline-flex";
 
+    if (event.parentLinked && event.parentName && event.parentName !== (event.title || event.name)) {
+      parentBtn.textContent = `Line: ${event.parentName}`;
+      parentBtn.style.display = "inline-flex";
+      parentBtn.style.borderColor = `${accentColor}88`;
+      parentBtn.style.background = `${accentColor}22`;
+      parentBtn.style.color = accentColor;
+    } else {
+      parentBtn.style.display = "none";
+    }
+
     if (event.qid) {
       wikidataLink.href = `https://www.wikidata.org/wiki/${encodeURIComponent(event.qid)}`;
       wikidataLink.style.display = "inline-flex";
@@ -359,6 +376,11 @@ export function createWikiPanel(container, handlers = {}) {
   focusBtn.addEventListener("click", () => {
     if (_currentEvent && onFocusEvent) {
       onFocusEvent(_currentEvent);
+    }
+  });
+  parentBtn.addEventListener("click", () => {
+    if (_currentEvent && onOpenParent) {
+      onOpenParent(_currentEvent);
     }
   });
 

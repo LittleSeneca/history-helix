@@ -211,10 +211,10 @@ function _resolveBatchColor(batchKey, colorMode) {
   if (colorMode === "pastel" || batchKey < 64) {
     return colorAt(batchKey & 63);
   }
-  const tIdx = Math.floor((batchKey - 64) / 8);
-  const shadeIdx = (batchKey - 64) % 8;
+  const tIdx = Math.floor((batchKey - 64) / 16);
+  const shadeIdx = (batchKey - 64) % 16;
   const typeMeta = THREAD_TYPES[tIdx];
-  return typeColorAt(typeMeta ? typeMeta.id : "countries", shadeIdx, "type");
+  return typeColorAt(typeMeta ? typeMeta.id : "people", shadeIdx, "type");
 }
 
 function _strokeStrandList(targetCtx, strandIndices, offsets) {
@@ -341,10 +341,10 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     const pIdx = strandPalette[i];
 
     let batchKey;
-    if (colorMode === "pastel" || tIdx === 0) {
+    if (colorMode === "pastel") {
       batchKey = (pIdx >> 2) * 4; // 0..60 (16 pastel wheel groups)
     } else {
-      batchKey = 64 + tIdx * 8 + (pIdx & 3);
+      batchKey = 64 + tIdx * 16 + (pIdx & 15); // 16 tonal shades per thread type (including people!)
     }
 
     const bucketMap = bands[band][tier];
@@ -380,7 +380,7 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
       if (st.halo) {
         // Soft luminous outer bloom pass for Titans & Cataclysms (Black Death, WWII, Darwin, Alexander)
         for (const [batchKey, strandIndices] of map) {
-          const isCataclysm = batchKey >= 64 && (Math.floor((batchKey - 64) / 8) === 6 || Math.floor((batchKey - 64) / 8) === 2);
+          const isCataclysm = batchKey >= 64 && (Math.floor((batchKey - 64) / 16) === 6 || Math.floor((batchKey - 64) / 16) === 2);
           const col = _resolveBatchColor(batchKey, colorMode);
           targetCtx.strokeStyle = col;
           targetCtx.lineWidth = baseStroke * (isCataclysm ? 9.5 : 7.4);
@@ -392,7 +392,7 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
       // Primary core stroke pass
       targetCtx.globalAlpha = tierAlpha;
       for (const [batchKey, strandIndices] of map) {
-        const isCataclysm = tier === 3 && batchKey >= 64 && (Math.floor((batchKey - 64) / 8) === 6 || Math.floor((batchKey - 64) / 8) === 2);
+        const isCataclysm = tier === 3 && batchKey >= 64 && (Math.floor((batchKey - 64) / 16) === 6 || Math.floor((batchKey - 64) / 16) === 2);
         const col = _resolveBatchColor(batchKey, colorMode);
         targetCtx.strokeStyle = col;
         // Extra bold core for seismic crises/wars at tier 3 (e.g. Black Death, WWII)

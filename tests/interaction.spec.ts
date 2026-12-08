@@ -1153,3 +1153,60 @@ test("clicking an event opens a side panel loading live Wikipedia content direct
   await expect(panel).toHaveClass(/\bopen\b/);
   await expect(panel.locator(".wiki-content")).toContainText("transformative historical event");
 });
+
+test("event dots are anchored onto their parent lines (Gutenberg, Michelangelo, Leonardo, USA) and filter with them", async ({ page }) => {
+  await waitForApp(page);
+
+  const check = await page.evaluate(() => {
+    const cat = (window as any).__dotCatalog || [];
+    const byQid = (q: string) => cat.find((d: any) => d.qid === q);
+    return {
+      linkedCount: (window as any).__linkedDotCount,
+      press: byQid("Q144334"),
+      sistine: byQid("Q844675"),
+      monaLisa: byQid("Q12418"),
+      nine11: byQid("Q10806"),
+      apollo11: byQid("Q43653"),
+    };
+  });
+
+  expect(check.linkedCount).toBeGreaterThan(3000);
+
+  expect(check.press?.parentName).toBe("Johannes Gutenberg");
+  expect(check.press?.parentType).toBe("people");
+  expect(check.press?.parentStrandIdx).toBeGreaterThanOrEqual(0);
+
+  expect(check.sistine?.parentName).toBe("Michelangelo");
+  expect(check.sistine?.parentType).toBe("people");
+  expect(check.sistine?.parentStrandIdx).toBeGreaterThanOrEqual(0);
+
+  expect(check.monaLisa?.parentName).toBe("Leonardo da Vinci");
+  expect(check.monaLisa?.parentType).toBe("people");
+  expect(check.monaLisa?.parentStrandIdx).toBeGreaterThanOrEqual(0);
+
+  expect(check.nine11?.parentName).toBe("United States");
+  expect(check.nine11?.parentType).toBe("countries");
+  expect(check.nine11?.parentStrandIdx).toBeGreaterThanOrEqual(0);
+
+  expect(check.apollo11?.parentName).toBe("United States");
+  expect(check.apollo11?.parentType).toBe("countries");
+
+  // Soloing "People" shows people-anchored event dots (e.g. Mona Lisa, Hamlet, Telephone, Printing press)
+  await page.locator('#helix-filters button[data-solo-type="people"]').click();
+  await page.waitForTimeout(350);
+  const peopleDotCount = await page.evaluate(() => (window as any).__visibleDotCount);
+  expect(peopleDotCount).toBeGreaterThan(10);
+
+  // Opening Printing press in the Wiki panel shows its parent line chip ("Line: Johannes Gutenberg")
+  await page.route("https://www.wikidata.org/w/api.php*", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entities: { Q144334: { sitelinks: { enwiki: { title: "Printing press" } } } } }) }),
+  );
+  await page.route("https://en.wikipedia.org/w/api.php*", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ query: { pages: [{ title: "Printing press", fullurl: "https://en.wikipedia.org/wiki/Printing_press", extract: "<p>Mechanical printing.</p>" }] } }) }),
+  );
+  await page.evaluate(() => {
+    const press = ((window as any).__dotCatalog || []).find((d: any) => d.qid === "Q144334");
+    (window as any).__openWikiForEvent(press);
+  });
+  await expect(page.locator('#helix-wiki-panel button[data-action="open-parent-thread"]')).toHaveText("Line: Johannes Gutenberg");
+});

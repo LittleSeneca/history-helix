@@ -4,6 +4,7 @@
 
 import { THREAD_TYPES } from "../config.js";
 import { CAMERA_PRESETS } from "../geometry/camera3d.js";
+import { typeSwatchGradient } from "../render/palette.js";
 
 const ERA_COLORS = {
   prehistory: "#8b9a8b",
@@ -296,13 +297,13 @@ export function updateThreadFilterRail(rail, state, handlers) {
     const dot = document.createElement("span");
     Object.assign(dot.style, {
       display: "inline-block",
-      width: "8px",
-      height: "8px",
+      width: "9px",
+      height: "9px",
       borderRadius: "50%",
       flexShrink: "0",
-      background: t.id === "people" && colorMode === "type"
-        ? "linear-gradient(135deg,#edb6b6,#b6edbe,#b6c8ed)"
-        : t.color,
+      background: colorMode === "type"
+        ? typeSwatchGradient(t.id)
+        : "linear-gradient(135deg,#edb6b6,#b6edbe,#b6c8ed)",
       opacity: visible ? "1" : "0.28",
     });
 
@@ -628,12 +629,10 @@ export function updateLegend(el, colorMode = "type") {
     const sw = document.createElement("span");
     Object.assign(sw.style, {
       display: "inline-block",
-      width: t.id === "people" ? "10px" : "8px",
-      height: t.id === "people" ? "6px" : "8px",
+      width: "14px",
+      height: "7px",
       borderRadius: "2px",
-      background: t.id === "people"
-        ? "linear-gradient(90deg,#edb6b6,#b6edbe,#b6c8ed)"
-        : t.color,
+      background: typeSwatchGradient(t.id),
     });
     const txt = document.createElement("span");
     txt.textContent = t.shortLabel;
