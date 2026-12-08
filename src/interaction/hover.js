@@ -255,8 +255,9 @@ function _buildTooltipHTML(info) {
     const url = info.sourceUrl || "";
     let html = `<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:${badgeColor};margin-bottom:2px">${_escapeHtml(badgeLabel)}</div>`;
     html += `<strong>${_escapeHtml(info.name)}</strong><br><small>${spanText}${durSuffix}</small>`;
+    html += `<br><span style="color:#8ab4f8;font-size:10px">Click for Wikipedia</span>`;
     if (url) {
-      html += `<br><a href="${_escapeHtml(url)}" target="_blank" rel="noopener">wikidata</a>`;
+      html += ` · <a href="${_escapeHtml(url)}" target="_blank" rel="noopener">wikidata</a>`;
     }
     return html;
   }
@@ -344,13 +345,12 @@ function _processPointerMove(px, py) {
     return;
   }
 
-  if (_canvas && _canvas.style.cursor) _canvas.style.cursor = "";
-
   const idx = pickStrandIndex(px, py);
   if (idx >= 0) {
     const strand = _strands[idx];
     const meta = strand && (strand.entity || strand.person);
     if (meta) {
+      if (_canvas) _canvas.style.cursor = "pointer";
       if (idx !== _hoveredStrandIndex) {
         _hoveredStrandIndex = idx;
         _hoveredEvent = null;
@@ -361,6 +361,8 @@ function _processPointerMove(px, py) {
       return;
     }
   }
+
+  if (_canvas && _canvas.style.cursor) _canvas.style.cursor = "";
 
   if (_hoveredEvent || _hoveredStrandIndex >= 0) {
     const hadVisual =

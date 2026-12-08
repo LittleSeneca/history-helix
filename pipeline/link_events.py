@@ -73,7 +73,7 @@ LANDMARK_WIKI_TITLES: list[tuple[str, str, int | None, str | None]] = [
     ("Watt steam engine",                           "science",     1769, "James Watt"),
     ("Telephone",                                   "science",     1876, "Alexander Graham Bell"),
     ("Wright Flyer",                                "science",     1903, "Orville Wright"),
-    ("World Wide Web",                              "science",     1989, "Tim Berners-Lee"),
+    ("World Wide Web",                              "science",     1989, "CERN"),
     ("Fall of the Berlin Wall",                     "politics",    1989, "Germany"),
     ("Chernobyl disaster",                          "disaster",    1986, "Soviet Union"),
     ("Sputnik 1",                                   "exploration", 1957, "Soviet Union"),
@@ -131,6 +131,73 @@ PROP_TIERS: list[tuple[int, str]] = [
 ]
 
 DATE_PROPS = ("P585", "P580", "P571", "P577")
+
+# Discrete event keywords that must NEVER be mistaken for unfolding multi-year processes
+DISCRETE_KEEP_RE = re.compile(
+    r"\b(battle of|battles of|attack on|bombing of|bombings of|raid on|storming of|"
+    r"treaty of|peace of|convention|charter|declaration|constitution|accord|pact|"
+    r"armistice|election|assassination|coronation|eruption|earthquake|tsunami|"
+    r"explosion|sinking of|derailment|crash|massacre of|incident|affair|plot|"
+    r"riot|riots|mutiny|bloodbath|landing|landings|evacuation|printing press|"
+    r"relativity|mona lisa|sistine|last supper|origin of species|principia|"
+    r"apollo|sputnik|vostok|hubble|telephone|penicillin|vaccine|steam engine|"
+    r"world wide web|magna carta|hamlet|divine comedy|iliad|symphony|guernica|"
+    r"starry night|david|theses|sidereus|revolutionibus|dissolution of|fall of the berlin wall)\b",
+    re.IGNORECASE,
+)
+
+# Unfolding multi-year processes (pandemics, plagues, famines, wars, revolutions,
+# genocides, blockades, prolonged crises) that should render as LINES, never dots.
+UNFOLDING_PROCESS_RE = re.compile(
+    r"\b(pandemic|epidemic|plague|outbreak|famine|drought|genocide|holocaust|"
+    r"porajmos|sayfo|recession|depression|blockade|conflict|insurgency|"
+    r"rebellion|revolt|revolution|revolutions|crusade|crusades|civil war|"
+    r"war of|wars of|boer wars|peasants' war|invasion of|invasions of|"
+    r"occupation of|long march|population transfer|uprising|interregnum|crisis)\b",
+    re.IGNORECASE,
+)
+
+
+def is_unfolding_process(ev: dict[str, Any], claims: dict[str, Any], thread_qids: set[str]) -> bool:
+    """Return True if an event is actually a country/polity/war/crisis/pandemic that
+    unfolds over time (should be a LINE in threads.json, NOT a discrete dot)."""
+    qid = ev.get("qid", "")
+    # 1. Anything already represented as a duration thread line in threads.json
+    if qid and qid in thread_qids:
+        return True
+
+    title = ev.get("title", "")
+    # Discrete creations / treaties / battles / acute disasters stay as dots
+    if DISCRETE_KEEP_RE.search(title):
+        return False
+
+    # 2. Explicit unfolding-process title (wars, revolutions, pandemics, famines, genocides, crises)
+    if UNFOLDING_PROCESS_RE.search(title):
+        return True
+
+    # 3. Wikidata P580 (start time) .. P582 (end time) spanning >= 1 full year for war/disaster/politics
+    if ev.get("category") in ("war", "disaster"):
+        s_yr = _extract_single_prop_year(claims, "P580")
+        e_yr = _extract_single_prop_year(claims, "P582")
+        if s_yr is not None and e_yr is not None and (e_yr - s_yr) >= 1:
+            return True
+
+    return False
+
+
+def _extract_single_prop_year(claims: dict[str, Any], prop: str) -> int | None:
+    for stmt in claims.get(prop, []):
+        if stmt.get("rank") == "deprecated":
+            continue
+        dv = stmt.get("mainsnak", {}).get("datavalue", {})
+        if dv.get("type") == "time":
+            m = re.match(r"^([+-])(\d+)-", dv.get("value", {}).get("time", ""))
+            if m:
+                sign = -1 if m.group(1) == "-" else 1
+                yr = sign * int(m.group(2))
+                if yr != 0:
+                    return yr
+    return None
 
 
 def fetch_json(url: str) -> dict[str, Any]:
@@ -473,11 +540,17 @@ def main() -> None:
         low = name.lower()
         title_index.append((low, f" {low} ", st))
 
-    # 3. Assign honest parent links
+    # Load thread QIDs separately so we NEVER emit duration threads as discrete dots
+    threads_data = json.loads((DATA_DIR / "threads.json").read_text("utf-8"))
+    thread_qids = {t["qid"] for t in threads_data.get("threads", []) if t.get("qid")}
+
+    # 3. Filter out unfolding multi-year processes (lines, not dots) & assign honest parent links
     stats_by_type: dict[str, int] = {}
     stats_by_prop: dict[str, int] = {}
     linked_count = 0
     in_range_count = 0
+    dropped_unfolding = 0
+    kept_events: list[dict[str, Any]] = []
 
     for ev in events:
         if ev.get("year", 99999) < -2000 or ev.get("year", -99999) > 2026:
@@ -485,9 +558,15 @@ def main() -> None:
             ev.pop("parentType", None)
             ev.pop("parentName", None)
             ev.pop("parentProp", None)
+            kept_events.append(ev)
             continue
-        in_range_count += 1
+
         claims = claims_by_qid.get(ev.get("qid", ""), {})
+        if is_unfolding_process(ev, claims, thread_qids):
+            dropped_unfolding += 1
+            continue
+
+        in_range_count += 1
         parent, prop = pick_best_parent(ev, claims, strand_index, title_index, hint_parent_by_qid)
         if parent:
             ev["parentQid"] = parent["qid"]
@@ -502,21 +581,23 @@ def main() -> None:
             ev.pop("parentType", None)
             ev.pop("parentName", None)
             ev.pop("parentProp", None)
+        kept_events.append(ev)
 
-    events.sort(key=lambda e: (e["year"], -(e.get("sitelinks", 0)), e["title"]))
-    raw["events"] = events
+    kept_events.sort(key=lambda e: (e["year"], -(e.get("sitelinks", 0)), e["title"]))
+    raw["events"] = kept_events
     raw["linkedEvents"] = linked_count
-    raw["totalEvents"] = len(events)
+    raw["totalEvents"] = len(kept_events)
     events_path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     pct = 100.0 * linked_count / max(1, in_range_count)
-    print(f"\nLinked {linked_count}/{in_range_count} in-range events ({pct:.1f}%) to real parent strands!", flush=True)
+    print(f"\nFiltered out {dropped_unfolding} unfolding duration threads/wars/crises (rendered as LINES, not dots).", flush=True)
+    print(f"Linked {linked_count}/{in_range_count} discrete in-range events ({pct:.1f}%) to real parent strands!", flush=True)
     print("By parent strand type:", dict(sorted(stats_by_type.items(), key=lambda kv: -kv[1])), flush=True)
     print("By Wikidata property:", dict(sorted(stats_by_prop.items(), key=lambda kv: -kv[1])), flush=True)
 
     print("\nVerified landmark links:")
     landmark_qids = set(claims_by_qid.keys()) & set(hint_parent_by_qid.keys())
-    for ev in events:
+    for ev in kept_events:
         if ev.get("qid") in landmark_qids:
             print(
                 f"  - {ev['title']:46s} ({ev['year']:5d}, sl={ev['sitelinks']:3d}, {ev['qid']}) -> "

@@ -118,49 +118,37 @@ export function eventVisualScale(sitelinks, category = "", promOverride = null) 
 }
 
 /**
- * Compute continuous prominence [0, 1] for a historical dot (point event or
- * thread milestone), calibrating crisis/disaster events to their own scale and
- * tempering modern ongoing sovereign states so they don't crowd the 1× overview.
+ * Compute continuous prominence [0, 1] for a discrete historical event dot
+ * (inventions, discoveries, masterpieces, battles, treaties, acute disasters,
+ * spaceflights, elections). Calibrated directly to the discrete-event sitelinks
+ * distribution (~10 minor battle → ~80 Printing press → ~130–241 Relativity /
+ * Mona Lisa / September 11 / UDHR).
  *
- * @param {{sitelinks?:number, category?:string, threadType?:string, ongoing?:boolean}} item
+ * @param {{sitelinks?:number, category?:string}} item
  * @returns {number} 0..1
  */
 export function dotProminence(item) {
   const sl = Number.isFinite(item?.sitelinks) ? item.sitelinks : 10;
   const cat = item?.category || "";
-  const tType = item?.threadType || "";
-
-  if (tType === "countries" && item?.ongoing) {
-    // Modern sovereign states have inflated Wikipedia language counts (~300–430);
-    // keep them prominent when zoomed in (~1.5×+) without swamping the 1× overview.
-    return Math.max(0, Math.min(0.64, (sl - 40) / 560));
-  }
-  if (cat === "disaster" || tType === "crises") {
-    return Math.max(0, Math.min(1, (sl - 8) / 122));
-  }
-  if (tType === "dynasties") {
-    return Math.max(0, Math.min(0.88, (sl - 10) / 155));
-  }
-  if (tType === "institutions") {
-    return Math.max(0, Math.min(0.82, (sl - 20) / 260));
-  }
-  if (tType === "movements" || cat === "culture" || cat === "religion") {
-    return Math.max(0, Math.min(0.95, (sl - 12) / 190));
-  }
-  return Math.max(0, Math.min(1, (sl - 8) / 195));
+  const ceiling =
+    cat === "disaster" || cat === "science" || cat === "culture" || cat === "religion"
+      ? 135
+      : 155;
+  return Math.max(0, Math.min(1, (sl - 8) / Math.max(1, ceiling - 8)));
 }
 
 /**
- * Zoom ratio (zoom / baseScale) at which a dot of given prominence begins to
- * appear. Bigger events (prom → 1) appear far out (0.65×); smaller events
- * (prom → 0) stay completely hidden until zoomed closely into the helix (~10.5×).
+ * Zoom ratio (zoom / baseScale) at which a discrete event dot of given prominence
+ * begins to appear. Major discrete milestones (prom → 1, e.g. Relativity, Mona Lisa,
+ * September 11, Printing press) appear around 0.52×–1.0×; smaller regional battles,
+ * elections, and local disasters stay hidden until zoomed closely into the helix (~10.4×).
  *
  * @param {number} prom - 0..1
  * @returns {number} minimum zoomRatio
  */
 export function dotAppearZoom(prom) {
   const p = prom < 0 ? 0 : prom > 1 ? 1 : prom;
-  return 0.65 * Math.pow(16.0, Math.pow(1 - p, 1.35));
+  return 0.52 * Math.pow(20.0, Math.pow(1 - p, 1.75));
 }
 
 /**

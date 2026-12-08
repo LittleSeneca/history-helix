@@ -19,17 +19,20 @@ full provenance.
   16-shade tonal color families (People = rose-pink, Countries = gold, Wars = crimson, Dynasties =
   violet, Movements = emerald, Institutions = cobalt, Crises = tangerine) and the 64-color pastel
   mosaic.
-- **Line-Anchored Zoom-Progressive Historical Dots & Deep Zoom:** Over 8,200 3D event/milestone dots
-  scale by real Wikidata notability (`sitelinks`) and anchor directly onto their parent historical
-  strands via live Wikidata claims (e.g., *Printing press* on *Johannes Gutenberg*, *Sistine Chapel
-  ceiling* on *Michelangelo*, *Mona Lisa* on *Leonardo da Vinci*, *September 11 attacks* & *Apollo
-  11* on *United States*). Seismic landmarks appear far out at `1×` overview; zooming in (all the
-  way to **`400×`** with a telephoto focal floor) logarithmically blooms thousands of smaller dots,
-  highlighting each dot's parent strand on hover or click.
-- **Live Wikipedia Side Panel:** Clicking any event dot or landmark label opens a slide-over side
-  panel that resolves the event's Wikidata QID and loads the live article contents, lead image, and
-  section navigation directly from English Wikipedia in the browser (zero Wikipedia prose stored
-  locally).
+- **Discrete Line-Anchored Event Dots & Deep Zoom:** Enduring entities and processes that unfold
+  over time (people, countries, dynasties, movements, institutions, multi-year wars, and pandemics
+  like the Black Death) render strictly as **3D lines** — never dots. Only **~4,000 discrete
+  point-in-time events** (inventions, discoveries, masterpieces, battles, treaties, spaceflights,
+  and acute disasters like *Printing press* on *Johannes Gutenberg*, *Special & General relativity*
+  on *Albert Einstein*, *Sistine Chapel ceiling* on *Michelangelo*, *Mona Lisa* on *Leonardo da
+  Vinci*, and *September 11 attacks* & *Apollo 11* on *United States*) appear as dots anchored
+  directly onto their parent 3D strand lines. Seismic landmarks appear far out at `1×` overview;
+  zooming in (all the way to **`400×`** with a telephoto focal floor) logarithmically blooms
+  thousands of smaller discrete dots and illuminates each dot's parent line on hover or click.
+- **Live Wikipedia Side Panel:** Clicking any discrete event dot, landmark label, or historical
+  line opens a slide-over side panel that resolves the Wikidata QID and loads the live article
+  contents, lead image, and section navigation directly from English Wikipedia in the browser (zero
+  Wikipedia prose stored locally).
 - **Unified Search:** Jump directly to any event or historical thread (`Roman Empire`, `World War II`,
   `Tang dynasty`, `Black Death`, notable individuals, etc.).
 

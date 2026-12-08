@@ -943,30 +943,38 @@ test("unified search finds universal threads like Roman Empire", async ({ page }
   expect(dropdownText).toContain("Roman Empire");
 });
 
-test("event markers scale visually by historical magnitude and surface landmarks like Black Death", async ({ page }) => {
+test("event markers scale visually by historical magnitude and surface discrete landmarks (no countries or unfolding crises as dots)", async ({ page }) => {
   await waitForApp(page);
 
   const stats = await page.evaluate(() => {
     const circles = [...document.querySelectorAll("#overlay circle[data-event-id]")];
     const radii = circles.map((c) => parseFloat(c.getAttribute("r") || "0"));
     const labels = [...document.querySelectorAll("#overlay text[data-event-id]")].map((t) => t.textContent || "");
+    const cat = (window as any).__dotCatalog || [];
+    const catQids = new Set(cat.map((d: any) => d.qid));
     return {
       count: circles.length,
       minR: Math.min(...radii),
       maxR: Math.max(...radii),
-      hasBlackDeath: labels.some((l) => l.includes("Black Death")),
-      hasWW2: labels.some((l) => l.includes("World War II")),
+      has911: labels.some((l) => l.includes("September 11")),
+      hasMonaOrRelativity: labels.some((l) => l.includes("Mona Lisa") || l.includes("relativity") || l.includes("Telephone")),
+      hasCountryDot: catQids.has("Q30") || catQids.has("Q2277") || catQids.has("Q142"),
+      hasBlackDeathDot: catQids.has("Q42005"),
+      hasWW2Dot: catQids.has("Q362"),
     };
   });
 
-  // At 1× overview, only major seismic landmarks are shown — all large, with Black Death & WWII prominent
+  // At 1× overview, only major discrete landmarks appear — never countries, WWII, or unfolding crises like Black Death
   expect(stats.count).toBeGreaterThan(5);
   expect(stats.maxR).toBeGreaterThanOrEqual(7.0);
   expect(stats.maxR).toBeGreaterThan(stats.minR);
-  expect(stats.hasBlackDeath).toBe(true);
-  expect(stats.hasWW2).toBe(true);
+  expect(stats.has911).toBe(true);
+  expect(stats.hasMonaOrRelativity).toBe(true);
+  expect(stats.hasCountryDot).toBe(false);
+  expect(stats.hasBlackDeathDot).toBe(false);
+  expect(stats.hasWW2Dot).toBe(false);
 
-  // Zooming in reveals mid-tier/smaller events alongside seismic landmarks, producing strong visual size contrast
+  // Zooming in reveals mid-tier/smaller discrete events alongside landmarks, producing strong visual size contrast
   await page.evaluate(() => (window as any).__zoomBy(5));
   await page.waitForTimeout(350);
   const zoomed = await page.evaluate(() => {
@@ -982,7 +990,7 @@ test("event markers scale visually by historical magnitude and surface landmarks
   expect(zoomed.maxR).toBeGreaterThan(zoomed.minR * 1.4);
 });
 
-test("zooming in progressively reveals many more historical dots (bigger events first)", async ({ page }) => {
+test("zooming in progressively reveals many more discrete historical dots (bigger events first)", async ({ page }) => {
   await waitForApp(page);
 
   const at1x = await page.evaluate(() => ({
@@ -990,7 +998,7 @@ test("zooming in progressively reveals many more historical dots (bigger events 
     visibleDots: (window as any).__visibleDotCount,
     ratio: (window as any).__getZoomRatio(),
   }));
-  expect(at1x.totalCatalog).toBeGreaterThan(7000);
+  expect(at1x.totalCatalog).toBeGreaterThan(3500);
   expect(at1x.visibleDots).toBeGreaterThan(15);
   expect(at1x.visibleDots).toBeLessThan(260); // clean overview, no swarm at 1×
 
@@ -1023,11 +1031,11 @@ test("supports deep zoom well past 100× (up to 400×) without clipping the heli
   const ratioAfterBtn = await page.evaluate(() => (window as any).__getZoomRatio());
   expect(ratioAfterBtn).toBeGreaterThan(ratioBefore * 1.2);
 
-  // Fly to Black Death (1346 CE) and zoom way past the old 28× ceiling to ~180× and then max (400×)
+  // Fly to a discrete landmark and zoom way past the old 28× ceiling to ~180× and then max (400×)
   await page.evaluate(() => {
     const anchors = (window as any).__lastAnchors || [];
-    const bd = anchors.find((a: any) => a.event?.title?.includes("Black Death")) || anchors[0];
-    if (bd) (window as any).__openWikiForEvent?.(bd.event);
+    const target = anchors.find((a: any) => a.event?.title?.includes("Mona Lisa")) || anchors[0];
+    if (target) (window as any).__openWikiForEvent?.(target.event);
   });
   await page.locator('#helix-wiki-panel button[data-action="focus-event"]').click();
   await page.waitForTimeout(450);
@@ -1056,7 +1064,7 @@ test("clicking an event opens a side panel loading live Wikipedia content direct
   await page.route("https://www.wikidata.org/w/api.php*", async (route) => {
     apiHits.push(route.request().url());
     const url = new URL(route.request().url());
-    const qid = url.searchParams.get("ids") || "Q42005";
+    const qid = url.searchParams.get("ids") || "Q10806";
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -1064,7 +1072,7 @@ test("clicking an event opens a side panel loading live Wikipedia content direct
         entities: {
           [qid]: {
             descriptions: { en: { value: "Live Wikidata description for " + qid } },
-            sitelinks: { enwiki: { title: qid === "Q42005" ? "Black Death" : "Sample Event Article" } },
+            sitelinks: { enwiki: { title: qid === "Q10806" ? "September 11 attacks" : "Sample Event Article" } },
           },
         },
       }),
@@ -1074,7 +1082,7 @@ test("clicking an event opens a side panel loading live Wikipedia content direct
   await page.route("https://en.wikipedia.org/w/api.php*", async (route) => {
     apiHits.push(route.request().url());
     const url = new URL(route.request().url());
-    const title = url.searchParams.get("titles") || "Black Death";
+    const title = url.searchParams.get("titles") || "September 11 attacks";
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -1083,12 +1091,12 @@ test("clicking an event opens a side panel loading live Wikipedia content direct
           pages: [
             {
               title,
-              description: "Pandemic that swept Eurasia in the 14th century",
+              description: "2001 terror attacks in the United States",
               fullurl: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
               extract:
                 "<p>The <b>" + title + "</b> was a transformative historical event.<script>window.__xss=1</script></p>" +
-                "<h2>Origins</h2><p>It spread rapidly across trade networks.</p>" +
-                "<h2>Aftermath</h2><p>Deep economic and cultural effects followed.</p>" +
+                "<h2>Origins</h2><p>It unfolded rapidly with global consequences.</p>" +
+                "<h2>Aftermath</h2><p>Deep economic and political effects followed.</p>" +
                 "<h2>References</h2><p>Hidden boilerplate</p>",
             },
           ],
@@ -1099,15 +1107,15 @@ test("clicking an event opens a side panel loading live Wikipedia content direct
 
   await waitForApp(page);
 
-  // 1. Click a labeled SVG landmark marker (Black Death)
-  const bdCircle = page.locator('#overlay circle[data-event-id][aria-label*="Black Death"]').first();
-  await expect(bdCircle).toBeVisible();
-  await bdCircle.click();
+  // 1. Click a labeled discrete SVG landmark marker (September 11 attacks)
+  const targetCircle = page.locator('#overlay circle[data-event-id][aria-label*="September 11"]').first();
+  await expect(targetCircle).toBeVisible();
+  await targetCircle.click();
 
   const panel = page.locator("#helix-wiki-panel");
   await expect(panel).toHaveClass(/\bopen\b/);
-  await expect(panel.locator(".wiki-title")).toHaveText("Black Death");
-  await expect(panel.locator(".wiki-subtitle")).toContainText("Pandemic that swept Eurasia");
+  await expect(panel.locator(".wiki-title")).toHaveText("September 11 attacks");
+  await expect(panel.locator(".wiki-subtitle")).toContainText("2001 terror attacks");
   await expect(panel.locator(".wiki-content")).toContainText("transformative historical event");
   await expect(panel.locator(".wiki-content")).not.toContainText("Hidden boilerplate");
   await expect(panel.locator(".wiki-toc-chip")).toHaveCount(2);
@@ -1117,7 +1125,7 @@ test("clicking an event opens a side panel loading live Wikipedia content direct
   expect(xssRan).toBe(false);
   await expect(panel.locator('a[data-role="wiki-link"]')).toHaveAttribute(
     "href",
-    "https://en.wikipedia.org/wiki/Black_Death",
+    "https://en.wikipedia.org/wiki/September_11_attacks",
   );
 
   // Confirm live requests hit wikidata.org & en.wikipedia.org directly with CORS origin=*
@@ -1165,12 +1173,19 @@ test("event dots are anchored onto their parent lines (Gutenberg, Michelangelo, 
       press: byQid("Q144334"),
       sistine: byQid("Q844675"),
       monaLisa: byQid("Q12418"),
+      relativity: byQid("Q11455"),
       nine11: byQid("Q10806"),
       apollo11: byQid("Q43653"),
+      www: byQid("Q466"),
+      // Duration lines must NOT appear as dots:
+      usaDot: byQid("Q30"),
+      blackDeathDot: byQid("Q42005"),
+      romanEmpireDot: byQid("Q2277"),
+      covidDot: byQid("Q81068910"),
     };
   });
 
-  expect(check.linkedCount).toBeGreaterThan(3000);
+  expect(check.linkedCount).toBeGreaterThan(2800);
 
   expect(check.press?.parentName).toBe("Johannes Gutenberg");
   expect(check.press?.parentType).toBe("people");
@@ -1184,12 +1199,24 @@ test("event dots are anchored onto their parent lines (Gutenberg, Michelangelo, 
   expect(check.monaLisa?.parentType).toBe("people");
   expect(check.monaLisa?.parentStrandIdx).toBeGreaterThanOrEqual(0);
 
+  expect(check.relativity?.parentName).toBe("Albert Einstein");
+  expect(check.relativity?.parentType).toBe("people");
+
   expect(check.nine11?.parentName).toBe("United States");
   expect(check.nine11?.parentType).toBe("countries");
   expect(check.nine11?.parentStrandIdx).toBeGreaterThanOrEqual(0);
 
   expect(check.apollo11?.parentName).toBe("United States");
   expect(check.apollo11?.parentType).toBe("countries");
+
+  expect(check.www?.parentName).toBe("CERN");
+  expect(check.www?.parentType).toBe("institutions");
+
+  // Countries & unfolding crises must live strictly as lines, never dots
+  expect(check.usaDot).toBeUndefined();
+  expect(check.blackDeathDot).toBeUndefined();
+  expect(check.romanEmpireDot).toBeUndefined();
+  expect(check.covidDot).toBeUndefined();
 
   // Soloing "People" shows people-anchored event dots (e.g. Mona Lisa, Hamlet, Telephone, Printing press)
   await page.locator('#helix-filters button[data-solo-type="people"]').click();

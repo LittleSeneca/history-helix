@@ -103,15 +103,15 @@ export const colors = {
   future:      "#7a5c8a",  //   2020 ..  2100  (muted violet)
 };
 
-// Logarithmic LOD thresholds (mapped against log2(zoom / baseScale) / log2(16))
+// Logarithmic LOD thresholds for discrete events (mapped against log2(zoom / baseScale) / log2(24))
 export const LOD_SITELINK_THRESHOLDS = [
-  { zoom: 0.0,  min: 100 }, // 1.0× overview: seismic landmarks only
-  { zoom: 0.12, min: 70 },  // ~1.4× zoom: major historical milestones
-  { zoom: 0.24, min: 48 },  // ~1.9× zoom: notable wars, empires, crises
-  { zoom: 0.38, min: 30 },  // ~2.9× zoom: regional battles, kingdoms, movements
-  { zoom: 0.54, min: 18 },  // ~4.5× zoom: detailed century events
-  { zoom: 0.72, min: 11 },  // ~7.4× zoom: dense decade micro-history
-  { zoom: 0.88, min: 0 },   // ~11.5×+ zoom: every event in view
+  { zoom: 0.0,  min: 80 },  // 1.0× overview: iconic discrete landmarks (Printing press, Relativity, Mona Lisa, 9/11, Apollo 11, Waterloo)
+  { zoom: 0.12, min: 58 },  // ~1.5× zoom: major battles, treaties, disasters, masterpieces
+  { zoom: 0.24, min: 40 },  // ~2.1× zoom: notable regional events & breakthroughs
+  { zoom: 0.38, min: 26 },  // ~3.3× zoom: detailed century events
+  { zoom: 0.54, min: 16 },  // ~5.6× zoom: dense decade history
+  { zoom: 0.72, min: 10 },  // ~9.8× zoom: micro-history events
+  { zoom: 0.88, min: 0 },   // ~16×+ zoom: every discrete event in view
 ];
 
 // Label track layout (DESIGN.md §2.4)
