@@ -959,8 +959,56 @@ test("event markers scale visually by historical magnitude and surface landmarks
     };
   });
 
+  // At 1× overview, only major seismic landmarks are shown — all large, with Black Death & WWII prominent
   expect(stats.count).toBeGreaterThan(5);
-  expect(stats.maxR).toBeGreaterThan(stats.minR * 1.4);
+  expect(stats.maxR).toBeGreaterThanOrEqual(7.0);
+  expect(stats.maxR).toBeGreaterThan(stats.minR);
   expect(stats.hasBlackDeath).toBe(true);
   expect(stats.hasWW2).toBe(true);
+
+  // Zooming in reveals mid-tier/smaller events alongside seismic landmarks, producing strong visual size contrast
+  await page.evaluate(() => (window as any).__zoomBy(5));
+  await page.waitForTimeout(350);
+  const zoomed = await page.evaluate(() => {
+    const circles = [...document.querySelectorAll("#overlay circle[data-event-id]")];
+    const radii = circles.map((c) => parseFloat(c.getAttribute("r") || "0"));
+    return {
+      count: circles.length,
+      minR: Math.min(...radii),
+      maxR: Math.max(...radii),
+    };
+  });
+  expect(zoomed.count).toBeGreaterThan(10);
+  expect(zoomed.maxR).toBeGreaterThan(zoomed.minR * 1.4);
+});
+
+test("zooming in progressively reveals many more historical dots (bigger events first)", async ({ page }) => {
+  await waitForApp(page);
+
+  const at1x = await page.evaluate(() => ({
+    totalCatalog: (window as any).__totalDotCatalog,
+    visibleDots: (window as any).__visibleDotCount,
+    ratio: (window as any).__getZoomRatio(),
+  }));
+  expect(at1x.totalCatalog).toBeGreaterThan(7000);
+  expect(at1x.visibleDots).toBeGreaterThan(15);
+  expect(at1x.visibleDots).toBeLessThan(260); // clean overview, no swarm at 1×
+
+  // Zoom in ~3.5× → wave of mid-tier historical dots blooms into view
+  await page.evaluate(() => (window as any).__zoomBy(3.5));
+  await page.waitForTimeout(350);
+  const at3_5x = await page.evaluate(() => (window as any).__visibleDotCount);
+  expect(at3_5x).toBeGreaterThan(at1x.visibleDots * 2);
+
+  // Zoom in further (~8× total) → dense micro-history dots appear
+  await page.evaluate(() => (window as any).__zoomBy(2.3));
+  await page.waitForTimeout(350);
+  const at8x = await page.evaluate(() => (window as any).__visibleDotCount);
+  expect(at8x).toBeGreaterThan(at3_5x);
+
+  // Toggling Events Off hides BOTH SVG markers and Canvas zoom-dots
+  await page.locator('#helix-filters button[data-action="toggle-events"]').click();
+  await page.waitForTimeout(300);
+  const whenOff = await page.evaluate(() => (window as any).__visibleDotCount);
+  expect(whenOff).toBe(0);
 });

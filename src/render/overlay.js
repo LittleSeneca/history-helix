@@ -1,10 +1,16 @@
-// 3D-projected SVG overlay — persistent DOM, magnitude-scaled markers & labels,
-// cached glyph metrics, and zero overlapping labels at any 3D angle.
+// 3D-projected SVG overlay — viewport-aware landmark labels, magnitude-scaled markers,
+// cached glyph metrics, and zero overlapping labels at any 3D angle or zoom level.
+//
+// Works in tandem with src/render/dots.js:
+//   - dots.js renders hundreds/thousands of zoom-progressive unlabeled 3D dots on Canvas.
+//   - overlay.js promotes the highest-prominence ON-SCREEN events (up to ~40–60 depending
+//     on zoom) into crisp labeled SVG landmarks with leader lines & Tab accessibility,
+//     sharing exact (wx, wy, wz) 3D coordinates so dots graduate seamlessly without jumping.
 
 import { noisyProject3D, u } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
-import { eventVisualScale } from "../geometry/prominence.js";
-import { LABEL_OFFSET_X } from "../config.js";
+import { eventVisualScale, dotProminence, dotAppearZoom } from "../geometry/prominence.js";
+import { LABEL_OFFSET_X, ALL_THREAD_TYPES_MASK } from "../config.js";
 import { assignTracks, decolideAllLabels } from "./labels.js";
 import { getCamera, getLODThreshold } from "../interaction/viewport.js";
 
@@ -14,6 +20,7 @@ const SPINE_SAMPLES = 360;
 const CATEGORY_COLORS = {
   war: "#e65548",
   politics: "#e8b84b",
+  dynasty: "#a678e2",
   science: "#5a7d9a",
   exploration: "#56a8e8",
   religion: "#4ec48b",
@@ -64,11 +71,15 @@ let _spine3D = null;
 
 let _eraItems = [];
 let _eventItems = [];
+let _labeledEventIds = new Set();
 
 let _builtGeomVersion = -1;
 let _lastEventsRef = null;
 let _lastLod = -1;
 let _lastHiddenKey = "";
+let _lastTypeMask = -1;
+let _lastShowEvents = true;
+let _lastViewportBucket = "";
 let _lastCamKey = "";
 let _lastShifts = new Map();
 
@@ -78,6 +89,15 @@ export function invalidateOverlayGeometry() {
   _spine3D = null;
   _lastEventsRef = null;
   _lastCamKey = "";
+  _lastViewportBucket = "";
+}
+
+/**
+ * IDs of events currently rendered as labeled SVG landmarks (skipped by Canvas dots).
+ * @returns {Set<string>}
+ */
+export function getLabeledEventIds() {
+  return _labeledEventIds;
 }
 
 function _ensureSpine3D() {
@@ -138,8 +158,10 @@ function _ensureMounted(svg) {
   _builtGeomVersion = -1;
   _eraItems = [];
   _eventItems = [];
+  _labeledEventIds = new Set();
   _lastEventsRef = null;
   _lastCamKey = "";
+  _lastViewportBucket = "";
 }
 
 function _rebuildStaticGeometry() {
@@ -207,53 +229,102 @@ function _rebuildStaticGeometry() {
   _builtGeomVersion = _geomVersion;
 }
 
-// ── Event node mounting (magnitude-scaled) ──────────────────
+// ── Viewport-aware labeled event selection ──────────────────
 
-function _selectEvents(events, lodThreshold, hiddenCategories) {
-  if (!events || events.length === 0) return [];
-  const visible = [];
+function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents) {
+  if (!showEvents || !events || events.length === 0 || visibleTypeMask === 0) return [];
+
+  const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
+  // Keep label count readable & uncluttered: ~36 at 1× overview, rising gently to ~56 zoomed in
+  const maxLabels = Math.min(58, Math.round(34 + Math.max(0, Math.log2(Math.max(1, zoomRatio))) * 6));
+  const margin = 64;
+  const vw = cam.screenW;
+  const vh = cam.screenH;
+
+  // Count active non-people thread types (bits 1..6).
+  // When hiding 1-2 types from a broad view (4-5 active), select from the stable
+  // unfiltered top-maxLabels set so hiding a category cleanly removes its markers
+  // without shuffling unrelated labels. When focusing/soloing (<= 3 active), backfill
+  // the full label budget exclusively for the chosen categories.
+  let activeEventTypes = 0;
+  for (let b = 1; b <= 6; b++) {
+    if ((visibleTypeMask & (1 << b)) !== 0) activeEventTypes++;
+  }
+  const preserveStability = activeEventTypes >= 4 && activeEventTypes < 6;
+
+  const isVisibleItem = (e) => {
+    if (e.typeIdx != null && (visibleTypeMask & (1 << e.typeIdx)) === 0) return false;
+    if (hiddenCategories && e.category && hiddenCategories.has(e.category)) return false;
+    return true;
+  };
+
+  const candidates = [];
   for (let i = 0; i < events.length; i++) {
     const e = events[i];
-    if ((e.sitelinks || 0) < lodThreshold) continue;
-    if (hiddenCategories && hiddenCategories.has(e.category)) continue;
-    visible.push(e);
-  }
-  if (visible.length === 0) return [];
 
-  visible.sort((a, b) => (b.sitelinks || 0) - (a.sitelinks || 0));
-  const limit = Math.min(200, visible.length);
-  const out = new Array(limit);
-  for (let i = 0; i < limit; i++) {
-    const e = visible[i];
-    const up = u(e.year);
-    const p3 = noisyProject3D(up);
-    out[i] = {
+    if (!preserveStability && !isVisibleItem(e)) continue;
+
+    // Progressive prominence/zoom filter: bigger events appear further out, smaller on zoom-in
+    const prom = e.prom != null ? e.prom : dotProminence(e);
+    const appearZ = e.appearZoom != null ? e.appearZoom : dotAppearZoom(prom);
+    const passesZoom = appearZ <= zoomRatio;
+    const passesLod = (e.sitelinks || 0) >= lodThreshold && appearZ <= Math.max(1.02, zoomRatio * 1.15);
+    if (!passesZoom && !passesLod) {
+      if (e.appearZoom != null && e.appearZoom > Math.max(1.05, zoomRatio * 1.2)) break;
+      continue;
+    }
+
+    let wx = e.wx;
+    let wy = e.wy;
+    let wz = e.wz;
+    if (wx == null) {
+      const p3 = noisyProject3D(u(e.year));
+      wx = p3.x;
+      wy = p3.y;
+      wz = p3.z;
+    }
+
+    const sp = projectPoint3D(wx, wy, wz, cam);
+    if (!sp.visible) continue;
+    if (sp.x < -margin || sp.x > vw + margin || sp.y < -margin || sp.y > vh + margin) {
+      continue;
+    }
+
+    candidates.push({
       ...e,
-      wx: p3.x,
-      wy: p3.y,
-      wz: p3.z,
-    };
-  }
-  return out;
-}
-
-function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
-  while (_eventsG.firstChild) _eventsG.firstChild.remove();
-  _eventItems = [];
-
-  const selected = _selectEvents(events, lodThreshold, hiddenCategories);
-  if (selected.length === 0) return;
-
-  const cam = getCamera();
-  const positioned = selected.map((e) => {
-    const sp = projectPoint3D(e.wx, e.wy, e.wz, cam);
-    return {
-      ...e,
+      wx,
+      wy,
+      wz,
+      prom,
       anchorX: sp.x,
       anchorY: sp.y,
       depth: sp.vx >= 0 ? 1 : -1,
-    };
-  });
+    });
+  }
+
+  if (candidates.length === 0) return [];
+
+  // Promote the highest-prominence ON-SCREEN events into labeled SVG landmarks
+  candidates.sort((a, b) => b.prom - a.prom || (b.sitelinks || 0) - (a.sitelinks || 0));
+  const top = candidates.slice(0, maxLabels);
+  return preserveStability ? top.filter(isVisibleItem) : top;
+}
+
+function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents) {
+  while (_eventsG.firstChild) _eventsG.firstChild.remove();
+  _eventItems = [];
+  _labeledEventIds = new Set();
+
+  const positioned = _selectEventsForLabels(
+    events,
+    cam,
+    lodThreshold,
+    hiddenCategories,
+    visibleTypeMask,
+    showEvents,
+  );
+  if (positioned.length === 0) return;
+
   const placements = assignTracks(positioned);
 
   const frag = document.createDocumentFragment();
@@ -262,9 +333,9 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
     const pl = placements[i];
     if (!pl || pl.clusterSize === 0) continue;
 
-    const color = CATEGORY_COLORS[e.category] || "#c49a6c";
+    const color = e.color || CATEGORY_COLORS[e.category] || "#c49a6c";
     const yearLabel = e.year < 0 ? `${Math.abs(e.year)} BCE` : `${e.year} CE`;
-    const scale = eventVisualScale(e.sitelinks || 15, e.category || "");
+    const scale = e.scale || eventVisualScale(e.sitelinks || 15, e.category || "");
 
     const lineEl = document.createElementNS(SVG_NS, "polyline");
     lineEl.setAttribute("fill", "none");
@@ -277,7 +348,6 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
     lineEl.setAttribute("data-label-key", `event:${i}`);
     frag.appendChild(lineEl);
 
-    // Soft glowing halo circle behind major & seismic events (non-interactive, no data-event-id)
     let haloEl = null;
     if (scale.haloRadius > 0) {
       haloEl = document.createElementNS(SVG_NS, "circle");
@@ -291,7 +361,7 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
     const circEl = document.createElementNS(SVG_NS, "circle");
     circEl.setAttribute("r", scale.radius.toFixed(2));
     circEl.setAttribute("fill", color);
-    if (scale.prom >= 0.60) {
+    if (scale.prom >= 0.56) {
       circEl.setAttribute("stroke", "#fff8ee");
       circEl.setAttribute("stroke-width", "0.9");
     }
@@ -334,6 +404,8 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
     }
     frag.appendChild(textEl);
 
+    if (e.id) _labeledEventIds.add(e.id);
+
     _eventItems.push({
       key: `event:${i}`,
       event: e,
@@ -352,7 +424,6 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
 
   _eventsG.appendChild(frag);
 
-  // Measure real rendered glyph boxes (respects variable font-size & bold weights!)
   for (let i = 0; i < _eventItems.length; i++) {
     const item = _eventItems[i];
     const box = item.textEl.getBBox();
@@ -371,9 +442,32 @@ function _cameraShapeKey(cam) {
   return `${cam.zoom.toFixed(5)}|${cam.yaw.toFixed(4)}|${cam.pitch.toFixed(4)}|${cam.perspective ? 1 : 0}|${cam.tx.toFixed(1)}|${cam.ty.toFixed(1)}|${cam.tz.toFixed(1)}`;
 }
 
+/**
+ * Coarse viewport region bucket so viewport-aware label promotion refreshes smoothly
+ * as you zoom into a different era or pan across the helix without rebuilding SVG DOM
+ * on every single pixel of drag.
+ */
+function _viewportBucketKey(cam) {
+  const ratio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
+  const zBucket = Math.round(Math.log2(Math.max(0.25, ratio)) * 4);
+  // Pan step proportional to current view span (~30% of viewport width)
+  const step = Math.max(40, (cam.screenW * 0.3) / Math.max(1e-5, cam.zoom));
+  const bx = Math.round(cam.tx / step);
+  const by = Math.round(cam.ty / step);
+  const bz = Math.round(cam.tz / step);
+  return `${zBucket}|${bx}|${by}|${bz}`;
+}
+
 // ── Main draw entry point ───────────────────────────────────
 
-export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
+export function drawOverlay(
+  svg,
+  vw,
+  vh,
+  events,
+  hiddenCategories,
+  opts = {},
+) {
   _ensureMounted(svg);
 
   let setChanged = false;
@@ -382,22 +476,32 @@ export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
     setChanged = true;
   }
 
+  const cam = getCamera();
   const lodThreshold = getLODThreshold();
   const hiddenKey = _hiddenSetKey(hiddenCategories);
+  const visibleTypeMask = opts.visibleTypeMask ?? ALL_THREAD_TYPES_MASK;
+  const showEvents = opts.showEvents !== false;
+  const vpBucket = _viewportBucketKey(cam);
+
   if (
     setChanged ||
     events !== _lastEventsRef ||
     lodThreshold !== _lastLod ||
-    hiddenKey !== _lastHiddenKey
+    hiddenKey !== _lastHiddenKey ||
+    visibleTypeMask !== _lastTypeMask ||
+    showEvents !== _lastShowEvents ||
+    vpBucket !== _lastViewportBucket
   ) {
-    _rebuildEventNodes(events, lodThreshold, hiddenCategories);
+    _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents);
     _lastEventsRef = events;
     _lastLod = lodThreshold;
     _lastHiddenKey = hiddenKey;
+    _lastTypeMask = visibleTypeMask;
+    _lastShowEvents = showEvents;
+    _lastViewportBucket = vpBucket;
     setChanged = true;
   }
 
-  const cam = getCamera();
   const camKey = _cameraShapeKey(cam);
   const needDecollide = setChanged || camKey !== _lastCamKey;
 
@@ -554,4 +658,5 @@ export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
   if (_onAnchorsRendered) {
     _onAnchorsRendered(anchorList);
   }
+  return _labeledEventIds;
 }

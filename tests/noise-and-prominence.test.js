@@ -12,7 +12,11 @@ import {
   computeProminence,
   strandVisualWeight,
   eventVisualScale,
+  dotProminence,
+  dotAppearZoom,
+  dotFadeAtZoom,
 } from "../src/geometry/prominence.js";
+import { buildDotCatalog } from "../src/render/dots.js";
 import { project3D, noisyProject3D, R } from "../src/geometry/helix.js";
 import { peopleStrands, threadStrands } from "../src/geometry/coil.js";
 import { buildStrandGeometry } from "../src/geometry/strand-geometry.js";
@@ -132,5 +136,54 @@ describe("organic 3D noise & historical turbulence", () => {
     const magOuter = Math.hypot(minorOuter.dr, minorOuter.dz);
     const magTitan = Math.hypot(titanCore.dr, titanCore.dz);
     expect(magOuter).toBeGreaterThan(magTitan * 2);
+  });
+});
+
+describe("zoom-progressive dot LOD (bigger events appear further out)", () => {
+  it("assigns strictly lower appearZoom to larger events than smaller events", () => {
+    const zWW2 = dotAppearZoom(dotProminence({ sitelinks: 292, category: "war" }));
+    const zBlackDeath = dotAppearZoom(dotProminence({ sitelinks: 130, category: "disaster" }));
+    const zWaterloo = dotAppearZoom(dotProminence({ sitelinks: 95, category: "war" }));
+    const zHastings = dotAppearZoom(dotProminence({ sitelinks: 50, category: "war" }));
+    const zMinor = dotAppearZoom(dotProminence({ sitelinks: 10, category: "war" }));
+
+    // Seismic landmarks visible at or below 1× overview
+    expect(zWW2).toBeLessThanOrEqual(1.0);
+    expect(zBlackDeath).toBeLessThanOrEqual(1.0);
+    // Monotonic progressive disclosure as zoom increases
+    expect(zWW2).toBeLessThan(zWaterloo);
+    expect(zWaterloo).toBeLessThan(zHastings);
+    expect(zHastings).toBeLessThan(zMinor);
+    // Smallest events remain hidden until deep zoom
+    expect(zMinor).toBeGreaterThan(7.0);
+  });
+
+  it("dotFadeAtZoom smoothly ramps from 0 below appearZoom to 1 above", () => {
+    const az = 2.0;
+    expect(dotFadeAtZoom(1.0, az)).toBe(0);
+    expect(dotFadeAtZoom(2.0, az)).toBe(0);
+    const mid = dotFadeAtZoom(2.35, az);
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(1);
+    expect(dotFadeAtZoom(4.0, az)).toBe(1);
+  });
+
+  it("buildDotCatalog merges & deduplicates events + thread milestones sorted by appearZoom", () => {
+    const events = [
+      { id: "e1", title: "World War I", year: 1918, category: "war", sitelinks: 265, qid: "Q361" },
+      { id: "e2", title: "Minor Skirmish", year: 1312, category: "war", sitelinks: 10, qid: "Q999999" },
+    ];
+    const threads = [
+      { name: "World War I", qid: "Q361", type: "wars", start: 1914, end: 1918, sitelinks: 267 }, // dup QID
+      { name: "Black Death", qid: "Q42005", type: "crises", start: 1346, end: 1352, sitelinks: 130 },
+      { name: "Tang dynasty", qid: "Q9683", type: "dynasties", start: 618, end: 907, sitelinks: 128 },
+    ];
+    const cat = buildDotCatalog(events, threads);
+    expect(cat.length).toBe(4); // Q361 deduplicated
+    for (let i = 1; i < cat.length; i++) {
+      expect(cat[i].appearZoom).toBeGreaterThanOrEqual(cat[i - 1].appearZoom);
+    }
+    // Minor Skirmish appears last (requires highest zoom)
+    expect(cat[cat.length - 1].title).toBe("Minor Skirmish");
   });
 });

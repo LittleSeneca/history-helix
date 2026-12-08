@@ -19,8 +19,11 @@ import { THREAD_TYPE_BY_ID } from "../config.js";
 /** @type {HTMLDivElement|null} */
 let _tooltipEl = null;
 
-/** @type {{event:object, sx:number, sy:number}[]} */
+/** @type {{event:object, sx:number, sy:number, vz?:number, radius?:number}[]} */
 let _eventAnchors = [];
+
+/** @type {{event:object, sx:number, sy:number, vz?:number, radius?:number}[]} */
+let _canvasDotAnchors = [];
 
 /** @type {object[]} */
 let _strands = [];
@@ -73,8 +76,16 @@ export function getHoveredIndex() {
   return _hoveredStrandIndex;
 }
 
+export function getHoveredEventId() {
+  return _hoveredEvent ? (_hoveredEvent.id || null) : null;
+}
+
 export function setEventAnchors(anchors) {
   _eventAnchors = anchors;
+}
+
+export function setCanvasDotAnchors(anchors) {
+  _canvasDotAnchors = anchors || [];
 }
 
 export function onHighlight(cb) {
@@ -121,14 +132,35 @@ export function hitTestEvent(px, py) {
   let best = null;
   let bestDistSq = HIT_RADIUS_SQ;
 
+  // Check labeled SVG markers first (larger generous hit zone)
   for (let i = 0; i < _eventAnchors.length; i++) {
     const a = _eventAnchors[i];
+    const rLimit = Math.max(HIT_RADIUS, (a.radius || 3) + 10);
     const dx = a.sx - px;
     const dy = a.sy - py;
     const distSq = dx * dx + dy * dy;
-    if (distSq < bestDistSq) {
+    if (distSq < rLimit * rLimit && distSq < bestDistSq) {
       bestDistSq = distSq;
       best = a.event;
+    }
+  }
+  if (best) return best;
+
+  // Check zoom-revealed Canvas dots (walk backwards so front-most drawn dot wins ties)
+  let bestDotScore = -Infinity;
+  for (let i = _canvasDotAnchors.length - 1; i >= 0; i--) {
+    const a = _canvasDotAnchors[i];
+    const rLimit = Math.max(11, (a.radius || 2.5) + 6);
+    const dx = a.sx - px;
+    const dy = a.sy - py;
+    const distSq = dx * dx + dy * dy;
+    if (distSq <= rLimit * rLimit) {
+      const dist = Math.sqrt(distSq);
+      const score = (a.event?.prom || 0) * 1.4 - dist / rLimit;
+      if (score > bestDotScore) {
+        bestDotScore = score;
+        best = a.event;
+      }
     }
   }
 
@@ -169,12 +201,21 @@ function _escapeHtml(str) {
 function _buildTooltipHTML(info) {
   if (!info) return "";
 
-  // Point-in-time historical event
+  // Historical event or zoom-revealed milestone dot
   if (info.title !== undefined) {
-    const yearLabel = _fmtYear(info.year);
-    const cat = info.category ? info.category : "event";
+    const sLabel = _fmtYear(info.year);
+    let spanText = sLabel;
+    if (info.endYear != null && (info.endYear !== info.year || info.ongoing)) {
+      const eLabel = info.ongoing ? "present" : _fmtYear(info.endYear);
+      const rawSpan = info.endYear - info.year;
+      const yrs = info.year < 0 && info.endYear > 0 ? rawSpan - 1 : rawSpan;
+      spanText = `${sLabel} – ${eLabel}${yrs > 0 ? ` · ${yrs.toLocaleString()} yr${yrs === 1 ? "" : "s"}` : ""}`;
+    }
+    const typeMeta = info.threadType ? THREAD_TYPE_BY_ID[info.threadType] : null;
+    const cat = typeMeta ? typeMeta.shortLabel : (info.category || "event");
+    const color = info.color || (typeMeta ? typeMeta.color : "#d4a853");
     const url = info.sourceUrl || `https://www.wikidata.org/wiki/${info.qid || ""}`;
-    return `<strong>${_escapeHtml(info.title)}</strong><br><small>${yearLabel} · ${_escapeHtml(cat)}</small><br><a href="${_escapeHtml(url)}" target="_blank" rel="noopener">wikidata</a>`;
+    return `<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:${color};margin-bottom:2px">${_escapeHtml(cat)}</div><strong>${_escapeHtml(info.title)}</strong><br><small>${spanText}</small><br><a href="${_escapeHtml(url)}" target="_blank" rel="noopener">wikidata</a>`;
   }
 
   // Universal thread entity (people, countries, wars, dynasties, movements, institutions, crises)
@@ -263,11 +304,13 @@ function _processPointerMove(px, py) {
   if (event) {
     if (_hoveredEvent !== event) {
       const hadStrand = _hoveredStrandIndex >= 0;
+      const hadEvent = _hoveredEvent !== null;
       _hoveredEvent = event;
       _clearStrandHover();
       _showTooltip(event, px, py);
       if (_onHighlight) _onHighlight({ event });
-      if (hadStrand) _requestRender();
+      // Re-render canvas so hovered zoom-dot gets a crisp highlight ring
+      if (hadStrand || hadEvent || _canvasDotAnchors.length > 0) _requestRender();
     }
     return;
   }
@@ -289,12 +332,12 @@ function _processPointerMove(px, py) {
   }
 
   if (_hoveredEvent || _hoveredStrandIndex >= 0) {
-    const hadStrand = _hoveredStrandIndex >= 0;
+    const hadVisual = _hoveredStrandIndex >= 0 || (_hoveredEvent !== null && _canvasDotAnchors.length > 0);
     _hoveredEvent = null;
     _clearStrandHover();
     _hideTooltip();
     if (_onHighlight) _onHighlight(null);
-    if (hadStrand) _requestRender();
+    if (hadVisual) _requestRender();
   }
 }
 

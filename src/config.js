@@ -103,13 +103,15 @@ export const colors = {
   future:      "#7a5c8a",  //   2020 ..  2100  (muted violet)
 };
 
-// LOD thresholds (DESIGN.md §2.5)
+// Logarithmic LOD thresholds (mapped against log2(zoom / baseScale) / log2(16))
 export const LOD_SITELINK_THRESHOLDS = [
-  { zoom: 0.0,  min: 100 },
-  { zoom: 0.25, min: 50 },
-  { zoom: 0.5,  min: 25 },
-  { zoom: 0.75, min: 10 },
-  { zoom: 1.0,  min: 0 },
+  { zoom: 0.0,  min: 100 }, // 1.0× overview: seismic landmarks only
+  { zoom: 0.12, min: 70 },  // ~1.4× zoom: major historical milestones
+  { zoom: 0.24, min: 48 },  // ~1.9× zoom: notable wars, empires, crises
+  { zoom: 0.38, min: 30 },  // ~2.9× zoom: regional battles, kingdoms, movements
+  { zoom: 0.54, min: 18 },  // ~4.5× zoom: detailed century events
+  { zoom: 0.72, min: 11 },  // ~7.4× zoom: dense decade micro-history
+  { zoom: 0.88, min: 0 },   // ~11.5×+ zoom: every event in view
 ];
 
 // Label track layout (DESIGN.md §2.4)
