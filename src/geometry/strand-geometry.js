@@ -1,46 +1,47 @@
-// Flat typed-array 2D & 3D strand geometry + spatial indices + 3D depth buckets.
+// Flat typed-array 2D & 3D strand geometry + organic filament noise + prominence tiers
+// + 60 depth-sortable spatial 3D buckets.
 // Pure JS (no DOM/Canvas/WebGL) — testable directly in Node/Vitest.
-//
-// Built once after people & universal thread data load:
-//   - coords / offsets: legacy 2D polylines + 64×64 2D CSR spatial grid (tests/fallback)
-//   - coords3D / strandBounds3D / strandType: true 3D world polylines per strand
-//   - 60 spatial 3D buckets (15 turns × 4 quadrants) with segments pre-ordered
-//     (people first, focal non-people types second inside each bucket) for O(1)
-//     back-to-front painter's sorting in WebGL2 and fast 3D screen-space picking.
 
-import { R, THETA, pointOnSurfaceInto, pointOnSurface3DInto, spreadScale } from "./helix.js";
+import {
+  R,
+  THETA,
+  pointOnSurfaceInto,
+  pointOnSurface3DInto,
+  noisyPointOnSurface3DInto,
+  spreadScale,
+} from "./helix.js";
+import { strandCurlAt, turbulenceAt } from "./noise.js";
+import { computeProminence, strandVisualWeight } from "./prominence.js";
 import { projectPoint3D } from "./camera3d.js";
-import { TURNS, THREAD_TYPES, ALL_THREAD_TYPES_MASK } from "../config.js";
+import { TURNS, THREAD_TYPES, ALL_THREAD_TYPES_MASK, SPREAD } from "../config.js";
 import { colorIndex, colorAt, typeColorAt, hexToRgbBytes } from "../render/palette.js";
 
 const GRID_W = 64;
 const GRID_H = 64;
 const MAX_ARC_STEP_RAD = 0.11;
-const LONG_SPAN_ARC_STEP_RAD = 0.24; // ~13.7° per segment for multi-century spans
+const LONG_SPAN_ARC_STEP_RAD = 0.22;
 const MIN_SEGMENTS = 2;
+const MIN_BRAID_SEGMENTS = 4; // ensures smooth organic filament curl on short spans
 const MAX_SEGMENTS = 12;
+const MAX_PROM_PEOPLE_SEGMENTS = 18;
 const MAX_LONG_SEGMENTS = 220;
 const BRAID_TWIST = 2 * Math.PI * 3.5;
 
 const QUADRANTS_PER_TURN = 4;
 const NUM_BUCKETS = TURNS * QUADRANTS_PER_TURN; // 60 spatial buckets
+const SUB_LAYERS_PER_BUCKET = 3; // 0=minor background, 1=notable/major, 2=titans & cataclysms
 
 /**
  * Compute adaptive segment count for a strand spanning [u0, u1].
- * Keeps default cap at 12 for human-scale lifespans (and backward-compatible tests);
- * callers can pass a higher `maxSegments` for multi-century countries/dynasties/religions.
- *
- * @param {number} u0
- * @param {number} u1
- * @param {number} [maxSegments=12]
- * @returns {number}
  */
-export function adaptiveSegmentCount(u0, u1, maxSegments = MAX_SEGMENTS) {
+export function adaptiveSegmentCount(u0, u1, maxSegments = MAX_SEGMENTS, minSegments = MIN_SEGMENTS) {
   const dTheta = THETA * Math.abs(u1 - u0);
   if (dTheta <= 1e-6) return 1;
-  const stepRad = maxSegments > MAX_SEGMENTS && dTheta > 2.0 ? LONG_SPAN_ARC_STEP_RAD : MAX_ARC_STEP_RAD;
+  const stepRad = maxSegments > MAX_PROM_PEOPLE_SEGMENTS && dTheta > 2.0
+    ? LONG_SPAN_ARC_STEP_RAD
+    : MAX_ARC_STEP_RAD;
   const n = Math.ceil(dTheta / stepRad);
-  if (n < MIN_SEGMENTS) return MIN_SEGMENTS;
+  if (n < minSegments) return minSegments;
   if (n > maxSegments) return maxSegments;
   return n;
 }
@@ -52,7 +53,8 @@ function bucketForU(uMid) {
 }
 
 /**
- * Build flat typed-array 2D + 3D geometry, depth-sortable 3D buckets, and 2D CSR spatial grid.
+ * Build flat typed-array 2D + organic 3D geometry, prominence style buffers,
+ * depth-sortable 3D buckets, and legacy 2D CSR spatial grid.
  *
  * @param {object[]} strands
  * @returns {StrandGeometry}
@@ -63,16 +65,39 @@ export function buildStrandGeometry(strands) {
   const segCounts = new Uint16Array(N);
   const strandPalette = new Uint8Array(N);
   const strandType = new Uint8Array(N);
+  const strandProminence = new Float32Array(N);
+  const strandWidth = new Float32Array(N);
+  const strandAlpha = new Float32Array(N);
+  const strandTier = new Uint8Array(N);
   const typeCounts = new Uint32Array(THREAD_TYPES.length);
 
-  // Pass 1: compute per-strand segment counts & metadata
+  // Pass 1: per-strand segment counts & prominence styling
   let totalPoints = 0;
   let totalSegments = 0;
   for (let i = 0; i < N; i++) {
     const s = strands[i];
     const typeIdx = s.typeIdx ?? 0;
-    const maxSegs = typeIdx === 0 ? MAX_SEGMENTS : MAX_LONG_SEGMENTS;
-    const segs = adaptiveSegmentCount(s.u0, s.u1, maxSegs);
+    const typeId = s.type || (THREAD_TYPES[typeIdx]?.id ?? "people");
+    const hasBraid = s.braidRadius != null && s.braidAngle != null;
+
+    const prom = s.prominence != null
+      ? s.prominence
+      : computeProminence(s.sitelinks ?? s.entity?.sitelinks ?? s.person?.sitelinks ?? 25, typeId);
+    const visual = s.widthScale != null && s.alphaScale != null && s.tier != null
+      ? { widthScale: s.widthScale, alphaScale: s.alphaScale, tier: s.tier }
+      : strandVisualWeight(prom, typeId);
+
+    strandProminence[i] = prom;
+    strandWidth[i] = visual.widthScale;
+    strandAlpha[i] = visual.alphaScale;
+    strandTier[i] = visual.tier;
+
+    const maxSegs = typeIdx === 0
+      ? (prom >= 0.45 ? MAX_PROM_PEOPLE_SEGMENTS : MAX_SEGMENTS)
+      : MAX_LONG_SEGMENTS;
+    const minSegs = hasBraid ? MIN_BRAID_SEGMENTS : MIN_SEGMENTS;
+    const segs = adaptiveSegmentCount(s.u0, s.u1, maxSegs, minSegs);
+
     segCounts[i] = segs;
     offsets[i] = totalPoints;
     totalPoints += segs + 1;
@@ -93,18 +118,18 @@ export function buildStrandGeometry(strands) {
   const strandBounds = new Float32Array(N * 4);
   const strandBounds3D = new Float32Array(N * 6);
 
-  // Per-segment temporary bucket assignment so we can pack seg3D contiguously per bucket
-  // Bucket sub-slots: 2 per spatial bucket (even = people, odd = non-people focal types)
-  const SUB_BUCKETS = NUM_BUCKETS * 2;
+  // 3 prominence draw layers per spatial bucket:
+  //   layer 0 = minor background filaments
+  //   layer 1 = notable & major threads
+  //   layer 2 = titans & cataclysms (always rendered vividly over background mist in each turn)
+  const SUB_BUCKETS = NUM_BUCKETS * SUB_LAYERS_PER_BUCKET;
   const subCounts = new Uint32Array(SUB_BUCKETS);
   const segSubBucket = new Uint16Array(totalSegments);
-  const segStrandIdx = new Uint32Array(totalSegments);
 
   let gMinX = Infinity, gMinY = Infinity, gMaxX = -Infinity, gMaxY = -Infinity;
   let g3MinX = Infinity, g3MinY = Infinity, g3MinZ = Infinity;
   let g3MaxX = -Infinity, g3MaxY = -Infinity, g3MaxZ = -Infinity;
 
-  // Per-bucket 3D AABB & strand index lists (for fast 3D screen-space picking)
   const bucketBounds3D = new Float32Array(NUM_BUCKETS * 6);
   for (let b = 0; b < NUM_BUCKETS; b++) {
     const o = b * 6;
@@ -119,7 +144,7 @@ export function buildStrandGeometry(strands) {
   const bucketCentroidSum = new Float64Array(NUM_BUCKETS * 3);
   const bucketSegTotals = new Uint32Array(NUM_BUCKETS);
 
-  // Pass 2: evaluate 2D & 3D polylines
+  // Pass 2: evaluate 2D & organically noisy 3D polylines
   let segCursor = 0;
   for (let i = 0; i < N; i++) {
     const s = strands[i];
@@ -131,11 +156,17 @@ export function buildStrandGeometry(strands) {
     const braidR = hasBraid ? s.braidRadius : 0;
     const braidA = hasBraid ? s.braidAngle : 0;
     const braidTwist = BRAID_TWIST * (s.braidTwistScale ?? 1);
+    const radialFrac = s.radialFrac ?? (hasBraid ? Math.min(1, braidR / SPREAD) : 0.3);
+    const seedA = s.noiseSeedA ?? ((i * 1.6180339) % 1000);
+    const seedB = s.noiseSeedB ?? ((i * 2.7182818 + 47) % 1000);
+    const wispScale = s.wispScale ?? 1.0;
+
     const segs = segCounts[i];
     const pStart = offsets[i];
     const pIdx = strandPalette[i];
-    const tIdx = strandType[i];
-    const isFocal = tIdx !== 0 ? 1 : 0;
+    const prom = strandProminence[i];
+    const tier = strandTier[i];
+    const subLayer = tier >= 3 ? 2 : tier >= 1 ? 1 : 0;
 
     let sMinX = Infinity, sMinY = Infinity, sMaxX = -Infinity, sMaxY = -Infinity;
     let s3MinX = Infinity, s3MinY = Infinity, s3MinZ = Infinity;
@@ -148,12 +179,30 @@ export function buildStrandGeometry(strands) {
       const c3Off = (pStart + k) * 3;
       if (hasBraid) {
         const phi = braidA + braidTwist * uVal;
-        const localR = braidR * spreadScale(uVal);
-        const dr = localR * Math.cos(phi);
-        const dz = localR * Math.sin(phi);
-        const rFull = R(uVal) + dr;
-        pointOnSurfaceInto(uVal, rFull, phase, coords, c2Off, dz);
-        pointOnSurface3DInto(uVal, rFull, phase, coords3D, c3Off, dz);
+        const sc = spreadScale(uVal);
+        const localR = braidR * sc * wispScale;
+        const drBase = localR * Math.cos(phi);
+        const dzBase = localR * Math.sin(phi);
+        const turb = turbulenceAt(uVal);
+        const curl = strandCurlAt(
+          uVal,
+          seedA,
+          seedB,
+          SPREAD * sc,
+          radialFrac,
+          prom,
+          turb,
+          wispScale,
+        );
+        pointOnSurfaceInto(uVal, R(uVal) + drBase, phase, coords, c2Off, dzBase);
+        noisyPointOnSurface3DInto(
+          uVal,
+          drBase + curl.dr,
+          phase + curl.dPhase,
+          coords3D,
+          c3Off,
+          dzBase + curl.dz,
+        );
       } else {
         const rFull = R(uVal) + rho;
         pointOnSurfaceInto(uVal, rFull, phase, coords, c2Off);
@@ -187,20 +236,16 @@ export function buildStrandGeometry(strands) {
 
         const uPrev = k - 1 === 0 ? u0 : u0 + (du * (k - 1)) / segs;
         const b = bucketForU((uPrev + uVal) * 0.5);
-        const sub = b * 2 + isFocal;
+        const sub = b * SUB_LAYERS_PER_BUCKET + subLayer;
         subCounts[sub]++;
         segSubBucket[segCursor] = sub;
-        segStrandIdx[segCursor] = i;
 
         const px3 = coords3D[c3Off - 3];
         const py3 = coords3D[c3Off - 2];
         const pz3 = coords3D[c3Off - 1];
-        const mx = (px3 + x3) * 0.5;
-        const my = (py3 + y3) * 0.5;
-        const mz = (pz3 + z3) * 0.5;
-        bucketCentroidSum[b * 3] += mx;
-        bucketCentroidSum[b * 3 + 1] += my;
-        bucketCentroidSum[b * 3 + 2] += mz;
+        bucketCentroidSum[b * 3] += (px3 + x3) * 0.5;
+        bucketCentroidSum[b * 3 + 1] += (py3 + y3) * 0.5;
+        bucketCentroidSum[b * 3 + 2] += (pz3 + z3) * 0.5;
         bucketSegTotals[b]++;
 
         const bo = b * 6;
@@ -259,8 +304,7 @@ export function buildStrandGeometry(strands) {
     g3MaxX = 1; g3MaxY = 1; g3MaxZ = 1;
   }
 
-  // Pass 2b: pack 3D GPU buffers grouped contiguously by spatial bucket
-  // (within each bucket: people first, then focal non-people threads)
+  // Pass 2b: pack 3D GPU buffers grouped contiguously by spatial bucket & prominence layer
   const subOffsets = new Uint32Array(SUB_BUCKETS + 1);
   let acc = 0;
   for (let sub = 0; sub < SUB_BUCKETS; sub++) {
@@ -273,9 +317,9 @@ export function buildStrandGeometry(strands) {
   const segTypeColor = new Uint8Array(totalSegments * 3);
   const segPastelColor = new Uint8Array(totalSegments * 3);
   const segTypeIdx = new Uint8Array(totalSegments);
+  const segStyle = new Float32Array(totalSegments * 3); // [widthScale, alphaScale, prominence]
   const writeCursor = new Uint32Array(subOffsets.subarray(0, SUB_BUCKETS));
 
-  // Precompute RGB lookup tables for every (typeIdx, paletteIdx) pair
   const pastelRgb = new Uint8Array(64 * 3);
   const typeRgb = THREAD_TYPES.map((t) => {
     const arr = new Uint8Array(64 * 3);
@@ -294,7 +338,6 @@ export function buildStrandGeometry(strands) {
     pastelRgb[p * 3 + 2] = b;
   }
 
-  // Walk strands/segments once to copy into bucket-ordered GPU arrays
   let rawSeg = 0;
   for (let i = 0; i < N; i++) {
     const pStart = offsets[i];
@@ -308,6 +351,9 @@ export function buildStrandGeometry(strands) {
     const pr = pastelRgb[pIdx * 3];
     const pg = pastelRgb[pIdx * 3 + 1];
     const pb = pastelRgb[pIdx * 3 + 2];
+    const wScale = strandWidth[i];
+    const aScale = strandAlpha[i];
+    const prom = strandProminence[i];
 
     for (let k = 0; k < segs; k++) {
       const sub = segSubBucket[rawSeg++];
@@ -331,13 +377,17 @@ export function buildStrandGeometry(strands) {
       segPastelColor[d3 + 1] = pg;
       segPastelColor[d3 + 2] = pb;
       segTypeIdx[dst] = tIdx;
+
+      segStyle[d3] = wScale;
+      segStyle[d3 + 1] = aScale;
+      segStyle[d3 + 2] = prom;
     }
   }
 
   const buckets = [];
   for (let b = 0; b < NUM_BUCKETS; b++) {
-    const start = subOffsets[b * 2];
-    const end = subOffsets[b * 2 + 2];
+    const start = subOffsets[b * SUB_LAYERS_PER_BUCKET];
+    const end = subOffsets[(b + 1) * SUB_LAYERS_PER_BUCKET];
     const count = end - start;
     if (count === 0) continue;
     const totalInBucket = bucketSegTotals[b] || 1;
@@ -346,8 +396,6 @@ export function buildStrandGeometry(strands) {
       id: b,
       start,
       count,
-      peopleCount: subCounts[b * 2],
-      focalCount: subCounts[b * 2 + 1],
       cx: bucketCentroidSum[b * 3] / totalInBucket,
       cy: bucketCentroidSum[b * 3 + 1] / totalInBucket,
       cz: bucketCentroidSum[b * 3 + 2] / totalInBucket,
@@ -361,7 +409,7 @@ export function buildStrandGeometry(strands) {
     });
   }
 
-  // Pass 3: build 64×64 2D CSR spatial grid (legacy pickStrandAtScene & tests)
+  // Pass 3: legacy 64×64 2D CSR spatial grid (tests/fallback)
   const pad = 4;
   const gridMinX = gMinX - pad;
   const gridMinY = gMinY - pad;
@@ -476,10 +524,15 @@ export function buildStrandGeometry(strands) {
     segTypeColor,
     segPastelColor,
     segTypeIdx,
+    segStyle,
     strandBounds,
     strandBounds3D,
     strandPalette,
     strandType,
+    strandProminence,
+    strandWidth,
+    strandAlpha,
+    strandTier,
     typeCounts,
     buckets,
     bounds: { minX: gMinX, minY: gMinY, maxX: gMaxX, maxY: gMaxY },
@@ -507,9 +560,6 @@ function distSqToSegment(px, py, x0, y0, x1, y1) {
   return ex * ex + ey * ey;
 }
 
-/**
- * Legacy 2D scene-space picking (retained for unit tests & 2D helpers).
- */
 export function pickStrandAtScene(geom, sx, sy, hitRadius) {
   if (!geom || geom.strandCount === 0) return -1;
 
@@ -583,10 +633,6 @@ export function pickStrandAtScene(geom, sx, sy, hitRadius) {
   return bestIdx;
 }
 
-/**
- * Project a 3D AABB's 8 corners through `cam` and test whether screen point (px, py)
- * lies inside the projected screen AABB (padded by hitRadiusPx).
- */
 function _aabbOverlapsScreenPoint(minX, minY, minZ, maxX, maxY, maxZ, cam, px, py, pad) {
   let sMinX = Infinity, sMinY = Infinity;
   let sMaxX = -Infinity, sMaxY = -Infinity;
@@ -614,17 +660,7 @@ function _aabbOverlapsScreenPoint(minX, minY, minZ, maxX, maxY, maxZ, cam, px, p
 }
 
 /**
- * Depth-aware 3D screen-space strand picking with thread-type bitmask filtering.
- * Culls by the 60 spatial 3D buckets first, then per-strand 3D AABBs, then exact
- * projected screen-space segment distance — front-most / focal strands win ties.
- *
- * @param {ReturnType<typeof buildStrandGeometry>} geom
- * @param {object} cam - 3D camera snapshot from viewport.getCamera()
- * @param {number} px - CSS screen X
- * @param {number} py - CSS screen Y
- * @param {number} [hitRadiusPx=5]
- * @param {number} [visibleTypeMask=ALL_THREAD_TYPES_MASK]
- * @returns {number} strand index 0..strandCount-1, or -1 if none hit
+ * Depth- & prominence-aware 3D screen-space strand picking with thread-type filtering.
  */
 export function pickStrandAtScreen3D(
   geom,
@@ -636,7 +672,7 @@ export function pickStrandAtScreen3D(
 ) {
   if (!geom || geom.strandCount === 0 || !cam || visibleTypeMask === 0) return -1;
 
-  const { buckets, strandBounds3D, strandType, coords3D, offsets } = geom;
+  const { buckets, strandBounds3D, strandType, strandProminence, strandWidth, coords3D, offsets } = geom;
   const r = cam.rot;
   const tx = cam.tx, ty = cam.ty, tz = cam.tz;
   const zoom = cam.zoom;
@@ -645,8 +681,6 @@ export function pickStrandAtScreen3D(
   const persp = cam.perspective;
   const focal = cam.focalDist;
   const zNear = focal * 0.08;
-  const maxDistSq = hitRadiusPx * hitRadiusPx;
-  const focalHitSq = (hitRadiusPx + 2.5) * (hitRadiusPx + 2.5);
 
   let bestIdx = -1;
   let bestScore = -Infinity;
@@ -658,7 +692,7 @@ export function pickStrandAtScreen3D(
       !_aabbOverlapsScreenPoint(
         b.minX, b.minY, b.minZ,
         b.maxX, b.maxY, b.maxZ,
-        cam, px, py, hitRadiusPx + 4,
+        cam, px, py, hitRadiusPx + 8,
       )
     ) {
       continue;
@@ -673,7 +707,9 @@ export function pickStrandAtScreen3D(
       visited.add(idx);
 
       const isFocal = strandType[idx] !== 0;
-      const pad = isFocal ? hitRadiusPx + 2.5 : hitRadiusPx;
+      const prom = strandProminence ? strandProminence[idx] : 0;
+      const extraPad = strandWidth ? Math.min(6, strandWidth[idx] * 0.65) : 0;
+      const pad = hitRadiusPx + extraPad + (isFocal ? 1.5 : 0);
       const bo = idx * 6;
       if (
         !_aabbOverlapsScreenPoint(
@@ -688,7 +724,7 @@ export function pickStrandAtScreen3D(
       const pStart = offsets[idx];
       const pEnd = offsets[idx + 1];
       let prevX = 0, prevY = 0, prevZ = 0, prevVis = false;
-      const limitSq = isFocal ? focalHitSq : maxDistSq;
+      const limitSq = pad * pad;
 
       for (let p = pStart; p < pEnd; p++) {
         const o3 = p * 3;
@@ -716,11 +752,11 @@ export function pickStrandAtScreen3D(
         if (p > pStart && vis && prevVis) {
           const dSq = distSqToSegment(px, py, prevX, prevY, sx, sy);
           if (dSq <= limitSq) {
-            // Higher score wins: closer to camera (+vz), closer to cursor (-dSq), and slight priority for focal non-people threads
             const segZ = (prevZ + vz) * 0.5;
             const depthScore = segZ / (cam.sceneRadius || 1000);
-            const distPenalty = Math.sqrt(dSq) / hitRadiusPx;
-            const score = depthScore * 2.0 - distPenalty * 1.4 + (isFocal ? 0.65 : 0);
+            const distPenalty = Math.sqrt(dSq) / Math.max(1, pad);
+            // Prominent & front-most strands win hover ties cleanly over faint background filaments
+            const score = depthScore * 1.8 - distPenalty * 1.3 + prom * 1.45 + (isFocal ? 0.45 : 0);
             if (score > bestScore) {
               bestScore = score;
               bestIdx = idx;
@@ -739,9 +775,6 @@ export function pickStrandAtScreen3D(
   return bestIdx;
 }
 
-/**
- * Trace a single strand polyline in 2D scene coords (legacy helper).
- */
 export function traceStrandFromGeometry(geom, idx, target) {
   const pStart = geom.offsets[idx];
   const pEnd = geom.offsets[idx + 1];
@@ -754,14 +787,6 @@ export function traceStrandFromGeometry(geom, idx, target) {
   }
 }
 
-/**
- * Trace a single 3D strand polyline projected directly into screen CSS coordinates.
- *
- * @param {ReturnType<typeof buildStrandGeometry>} geom
- * @param {number} idx
- * @param {object} cam - 3D camera snapshot
- * @param {CanvasRenderingContext2D} ctx
- */
 export function traceStrand3DToScreen(geom, idx, cam, ctx) {
   const pStart = geom.offsets[idx];
   const pEnd = geom.offsets[idx + 1];

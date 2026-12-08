@@ -942,3 +942,25 @@ test("unified search finds universal threads like Roman Empire", async ({ page }
   const dropdownText = await page.locator("#helix-search-results").textContent();
   expect(dropdownText).toContain("Roman Empire");
 });
+
+test("event markers scale visually by historical magnitude and surface landmarks like Black Death", async ({ page }) => {
+  await waitForApp(page);
+
+  const stats = await page.evaluate(() => {
+    const circles = [...document.querySelectorAll("#overlay circle[data-event-id]")];
+    const radii = circles.map((c) => parseFloat(c.getAttribute("r") || "0"));
+    const labels = [...document.querySelectorAll("#overlay text[data-event-id]")].map((t) => t.textContent || "");
+    return {
+      count: circles.length,
+      minR: Math.min(...radii),
+      maxR: Math.max(...radii),
+      hasBlackDeath: labels.some((l) => l.includes("Black Death")),
+      hasWW2: labels.some((l) => l.includes("World War II")),
+    };
+  });
+
+  expect(stats.count).toBeGreaterThan(5);
+  expect(stats.maxR).toBeGreaterThan(stats.minR * 1.4);
+  expect(stats.hasBlackDeath).toBe(true);
+  expect(stats.hasWW2).toBe(true);
+});

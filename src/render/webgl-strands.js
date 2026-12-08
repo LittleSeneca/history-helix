@@ -1,15 +1,11 @@
 // WebGL2 3D instanced segment renderer for History Helix strands.
 //
 // Features:
-//   - True 3D orbit projection (perspective & orthographic) directly in the vertex shader
-//   - Near-plane clipping so zooming inside the 3D funnel never produces inverted artifacts
-//   - Depth-sorted 60-bucket painter's ordering (back-to-front at every rotation angle)
-//   - Instant 0-reupload GPU thread-type filtering via 7-bit bitmask uniform `uTypeMask`
-//   - Instant GPU switch between Color-by-Type and Pastel Mosaic via `uColorMix`
-//   - Per-type width & alpha emphasis + subtle 3D atmospheric depth cueing
-//   - Hardware GPU only (rejects SwiftShader/llvmpipe so headless tests use crisp 2D fallback)
-
-import { THREAD_TYPES } from "../config.js";
+//   - True 3D orbit projection (perspective & orthographic) with near-plane clipping
+//   - Depth-sorted 60-bucket painter's ordering (minor → notable → titans per bucket)
+//   - Per-strand historical magnitude scaling (width, opacity, luminous core, and
+//     soft analytical outer bloom halo for titans & cataclysms in the fragment shader!)
+//   - Instant 0-reupload GPU thread-type filtering (`uTypeMask`) & color mode (`uColorMix`)
 
 const SOFTWARE_RENDERER_RE = /swiftshader|llvmpipe|softpipe|software|subzero|basic render/i;
 
@@ -22,6 +18,7 @@ layout(location = 2) in vec3 aP1;
 layout(location = 3) in vec3 aTypeColor;
 layout(location = 4) in vec3 aPastelColor;
 layout(location = 5) in float aType;
+layout(location = 6) in vec3 aStyle; // x=widthScale, y=alphaScale, z=prominence
 
 uniform vec3 uTarget;
 uniform vec3 uRotRow0;
@@ -38,13 +35,14 @@ uniform float uBaseHalfWidth;
 uniform float uBaseAlpha;
 uniform int uTypeMask;
 uniform float uColorMix;
-uniform float uTypeWidths[7];
-uniform float uTypeAlphas[7];
+uniform float uPeopleAlphaBoost;
 
 out vec3 vColor;
 out float vDist;
 out float vHalfWidth;
+out float vGlowWidth;
 out float vAlpha;
+out float vProm;
 
 vec3 toCam(vec3 w) {
   vec3 d = w - uTarget;
@@ -90,9 +88,11 @@ void main() {
   vec2 p0 = v0.xy * (scalePx * persp0) + halfRes;
   vec2 p1 = v1.xy * (scalePx * persp1) + halfRes;
 
-  float perspMid = clamp(0.5 * (persp0 + persp1), 0.55, 2.2);
-  float halfW = max(0.3, uBaseHalfWidth * uTypeWidths[tIdx] * mix(1.0, perspMid, 0.55));
-  float margin = halfW + 2.0;
+  float prom = aStyle.z;
+  float perspMid = clamp(0.5 * (persp0 + persp1), 0.55, 2.25);
+  float halfW = max(0.24, uBaseHalfWidth * aStyle.x * mix(1.0, perspMid, 0.55));
+  float glowW = smoothstep(0.48, 1.0, prom) * (halfW * 1.45 + 2.6 * uDpr);
+  float margin = halfW + glowW + 2.5;
 
   if (
     max(p0.x, p1.x) < -margin ||
@@ -113,26 +113,32 @@ void main() {
 
   vec2 dir = d / len;
   vec2 n = vec2(-dir.y, dir.x);
-  float pad = halfW + 0.75;
+  float pad = halfW + glowW + 0.75;
 
-  vec2 base = mix(p0 - dir * 0.3, p1 + dir * 0.3, aCorner.x);
+  vec2 base = mix(p0 - dir * 0.35, p1 + dir * 0.35, aCorner.x);
   vec2 pos = base + n * (aCorner.y * pad);
 
   vec2 ndc = (pos / uRes) * 2.0 - 1.0;
   gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
 
-  // Subtle 3D atmospheric depth cueing: front loops glow, far loops gently recede
+  // Subtle 3D depth cueing + extra brilliance for high-prominence giants
   float vzMid = 0.5 * (v0.z + v1.z);
   float depthNorm = clamp(vzMid / max(1.0, uSceneRadius), -1.0, 1.0);
   float depth01 = depthNorm * 0.5 + 0.5;
-  float shade = mix(0.54, 1.08, depth01);
-  float depthAlpha = mix(0.56, 1.0, depth01);
+  float shade = mix(0.52, 1.08, depth01);
+  float depthAlpha = mix(0.55, 1.0, depth01);
 
   vec3 baseColor = mix(aTypeColor, aPastelColor, uColorMix);
-  vColor = min(vec3(1.0), baseColor * shade);
+  // Gently lift luminance of monumental figures/events so they blaze cleanly over the mist
+  vec3 lifted = mix(baseColor, vec3(1.0), 0.16 * smoothstep(0.65, 1.0, prom));
+  vColor = min(vec3(1.0), lifted * shade);
+
+  float peopleMult = (tIdx == 0) ? uPeopleAlphaBoost : 1.0;
   vDist = aCorner.y * pad;
   vHalfWidth = halfW;
-  vAlpha = clamp(uBaseAlpha * uTypeAlphas[tIdx] * depthAlpha, 0.04, 1.0);
+  vGlowWidth = max(0.001, glowW);
+  vProm = prom;
+  vAlpha = clamp(uBaseAlpha * aStyle.y * peopleMult * depthAlpha, 0.04, 1.0);
 }
 `;
 
@@ -142,15 +148,31 @@ precision highp float;
 in vec3 vColor;
 in float vDist;
 in float vHalfWidth;
+in float vGlowWidth;
 in float vAlpha;
+in float vProm;
 
 out vec4 outColor;
 
 void main() {
-  float cov = clamp(vHalfWidth + 0.5 - abs(vDist), 0.0, 1.0);
-  if (cov <= 0.001) discard;
-  float a = cov * vAlpha;
-  outColor = vec4(vColor * a, a);
+  float absD = abs(vDist);
+  float core = clamp(vHalfWidth + 0.5 - absD, 0.0, 1.0);
+
+  // Soft outer radiant bloom for major/titan historical figures & cataclysmic events
+  float halo = 0.0;
+  if (vProm > 0.48 && absD > vHalfWidth) {
+    float glowAmt = smoothstep(0.48, 1.0, vProm);
+    float dOuter = absD - vHalfWidth;
+    float sigma = max(0.8, vGlowWidth * 0.48);
+    halo = glowAmt * 0.34 * exp(-(dOuter * dOuter) / (2.0 * sigma * sigma));
+  }
+
+  float a = clamp(max(core * vAlpha, halo * vAlpha), 0.0, 1.0);
+  if (a <= 0.002) discard;
+
+  // Slightly warmer bright core highlight on titans
+  vec3 col = mix(vColor, min(vec3(1.0), vColor * 1.16), core * smoothstep(0.72, 1.0, vProm) * 0.4);
+  outColor = vec4(col * a, a);
 }
 `;
 
@@ -166,9 +188,6 @@ function compileShader(gl, type, src) {
   return shader;
 }
 
-/**
- * Create a hardware-accelerated WebGL2 3D instanced strand renderer.
- */
 export function createWebGLStrandRenderer(geom) {
   if (typeof document === "undefined") return null;
 
@@ -210,6 +229,7 @@ export function createWebGLStrandRenderer(geom) {
   let typeColorBuf = null;
   let pastelColorBuf = null;
   let typeIdxBuf = null;
+  let styleBuf = null;
   let contextLost = false;
   let segmentCount = 0;
   let buckets = [];
@@ -253,8 +273,7 @@ export function createWebGLStrandRenderer(geom) {
     baseAlpha: gl.getUniformLocation(program, "uBaseAlpha"),
     typeMask: gl.getUniformLocation(program, "uTypeMask"),
     colorMix: gl.getUniformLocation(program, "uColorMix"),
-    typeWidths: gl.getUniformLocation(program, "uTypeWidths"),
-    typeAlphas: gl.getUniformLocation(program, "uTypeAlphas"),
+    peopleAlphaBoost: gl.getUniformLocation(program, "uPeopleAlphaBoost"),
   };
 
   vao = gl.createVertexArray();
@@ -288,17 +307,14 @@ export function createWebGLStrandRenderer(geom) {
   gl.enableVertexAttribArray(5);
   gl.vertexAttribDivisor(5, 1);
 
+  styleBuf = gl.createBuffer();
+  gl.enableVertexAttribArray(6);
+  gl.vertexAttribDivisor(6, 1);
+
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   const maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
-  const typeWidthsArr = new Float32Array(7);
-  const typeAlphasArr = new Float32Array(7);
-  for (let i = 0; i < 7; i++) {
-    const t = THREAD_TYPES[i];
-    typeWidthsArr[i] = t ? t.widthScale : 1.0;
-    typeAlphasArr[i] = t ? t.alphaScale : 1.0;
-  }
 
   function _bindBucketOffsets(startSeg) {
     gl.bindBuffer(gl.ARRAY_BUFFER, seg3DBuf);
@@ -313,6 +329,9 @@ export function createWebGLStrandRenderer(geom) {
 
     gl.bindBuffer(gl.ARRAY_BUFFER, typeIdxBuf);
     gl.vertexAttribPointer(5, 1, gl.UNSIGNED_BYTE, false, 1, startSeg);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, styleBuf);
+    gl.vertexAttribPointer(6, 3, gl.FLOAT, false, 12, startSeg * 12);
   }
 
   function upload(g) {
@@ -333,12 +352,14 @@ export function createWebGLStrandRenderer(geom) {
     gl.bindBuffer(gl.ARRAY_BUFFER, typeIdxBuf);
     gl.bufferData(gl.ARRAY_BUFFER, g.segTypeIdx, gl.STATIC_DRAW);
 
+    gl.bindBuffer(gl.ARRAY_BUFFER, styleBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, g.segStyle, gl.STATIC_DRAW);
+
     _bindBucketOffsets(0);
   }
 
   upload(geom);
 
-  // Reusable depth-sort array for the ≤60 spatial buckets
   const bucketOrder = [];
 
   function render(widthPx, heightPx, cam, dpr, opts = {}) {
@@ -354,13 +375,11 @@ export function createWebGLStrandRenderer(geom) {
     const typeMask = opts.visibleTypeMask ?? 0x7f;
     const colorMode = opts.colorMode || "type";
     const baseHalfWidth = Math.max(0.28, (opts.strokePx ?? 0.9) * 0.5);
-    const baseAlpha = opts.alpha ?? 0.85;
+    const baseAlpha = opts.alpha ?? 0.92;
 
-    // When people are mixed with other focal types in "type" color mode, soften people
-    // slightly so countries/wars/dynasties/movements/institutions/crises pop clearly.
     const hasNonPeople = (typeMask & ~1) !== 0;
     const peopleOnly = typeMask === 1;
-    typeAlphasArr[0] = colorMode === "type" && hasNonPeople && !peopleOnly ? 0.56 : 0.96;
+    const peopleAlphaBoost = colorMode === "type" && hasNonPeople && !peopleOnly ? 0.78 : 1.12;
 
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
@@ -387,8 +406,7 @@ export function createWebGLStrandRenderer(geom) {
     gl.uniform1f(locs.baseAlpha, baseAlpha);
     gl.uniform1i(locs.typeMask, typeMask);
     gl.uniform1f(locs.colorMix, colorMode === "pastel" ? 1.0 : 0.0);
-    gl.uniform1fv(locs.typeWidths, typeWidthsArr);
-    gl.uniform1fv(locs.typeAlphas, typeAlphasArr);
+    gl.uniform1f(locs.peopleAlphaBoost, peopleAlphaBoost);
 
     if (buckets.length > 0) {
       bucketOrder.length = buckets.length;
@@ -400,7 +418,6 @@ export function createWebGLStrandRenderer(geom) {
         const vz = r[6] * dx + r[7] * dy + r[8] * dz;
         bucketOrder[i] = { bucket: b, vz };
       }
-      // Sort ascending by vz: farthest (-vz) first, nearest (+vz) last
       bucketOrder.sort((a, b) => a.vz - b.vz);
 
       for (let i = 0; i < bucketOrder.length; i++) {
@@ -428,6 +445,7 @@ export function createWebGLStrandRenderer(geom) {
     gl.deleteBuffer(typeColorBuf);
     gl.deleteBuffer(pastelColorBuf);
     gl.deleteBuffer(typeIdxBuf);
+    gl.deleteBuffer(styleBuf);
     gl.deleteVertexArray(vao);
     gl.deleteProgram(program);
     contextLost = true;

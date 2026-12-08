@@ -1,16 +1,7 @@
-// 3D Strand rendering — WebGL2 instanced 3D renderer + fast 3D Canvas 2D fallback
+// 3D Strand rendering — WebGL2 instanced 3D renderer + prominence-tiered 3D Canvas 2D fallback
 // + offscreen bitmap cache + hover highlight.
-//
-// Performance architecture:
-// 1. Hardware WebGL2 draws all depth-sorted 3D spatial buckets in ~1–2 ms with instant
-//    GPU bitmask thread-type filtering & color-mode switching (zero buffer re-upload).
-// 2. Canvas 2D fallback (used in headless Chromium / software WebGL) projects all 3D
-//    vertices once into reusable typed arrays, sorts strands into depth bands with
-//    per-type emphasis & color batching, and renders cleanly well under frame budgets.
-// 3. Rendered strands are cached in an offscreen layer so hover highlight/dim composites
-//    at 60 FPS in < 1 ms without re-rasterizing the 3D scene.
 
-import { project3D, pointOnSurface3D, R, u as toU } from "../geometry/helix.js";
+import { noisyProject3D, noisyPointOnSurface3D, u as toU } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
 import { THREAD_TYPES, ALL_THREAD_TYPES_MASK } from "../config.js";
 import { strandPath } from "../geometry/coil.js";
@@ -22,12 +13,20 @@ import { getCamera } from "../interaction/viewport.js";
 const SPINE_SAMPLES = 480;
 const RING_SEGMENTS = 48;
 const GUIDE_RING_YEARS = [-2000, -1000, -500, 1, 500, 1000, 1500, 1800, 1900, 1950, 2000, 2026];
-const STRAND_ALPHA = 0.86;
+const STRAND_ALPHA = 0.90;
 const DIM_ALPHA_RATIO = 0.16 / STRAND_ALPHA;
 const MAX_CACHE_DIM = 3200;
-const DEPTH_BANDS_2D = 4; // back-to-front painter bands for fast 3D Canvas 2D fallback
+const DEPTH_BANDS_2D = 4;
 
-// ── Cached 3D spine & funnel-ring guide points ──────────────
+// 4 prominence rendering tiers inside each 2D depth band (matches prominence.js tiers)
+const TIER_STYLES = [
+  { widthMult: 0.54, alpha: 0.36, halo: false }, // tier 0: minor atmospheric background
+  { widthMult: 1.12, alpha: 0.64, halo: false }, // tier 1: notable
+  { widthMult: 2.15, alpha: 0.86, halo: false }, // tier 2: major (e.g. Thoreau, regional wars)
+  { widthMult: 4.35, alpha: 0.98, halo: true  }, // tier 3: titans & cataclysms (Darwin, Alexander, Black Death, WWII)
+];
+
+// ── Cached organic 3D spine & latitude guide rings ──────────
 
 let _spinePoints3D = null;
 let _guideRings3D = null;
@@ -41,7 +40,7 @@ function _ensureSpinePoints3D() {
   if (_spinePoints3D) return _spinePoints3D;
   const pts = new Float32Array((SPINE_SAMPLES + 1) * 3);
   for (let i = 0; i <= SPINE_SAMPLES; i++) {
-    const p = project3D(i / SPINE_SAMPLES);
+    const p = noisyProject3D(i / SPINE_SAMPLES);
     pts[i * 3] = p.x;
     pts[i * 3 + 1] = p.y;
     pts[i * 3 + 2] = p.z;
@@ -56,11 +55,10 @@ function _ensureGuideRings3D() {
   for (const year of GUIDE_RING_YEARS) {
     const up = toU(year);
     if (up < 0 || up > 1) continue;
-    const rad = R(up);
     const pts = new Float32Array((RING_SEGMENTS + 1) * 3);
     for (let k = 0; k <= RING_SEGMENTS; k++) {
       const phi = (k / RING_SEGMENTS) * 2 * Math.PI;
-      const p = pointOnSurface3D(up, rad, phi);
+      const p = noisyPointOnSurface3D(up, 0, phi);
       pts[k * 3] = p.x;
       pts[k * 3 + 1] = p.y;
       pts[k * 3 + 2] = p.z;
@@ -79,8 +77,8 @@ export function drawSpine(ctx, cam = getCamera()) {
 
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.strokeStyle = "rgba(90,125,154,0.22)";
-  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = "rgba(90,125,154,0.20)";
+  ctx.lineWidth = 0.85;
   ctx.beginPath();
 
   let penDown = false;
@@ -108,8 +106,8 @@ export function drawPopulationEnvelope(ctx, cam = getCamera()) {
 
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.strokeStyle = "rgba(90,125,154,0.13)";
-  ctx.lineWidth = 0.75;
+  ctx.strokeStyle = "rgba(90,125,154,0.12)";
+  ctx.lineWidth = 0.7;
   ctx.beginPath();
 
   for (let r = 0; r < rings.length; r++) {
@@ -147,7 +145,6 @@ let _cacheCtx = null;
 /** @type {object|null} */
 let _cacheMeta = null;
 
-// Reusable projected vertex buffers for zero-GC 3D Canvas 2D fallback
 let _projX = null;
 let _projY = null;
 let _projZ = null;
@@ -208,14 +205,47 @@ export function buildStrandBatches(strands) {
   return batches;
 }
 
-// ── 3D Canvas 2D fallback rasterizer ────────────────────────
+// ── Prominence-tiered 3D Canvas 2D fallback rasterizer ──────
+
+function _resolveBatchColor(batchKey, colorMode) {
+  if (colorMode === "pastel" || batchKey < 64) {
+    return colorAt(batchKey & 63);
+  }
+  const tIdx = Math.floor((batchKey - 64) / 8);
+  const shadeIdx = (batchKey - 64) % 8;
+  const typeMeta = THREAD_TYPES[tIdx];
+  return typeColorAt(typeMeta ? typeMeta.id : "countries", shadeIdx, "type");
+}
+
+function _strokeStrandList(targetCtx, strandIndices, offsets) {
+  targetCtx.beginPath();
+  for (let k = 0; k < strandIndices.length; k++) {
+    const idx = strandIndices[k];
+    const pStart = offsets[idx];
+    const pEnd = offsets[idx + 1];
+    let penDown = false;
+    for (let p = pStart; p < pEnd; p++) {
+      if (_projVis[p] === 0) {
+        penDown = false;
+        continue;
+      }
+      if (!penDown) {
+        targetCtx.moveTo(_projX[p], _projY[p]);
+        penDown = true;
+      } else {
+        targetCtx.lineTo(_projX[p], _projY[p]);
+      }
+    }
+  }
+  targetCtx.stroke();
+}
 
 function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMask, colorMode) {
   const geom = _geometry;
   const N = geom.strandCount;
   if (N === 0 || visibleTypeMask === 0) return;
 
-  const { coords3D, offsets, strandPalette, strandType } = geom;
+  const { coords3D, offsets, strandPalette, strandType, strandTier, strandWidth } = geom;
   const totalPts = coords3D.length / 3;
 
   if (!_projX || _projX.length < totalPts) {
@@ -238,11 +268,15 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
   const zNear = focal * 0.08;
   const invRadius = 1 / Math.max(1, cam.sceneRadius || 2000);
 
-  // Project only vertices belonging to visible strand types
-  const bandPeople = Array.from({ length: DEPTH_BANDS_2D }, () => new Map());
-  const bandFocal = Array.from({ length: DEPTH_BANDS_2D }, () => new Map());
+  // [depthBand][tier] → Map<batchKey, number[]>
+  const bands = Array.from({ length: DEPTH_BANDS_2D }, () => [
+    new Map(), // tier 0: minor
+    new Map(), // tier 1: notable
+    new Map(), // tier 2: major
+    new Map(), // tier 3: titan / cataclysm
+  ]);
 
-  const margin = 12 * dpr;
+  const margin = 16 * dpr;
   for (let i = 0; i < N; i++) {
     const tIdx = strandType[i];
     if ((visibleTypeMask & (1 << tIdx)) === 0) continue;
@@ -296,21 +330,17 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     if (band < 0) band = 0;
     else if (band >= DEPTH_BANDS_2D) band = DEPTH_BANDS_2D - 1;
 
+    const tier = strandTier ? strandTier[i] : 0;
     const pIdx = strandPalette[i];
-    const isFocal = tIdx !== 0;
 
     let batchKey;
-    if (colorMode === "pastel") {
-      // Group pastel hues into 16 clean wheel buckets on 2D fallback for fast stroke calls
-      batchKey = (pIdx >> 2) * 4;
-    } else if (!isFocal) {
-      batchKey = (pIdx >> 2) * 4;
+    if (colorMode === "pastel" || tIdx === 0) {
+      batchKey = (pIdx >> 2) * 4; // 0..60 (16 pastel wheel groups)
     } else {
-      // 4 shades per non-people type
-      batchKey = tIdx * 16 + (pIdx & 3);
+      batchKey = 64 + tIdx * 8 + (pIdx & 3);
     }
 
-    const bucketMap = isFocal ? bandFocal[band] : bandPeople[band];
+    const bucketMap = bands[band][tier];
     let list = bucketMap.get(batchKey);
     if (!list) {
       list = [];
@@ -319,84 +349,46 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     list.push(i);
   }
 
-  const baseStroke = (0.62 + 0.24 * Math.min(1, cam.zoom / 0.8)) * dpr;
+  const baseStroke = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8)) * dpr;
   const hasNonPeople = (visibleTypeMask & ~1) !== 0;
   const peopleOnly = visibleTypeMask === 1;
-  const peopleBaseAlpha = colorMode === "type" && hasNonPeople && !peopleOnly ? 0.50 : 0.82;
+  const minorBoost = peopleOnly ? 1.18 : hasNonPeople && colorMode === "type" ? 0.88 : 1.0;
 
   targetCtx.setTransform(1, 0, 0, 1, 0, 0);
-  targetCtx.lineJoin = "bevel";
-  targetCtx.lineCap = "butt";
+  targetCtx.lineJoin = "round";
+  targetCtx.lineCap = "round";
 
-  // Draw bands back-to-front (band 0 farthest → band DEPTH_BANDS_2D-1 nearest)
   for (let b = 0; b < DEPTH_BANDS_2D; b++) {
-    const depthFrac = b / Math.max(1, DEPTH_BANDS_2D - 1); // 0=far, 1=near
-    const depthAlpha = 0.56 + 0.44 * depthFrac;
+    const depthFrac = b / Math.max(1, DEPTH_BANDS_2D - 1);
+    const depthAlpha = 0.54 + 0.46 * depthFrac;
 
-    // 1. People cloud in this depth band
-    const pMap = bandPeople[b];
-    if (pMap.size > 0) {
-      targetCtx.lineWidth = baseStroke;
-      targetCtx.globalAlpha = Math.min(1, peopleBaseAlpha * depthAlpha);
-      for (const [colorKey, strandIndices] of pMap) {
-        targetCtx.strokeStyle = colorAt(colorKey);
-        targetCtx.beginPath();
-        for (let k = 0; k < strandIndices.length; k++) {
-          const idx = strandIndices[k];
-          const pStart = offsets[idx];
-          const pEnd = offsets[idx + 1];
-          let penDown = false;
-          for (let p = pStart; p < pEnd; p++) {
-            if (_projVis[p] === 0) {
-              penDown = false;
-              continue;
-            }
-            if (!penDown) {
-              targetCtx.moveTo(_projX[p], _projY[p]);
-              penDown = true;
-            } else {
-              targetCtx.lineTo(_projX[p], _projY[p]);
-            }
-          }
+    for (let tier = 0; tier < 4; tier++) {
+      const map = bands[b][tier];
+      if (map.size === 0) continue;
+      const st = TIER_STYLES[tier];
+      const tierAlpha = Math.min(1, st.alpha * depthAlpha * (tier === 0 ? minorBoost : 1));
+
+      if (st.halo) {
+        // Soft luminous outer bloom pass for Titans & Cataclysms (Black Death, WWII, Darwin, Alexander)
+        for (const [batchKey, strandIndices] of map) {
+          const isCataclysm = batchKey >= 64 && (Math.floor((batchKey - 64) / 8) === 6 || Math.floor((batchKey - 64) / 8) === 2);
+          const col = _resolveBatchColor(batchKey, colorMode);
+          targetCtx.strokeStyle = col;
+          targetCtx.lineWidth = baseStroke * (isCataclysm ? 9.5 : 7.4);
+          targetCtx.globalAlpha = Math.min(0.24, 0.20 * depthAlpha);
+          _strokeStrandList(targetCtx, strandIndices, offsets);
         }
-        targetCtx.stroke();
       }
-    }
 
-    // 2. Focal non-people threads in this depth band (thicker, brighter, distinct type colors)
-    const fMap = bandFocal[b];
-    if (fMap.size > 0) {
-      targetCtx.lineWidth = baseStroke * 1.9;
-      targetCtx.globalAlpha = Math.min(1, 0.94 * depthAlpha);
-      for (const [batchKey, strandIndices] of fMap) {
-        if (colorMode === "pastel") {
-          targetCtx.strokeStyle = colorAt(batchKey);
-        } else {
-          const tIdx = Math.floor(batchKey / 16);
-          const shadeIdx = batchKey % 16;
-          const typeMeta = THREAD_TYPES[tIdx];
-          targetCtx.strokeStyle = typeColorAt(typeMeta ? typeMeta.id : "countries", shadeIdx, "type");
-        }
-        targetCtx.beginPath();
-        for (let k = 0; k < strandIndices.length; k++) {
-          const idx = strandIndices[k];
-          const pStart = offsets[idx];
-          const pEnd = offsets[idx + 1];
-          let penDown = false;
-          for (let p = pStart; p < pEnd; p++) {
-            if (_projVis[p] === 0) {
-              penDown = false;
-              continue;
-            }
-            if (!penDown) {
-              targetCtx.moveTo(_projX[p], _projY[p]);
-              penDown = true;
-            } else {
-              targetCtx.lineTo(_projX[p], _projY[p]);
-            }
-          }
-        }
-        targetCtx.stroke();
+      // Primary core stroke pass
+      targetCtx.globalAlpha = tierAlpha;
+      for (const [batchKey, strandIndices] of map) {
+        const isCataclysm = tier === 3 && batchKey >= 64 && (Math.floor((batchKey - 64) / 8) === 6 || Math.floor((batchKey - 64) / 8) === 2);
+        const col = _resolveBatchColor(batchKey, colorMode);
+        targetCtx.strokeStyle = col;
+        // Extra bold core for seismic crises/wars at tier 3 (e.g. Black Death, WWII)
+        targetCtx.lineWidth = baseStroke * (isCataclysm ? 5.6 : st.widthMult);
+        _strokeStrandList(targetCtx, strandIndices, offsets);
       }
     }
   }
@@ -442,7 +434,7 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode) {
   _cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
   _cacheCtx.clearRect(0, 0, widthPx, heightPx);
 
-  const strokePx = (0.62 + 0.26 * Math.min(1, cam.zoom / 0.8)) * dpr;
+  const strokePx = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8)) * dpr;
 
   let usedWebGL = false;
   if (_webgl && _webgl.isAvailable()) {
@@ -483,10 +475,6 @@ export function invalidateStrandsCache() {
   _cacheMeta = null;
 }
 
-/**
- * Copy the current viewport's rendered strands bitmap to a target canvas
- * (keeps window.__pickingCanvas synced for test inspection in < 0.5 ms).
- */
 export function syncStrandsToCanvas(targetCanvas) {
   if (!_cacheCanvas || !_cacheMeta || !targetCanvas) return false;
   const ctx = targetCanvas.getContext("2d");
@@ -539,26 +527,30 @@ export function drawStrands(ctx, batchesOrHandle, opts = {}) {
     ctx.restore();
   }
 
-  // Highlight pass: draw the single hovered 3D strand bright and crisp
+  // Highlight pass: scale highlight width proportionally to the strand's prominence
   if (hasHighlight && _geometry && hoveredIndex < _geometry.strandCount) {
     const s = strands[hoveredIndex];
     if (s) {
       const pIdx = s._paletteIdx ?? colorIndex(s.entity || s.person || null);
       const highlightColor = typeColorAt(s.type || "people", pIdx, colorMode);
+      const wScale = _geometry.strandWidth ? _geometry.strandWidth[hoveredIndex] : 1.0;
+      const hiW = Math.max(2.6, Math.min(7.5, 2.2 + wScale * 0.85));
 
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
       ctx.beginPath();
       traceStrand3DToScreen(_geometry, hoveredIndex, cam, ctx);
 
       ctx.globalAlpha = 1;
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2.8;
+      ctx.lineWidth = hiW + 1.4;
       ctx.stroke();
 
       ctx.strokeStyle = highlightColor;
-      ctx.lineWidth = 1.8;
-      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = hiW;
+      ctx.globalAlpha = 0.9;
       ctx.stroke();
       ctx.restore();
     }

@@ -94,6 +94,7 @@ function buildCompactPayloads(dataDir) {
     const qids = [];
     const births = [];
     const spans = [];
+    const sitelinks = [];
     const hashes = [];
 
     for (const p of raw.people || []) {
@@ -103,13 +104,14 @@ function buildCompactPayloads(dataDir) {
       qids.push(/^Q\d+$/.test(q) ? Number(q.slice(1)) : q);
       births.push(p.birth);
       spans.push(p.death - p.birth);
+      sitelinks.push(p.sitelinks || 0);
       // 20-bit hash (0..1048575) feeds Murmur3 mix32() in coil.js for uncorrelated 2D braid coords
       hashes.push(hashCode(p.id || p.name || "") & 0xfffff);
     }
 
     payloads.set(
       "people.compact.json",
-      JSON.stringify({ v: 1, names, qids, births, spans, hashes }),
+      JSON.stringify({ v: 1, names, qids, births, spans, sitelinks, hashes }),
     );
   }
 
