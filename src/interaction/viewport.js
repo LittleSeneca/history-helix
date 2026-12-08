@@ -165,6 +165,10 @@ export function getZoom() {
   return _zoom;
 }
 
+export function getZoomRatio() {
+  return _zoom / Math.max(1e-6, _baseScale);
+}
+
 export function getViewCenter() {
   return { x: _tx, y: _ty, z: _tz };
 }
@@ -244,11 +248,13 @@ export function zoom(factor, centerX, centerY) {
   }
 
   _fireUpdate();
+  recomputeLOD();
 
   clearTimeout(_settleTimer);
   _settleTimer = setTimeout(() => {
     recomputeLOD();
-  }, 250);
+    if (_onLODChange) _onLODChange(_lodThreshold);
+  }, 180);
 }
 
 // ── Jump & Presets ──────────────────────────────────────────
@@ -384,8 +390,10 @@ export function onCameraModeChange(cb) {
 // ── LOD ─────────────────────────────────────────────────────
 
 function recomputeLOD() {
-  const zoomFrac = (_zoom - _baseScale * 0.12) / (_baseScale * 20 - _baseScale * 0.12);
-  const clampedFrac = Math.max(0, Math.min(1, zoomFrac));
+  const ratio = _zoom / Math.max(1e-6, _baseScale);
+  // Logarithmic mapping: 1× → 0.0, 2× → 0.25, 4× → 0.50, 8× → 0.75, 16× → 1.0
+  const logFrac = ratio <= 1 ? 0 : Math.log2(ratio) / Math.log2(16);
+  const clampedFrac = Math.max(0, Math.min(1, logFrac));
 
   let threshold = 0;
   for (const level of LOD_SITELINK_THRESHOLDS) {

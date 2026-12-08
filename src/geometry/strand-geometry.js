@@ -19,12 +19,12 @@ import { colorIndex, colorAt, typeColorAt, hexToRgbBytes } from "../render/palet
 const GRID_W = 64;
 const GRID_H = 64;
 const MAX_ARC_STEP_RAD = 0.11;
-const LONG_SPAN_ARC_STEP_RAD = 0.22;
+const LONG_SPAN_ARC_STEP_RAD = 0.16;
 const MIN_SEGMENTS = 2;
 const MIN_BRAID_SEGMENTS = 4; // ensures smooth organic filament curl on short spans
 const MAX_SEGMENTS = 12;
 const MAX_PROM_PEOPLE_SEGMENTS = 18;
-const MAX_LONG_SEGMENTS = 220;
+const MAX_LONG_SEGMENTS = 360;
 const BRAID_TWIST = 2 * Math.PI * 3.5;
 
 const QUADRANTS_PER_TURN = 4;

@@ -16,20 +16,24 @@ import {
 } from "./render/strands.js";
 import {
   drawOverlay,
+  getLabeledEventIds,
   invalidateOverlayGeometry,
   onAnchorsRendered,
 } from "./render/overlay.js";
+import { buildDotCatalog, drawZoomDots } from "./render/dots.js";
 import { tMin, tMax, buildDensityCache } from "./geometry/helix.js";
 import { buildTurbulenceCache } from "./geometry/noise.js";
 import * as viewport from "./interaction/viewport.js";
 import {
   initHover,
   setEventAnchors,
+  setCanvasDotAnchors,
   setStrands,
   setStrandGeometry,
   invalidatePicking,
   rebuildPickingBuffer,
   getHoveredIndex,
+  getHoveredEventId,
   onHoverRenderRequest,
   showTooltipForEvent,
 } from "./interaction/hover.js";
@@ -73,7 +77,7 @@ const ctx = canvas.getContext("2d");
 
 let strandHandle = null;
 let strandData = [];
-let eventData = [];
+let dotCatalog = [];
 let threadCounts = {};
 let demographicsReady = false;
 let panel = null;
@@ -109,6 +113,18 @@ function _flushRender() {
   const vh = window.innerHeight;
   const cam = viewport.getCamera();
 
+  const visibleMask = getVisibleThreadTypeMask();
+  const showEvents = areEventMarkersVisible();
+
+  // Render SVG overlay first so getLabeledEventIds() is fresh for Canvas zoom-dots
+  if (doOverlay) {
+    const hiddenSet = new Set(getHiddenCategories());
+    drawOverlay(svg, vw, vh, dotCatalog, hiddenSet, {
+      visibleTypeMask: visibleMask,
+      showEvents,
+    });
+  }
+
   if (doCanvas && demographicsReady) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -120,17 +136,24 @@ function _flushRender() {
         camera: cam,
         hoveredIndex: hoveredIdx >= 0 ? hoveredIdx : undefined,
         strands: strandData,
-        visibleTypeMask: getVisibleThreadTypeMask(),
+        visibleTypeMask: visibleMask,
         colorMode: getColorMode(),
         forceCrisp,
       });
     }
-    ctx.restore();
-  }
 
-  if (doOverlay) {
-    const hiddenSet = new Set(getHiddenCategories());
-    drawOverlay(svg, vw, vh, eventData, hiddenSet);
+    const labeledIds = getLabeledEventIds();
+    const canvasDotAnchors = drawZoomDots(ctx, dotCatalog, cam, {
+      visibleTypeMask: visibleMask,
+      showEvents,
+      labeledIds,
+      hoveredEventId: getHoveredEventId(),
+    });
+    setCanvasDotAnchors(canvasDotAnchors);
+    window.__visibleCanvasDotCount = canvasDotAnchors.length;
+    window.__visibleDotCount = labeledIds.size + canvasDotAnchors.length;
+
+    ctx.restore();
   }
 
   if (doEra && panel) {
@@ -295,6 +318,8 @@ async function init() {
 
   // Inspection & test hooks
   window.__getZoom = () => viewport.getZoom();
+  window.__getZoomRatio = () => viewport.getZoomRatio();
+  window.__zoomBy = (factor) => viewport.zoom(factor, window.innerWidth / 2, window.innerHeight / 2);
   window.__getViewCenter = () => viewport.getViewCenter();
   window.__getOrientation = () => viewport.getOrientation();
   window.__setOrientation = (yaw, pitch) => viewport.setOrientation(yaw, pitch);
@@ -311,7 +336,8 @@ async function init() {
       scheduleRender({ canvas: true, overlay: true, era: true, cameraUI: true });
     },
     () => {
-      scheduleRender({ overlay: true });
+      // LOD or zoom settle → refresh both SVG overlay and Canvas zoom-dots
+      scheduleRender({ overlay: true, canvas: true });
     },
   );
 
@@ -363,7 +389,7 @@ async function init() {
   });
 
   onFiltersChanged(() => {
-    scheduleRender({ overlay: true });
+    scheduleRender({ overlay: true, canvas: true });
   });
 
   // Unified search box (threads + events)
@@ -496,36 +522,10 @@ async function init() {
   invalidateOverlayGeometry();
   invalidateEraSpineCache();
 
-  // Merge monumental duration landmarks (e.g. Black Death, WWII, Crusades, Renaissance,
-  // Great Depression) into the event overlay catalog, deduped by QID & title, so major
-  // historic crises & upheavals appear as scaled landmark markers along the full helix.
-  const LANDMARK_CAT = { crises: "disaster", wars: "war", movements: "culture" };
-  const existingQids = new Set(eventsRes.events.map((e) => e.qid).filter(Boolean));
-  const existingTitles = new Set(eventsRes.events.map((e) => (e.title || "").toLowerCase()));
-  const landmarkEvents = [];
-  for (const t of threads) {
-    const mappedCat = LANDMARK_CAT[t.type];
-    if (!mappedCat) continue;
-    const minSl = t.type === "crises" ? 65 : t.type === "wars" ? 115 : 155;
-    if ((t.sitelinks || 0) < minSl) continue;
-    if (t.start < tMin || t.start > tMax) continue;
-    if (t.qid && existingQids.has(t.qid)) continue;
-    if (existingTitles.has((t.name || "").toLowerCase())) continue;
-    existingQids.add(t.qid);
-    existingTitles.add((t.name || "").toLowerCase());
-    landmarkEvents.push({
-      id: `lm-${t.qid || t.name}`,
-      title: t.name,
-      year: t.start,
-      category: mappedCat,
-      sitelinks: t.sitelinks,
-      qid: t.qid,
-      sourceUrl: t.sourceUrl || `https://www.wikidata.org/wiki/${t.qid || ""}`,
-    });
-  }
-
-  eventData = eventsRes.events.concat(landmarkEvents);
-  setSearchEvents(eventData);
+  // Build unified 8,181-dot 3D zoom-progressive catalog (all point events + deduped thread milestones)
+  dotCatalog = buildDotCatalog(eventsRes.events, threads);
+  window.__totalDotCatalog = dotCatalog.length;
+  setSearchEvents(dotCatalog);
 
   // Build unified multi-type strand geometry (people + 6 universal thread categories)
   const pRes = peopleStrands(people, tMin, tMax, SPREAD);
