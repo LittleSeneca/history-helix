@@ -1209,8 +1209,8 @@ test("event dots are anchored onto their parent lines (Gutenberg, Michelangelo, 
   expect(check.apollo11?.parentName).toBe("United States");
   expect(check.apollo11?.parentType).toBe("countries");
 
-  expect(check.www?.parentName).toBe("CERN");
-  expect(check.www?.parentType).toBe("institutions");
+  expect(check.www?.parentName).toBe("Tim Berners-Lee");
+  expect(check.www?.parentType).toBe("people");
 
   // Countries & unfolding crises must live strictly as lines, never dots
   expect(check.usaDot).toBeUndefined();
@@ -1236,4 +1236,113 @@ test("event dots are anchored onto their parent lines (Gutenberg, Michelangelo, 
     (window as any).__openWikiForEvent(press);
   });
   await expect(page.locator('#helix-wiki-panel button[data-action="open-parent-thread"]')).toHaveText("Line: Johannes Gutenberg");
+});
+
+test("expanded 100k+ people load cleanly and clicking any 3D thread line opens Wikipedia with its line events", async ({ page }) => {
+  await page.route("https://www.wikidata.org/w/api.php*", async (route) => {
+    const url = new URL(route.request().url());
+    const qid = url.searchParams.get("ids") || "";
+    const titleMap: Record<string, string> = {
+      Q937: "Albert Einstein",
+      Q30: "United States",
+      Q42005: "Black Death",
+      Q11455: "Special relativity",
+      Q10806: "September 11 attacks",
+    };
+    const title = titleMap[qid] || "Historical Thread";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        entities: {
+          [qid]: {
+            descriptions: { en: { value: `Wikipedia description for ${title}` } },
+            sitelinks: { enwiki: { title } },
+          },
+        },
+      }),
+    });
+  });
+
+  await page.route("https://en.wikipedia.org/w/api.php*", async (route) => {
+    const url = new URL(route.request().url());
+    const title = url.searchParams.get("titles") || "Historical Thread";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        query: {
+          pages: [
+            {
+              title,
+              description: `Live Wikipedia entry for ${title}`,
+              fullurl: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+              extract: `<p><b>${title}</b> loaded live directly from Wikipedia when clicking a 3D thread line.</p>`,
+            },
+          ],
+        },
+      }),
+    });
+  });
+
+  await waitForApp(page);
+
+  // 1. Verify LOTS of real people are loaded (> 100,000)
+  const peopleCount = await page.evaluate(() => (window as any).__threadCounts?.people || 0);
+  expect(peopleCount).toBeGreaterThan(100_000);
+
+  // 2. Solo Crises & disable Event dots so we click cleanly on the "Black Death" 3D thread line
+  //    with realistic 2 px click jitter (verifies DRAG_DEADZONE_PX prevents micro-orbit canceling clicks)
+  await page.locator('#helix-filters button[data-solo-type="crises"]').click();
+  await page.locator('#helix-filters button[data-action="toggle-events"]').click();
+  await page.waitForTimeout(300);
+
+  const blackDeathPt = await page.evaluate(() => {
+    const idx = (window as any).__findStrandIndexByName("Black Death");
+    if (idx < 0) return null;
+    for (const frac of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+      const sp = (window as any).__projectStrandPoint(idx, frac);
+      if (sp && sp.visible && sp.x > 260 && sp.x < window.innerWidth - 260 && sp.y > 80 && sp.y < window.innerHeight - 100) {
+        return { idx, x: sp.x, y: sp.y };
+      }
+    }
+    return null;
+  });
+  expect(blackDeathPt).not.toBeNull();
+
+  // Move pointer over Black Death line, press down, jitter 2 px, release -> must open Wikipedia panel!
+  await page.mouse.move(blackDeathPt!.x, blackDeathPt!.y);
+  await page.waitForTimeout(120);
+  await page.mouse.down();
+  await page.mouse.move(blackDeathPt!.x + 2, blackDeathPt!.y + 1);
+  await page.mouse.up();
+
+  const panel = page.locator("#helix-wiki-panel");
+  await expect(panel).toHaveClass(/\bopen\b/);
+  await expect(panel.locator(".wiki-title")).toHaveText("Black Death");
+  await expect(panel.locator(".wiki-content")).toContainText("Black Death");
+
+  // Close panel, re-enable all thread types & events
+  await page.keyboard.press("Escape");
+  await expect(panel).not.toHaveClass(/\bopen\b/);
+  await page.locator('#helix-filters button[data-action="show-all"]').click();
+  await page.locator('#helix-filters button[data-action="toggle-events"]').click();
+  await page.waitForTimeout(300);
+
+  // 3. Open Albert Einstein's thread line (person) -> must show "Events on this line" chips (Special/General relativity)
+  const einsteinIdx = await page.evaluate(() => (window as any).__findStrandIndexByName("Albert Einstein"));
+  expect(einsteinIdx).toBeGreaterThanOrEqual(0);
+  await page.evaluate((idx) => (window as any).__openStrandWiki(idx), einsteinIdx);
+
+  await expect(panel).toHaveClass(/\bopen\b/);
+  await expect(panel.locator(".wiki-title")).toHaveText("Albert Einstein");
+  const lineEventsBar = panel.locator(".wiki-line-events");
+  await expect(lineEventsBar).toBeVisible();
+  const relativityChip = lineEventsBar.locator("button.wiki-line-event-chip", { hasText: "Special relativity" });
+  await expect(relativityChip).toBeVisible();
+
+  // Clicking an event chip on the thread navigates directly to that event's Wikipedia article
+  await relativityChip.click();
+  await expect(panel.locator(".wiki-title")).toHaveText("Special relativity");
+  await expect(panel.locator('button[data-action="open-parent-thread"]')).toHaveText("Line: Albert Einstein");
 });

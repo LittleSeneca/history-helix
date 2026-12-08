@@ -277,9 +277,17 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
   ]);
 
   const margin = 16 * dpr;
+  const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
+  // Software Canvas 2D fallback only (hardware WebGL2 draws 100% of 150k+ strands at 60fps):
+  // at zoomed-out overview with >45k strands, sample tier-0 background mist deterministically
+  // to stay < 25 ms/frame, immediately drawing 100% of on-screen strands once zoomed past 2.2×.
+  const tier0Stride = N > 45_000 && zoomRatio < 2.2 ? Math.max(1, Math.ceil(N / 38_000)) : 1;
+
   for (let i = 0; i < N; i++) {
     const tIdx = strandType[i];
     if ((visibleTypeMask & (1 << tIdx)) === 0) continue;
+    const tier = strandTier ? strandTier[i] : 0;
+    if (tier0Stride > 1 && tIdx === 0 && tier === 0 && (i % tier0Stride) !== 0) continue;
 
     const pStart = offsets[i];
     const pEnd = offsets[i + 1];
@@ -337,7 +345,6 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     if (band < 0) band = 0;
     else if (band >= DEPTH_BANDS_2D) band = DEPTH_BANDS_2D - 1;
 
-    const tier = strandTier ? strandTier[i] : 0;
     const pIdx = strandPalette[i];
 
     let batchKey;
@@ -356,7 +363,6 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     list.push(i);
   }
 
-  const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
   const deepZoomBoost = 0.55 * Math.min(1, Math.log2(Math.max(1, zoomRatio)) / 8.5);
   const baseStroke = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8) + deepZoomBoost) * dpr;
   const hasNonPeople = (visibleTypeMask & ~1) !== 0;

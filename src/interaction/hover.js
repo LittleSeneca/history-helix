@@ -43,7 +43,7 @@ let _pointerRafId = 0;
 
 const HIT_RADIUS = 20;
 const HIT_RADIUS_SQ = HIT_RADIUS * HIT_RADIUS;
-const STRAND_HIT_CSS_PX = 4.5;
+const STRAND_HIT_CSS_PX = 8.5;
 
 // ── Initialization ──────────────────────────────────────────
 
@@ -185,7 +185,7 @@ export function hitTestEvent(px, py, opts = {}) {
   return null;
 }
 
-export function pickStrandIndex(px, py) {
+export function pickStrandIndex(px, py, hitRadiusPx = STRAND_HIT_CSS_PX) {
   if (!_geometry || _strands.length === 0 || !_canvas) return -1;
 
   const vw = _canvas.clientWidth || window.innerWidth;
@@ -194,7 +194,7 @@ export function pickStrandIndex(px, py) {
 
   const cam = getCamera();
   const mask = getVisibleThreadTypeMask();
-  return pickStrandAtScreen3D(_geometry, cam, px, py, STRAND_HIT_CSS_PX, mask);
+  return pickStrandAtScreen3D(_geometry, cam, px, py, hitRadiusPx, mask);
 }
 
 export function pickStrand(px, py) {

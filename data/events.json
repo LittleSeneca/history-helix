@@ -6086,9 +6086,9 @@
       "sitelinks": 24,
       "qid": "Q1333898",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1333898",
-      "parentQid": "Q306928",
-      "parentType": "dynasties",
-      "parentName": "Eastern Jin dynasty",
+      "parentQid": "Q836209",
+      "parentType": "people",
+      "parentName": "Xie An",
       "parentProp": "P710"
     },
     {
@@ -7106,9 +7106,9 @@
       "sitelinks": 11,
       "qid": "Q4871254",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4871254",
-      "parentQid": "Q9683",
-      "parentType": "dynasties",
-      "parentName": "Tang dynasty",
+      "parentQid": "Q1133757",
+      "parentType": "people",
+      "parentName": "Dou Jiande",
       "parentProp": "P710"
     },
     {
@@ -8294,9 +8294,9 @@
       "sitelinks": 17,
       "qid": "Q961243",
       "sourceUrl": "https://www.wikidata.org/wiki/Q961243",
-      "parentQid": "Q107299",
-      "parentType": "countries",
-      "parentName": "Kingdom of Northumbria",
+      "parentQid": "Q2563177",
+      "parentType": "people",
+      "parentName": "Bridei III",
       "parentProp": "P710"
     },
     {
@@ -12073,7 +12073,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q3636411",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3636411"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q3636411",
+      "parentQid": "Q2618807",
+      "parentType": "people",
+      "parentName": "Owain Gwynedd",
+      "parentProp": "P710"
     },
     {
       "id": "bcaa1dbdf6a8",
@@ -12623,7 +12627,11 @@
       "category": "war",
       "sitelinks": 8,
       "qid": "Q22935722",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q22935722"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q22935722",
+      "parentQid": "Q285519",
+      "parentType": "people",
+      "parentName": "As-Salih Ismail al-Malik",
+      "parentProp": "P710"
     },
     {
       "id": "764f8bed6a9a",
@@ -12695,7 +12703,11 @@
       "category": "war",
       "sitelinks": 8,
       "qid": "Q73140",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q73140"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q73140",
+      "parentQid": "Q73539",
+      "parentType": "people",
+      "parentName": "Shunkan",
+      "parentProp": "P710"
     },
     {
       "id": "ac017e791b6e",
@@ -20291,7 +20303,11 @@
       "category": "war",
       "sitelinks": 13,
       "qid": "Q1156907",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1156907"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1156907",
+      "parentQid": "Q1347396",
+      "parentType": "people",
+      "parentName": "Nils Dacke",
+      "parentProp": "P138"
     },
     {
       "id": "f7d731b10e17",
@@ -20703,7 +20719,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q4871846",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q4871846"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q4871846",
+      "parentQid": "Q1202670",
+      "parentType": "people",
+      "parentName": "Saitō Dōsan",
+      "parentProp": "P710"
     },
     {
       "id": "ce48f2c3f8bd",
@@ -21411,7 +21431,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q2901847",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2901847"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2901847",
+      "parentQid": "Q2446917",
+      "parentType": "people",
+      "parentName": "Oda Nobutada",
+      "parentProp": "P710"
     },
     {
       "id": "cdb484e0355a",
@@ -21475,7 +21499,11 @@
       "category": "politics",
       "sitelinks": 20,
       "qid": "Q2470144",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2470144"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2470144",
+      "parentQid": "Q3777403",
+      "parentType": "people",
+      "parentName": "Ferhad Paşa",
+      "parentProp": "P138"
     },
     {
       "id": "c329e2545ea0",
@@ -24040,20 +24068,6 @@
       "sourceUrl": "https://www.wikidata.org/wiki/Q551302"
     },
     {
-      "id": "b0816855113b",
-      "title": "Philosophiæ Naturalis Principia Mathematica",
-      "year": 1687,
-      "precision": "prec9",
-      "category": "science",
-      "sitelinks": 80,
-      "qid": "Q205921",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q205921",
-      "parentQid": "Q935",
-      "parentType": "people",
-      "parentName": "Isaac Newton",
-      "parentProp": "P50"
-    },
-    {
       "id": "4d9ac2a154f6",
       "title": "Treaty of Bakhchisarai",
       "year": 1681,
@@ -24166,6 +24180,20 @@
       "parentType": "wars",
       "parentName": "Great Turkish War",
       "parentProp": "P361"
+    },
+    {
+      "id": "b0816855113b",
+      "title": "Philosophiæ Naturalis Principia Mathematica",
+      "year": 1687,
+      "precision": "prec9",
+      "category": "science",
+      "sitelinks": 80,
+      "qid": "Q205921",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q205921",
+      "parentQid": "Q935",
+      "parentType": "people",
+      "parentName": "Isaac Newton",
+      "parentProp": "P50"
     },
     {
       "id": "90df96fe53a2",
@@ -25012,10 +25040,10 @@
       "sitelinks": 18,
       "qid": "Q1435156",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1435156",
-      "parentQid": "Q45",
-      "parentType": "countries",
-      "parentName": "Portugal",
-      "parentProp": "P710"
+      "parentQid": "Q609058",
+      "parentType": "people",
+      "parentName": "John Methuen",
+      "parentProp": "P138"
     },
     {
       "id": "95a9edbddce8",
@@ -28816,10 +28844,10 @@
       "sitelinks": 11,
       "qid": "Q3536706",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3536706",
-      "parentQid": "Q161885",
-      "parentType": "countries",
-      "parentName": "Kingdom of Great Britain",
-      "parentProp": "P17"
+      "parentQid": "Q333449",
+      "parentType": "people",
+      "parentName": "William Eden, 1st Baron Auckland",
+      "parentProp": "P138"
     },
     {
       "id": "4eab95a3e950",
@@ -33701,7 +33729,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q1430912",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1430912"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1430912",
+      "parentQid": "Q67221",
+      "parentType": "people",
+      "parentName": "Karl Gützlaff",
+      "parentProp": "P710"
     },
     {
       "id": "e5d210015fe3",
@@ -35848,10 +35880,10 @@
       "sitelinks": 20,
       "qid": "Q1152440",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1152440",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P17"
+      "parentQid": "Q454069",
+      "parentType": "people",
+      "parentName": "George Pickett",
+      "parentProp": "P138"
     },
     {
       "id": "57d8c104324a",
@@ -38060,10 +38092,10 @@
       "sitelinks": 20,
       "qid": "Q10858948",
       "sourceUrl": "https://www.wikidata.org/wiki/Q10858948",
-      "parentQid": "Q34266",
-      "parentType": "countries",
-      "parentName": "Russian Empire",
-      "parentProp": "P17"
+      "parentQid": "Q502130",
+      "parentType": "people",
+      "parentName": "Andrei Zhelyabov",
+      "parentProp": "P710"
     },
     {
       "id": "972009c1dfba",
@@ -38582,10 +38614,10 @@
       "sitelinks": 14,
       "qid": "Q763104",
       "sourceUrl": "https://www.wikidata.org/wiki/Q763104",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P17"
+      "parentQid": "Q1506805",
+      "parentType": "people",
+      "parentName": "Henry Laurens Dawes",
+      "parentProp": "P138"
     },
     {
       "id": "c78e82115afb",
@@ -39312,9 +39344,9 @@
       "sitelinks": 15,
       "qid": "Q1999889",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1999889",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
+      "parentQid": "Q927043",
+      "parentType": "people",
+      "parentName": "Pascual Cervera y Topete",
       "parentProp": "P710"
     },
     {
@@ -39368,10 +39400,10 @@
       "sitelinks": 11,
       "qid": "Q8022766",
       "sourceUrl": "https://www.wikidata.org/wiki/Q8022766",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P17"
+      "parentQid": "Q1093714",
+      "parentType": "people",
+      "parentName": "Josephus Daniels",
+      "parentProp": "P710"
     },
     {
       "id": "fea1565039f7",
@@ -39686,10 +39718,10 @@
       "sitelinks": 44,
       "qid": "Q688605",
       "sourceUrl": "https://www.wikidata.org/wiki/Q688605",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P17"
+      "parentQid": "Q494455",
+      "parentType": "people",
+      "parentName": "Orville Wright",
+      "parentProp": "wikidata-creator-hint"
     },
     {
       "id": "ffac6177faa4",
@@ -44986,10 +45018,10 @@
       "sitelinks": 20,
       "qid": "Q244926",
       "sourceUrl": "https://www.wikidata.org/wiki/Q244926",
-      "parentQid": "Q188712",
-      "parentType": "countries",
-      "parentName": "Empire of Japan",
-      "parentProp": "P17"
+      "parentQid": "Q385236",
+      "parentType": "people",
+      "parentName": "Shūmei Ōkawa",
+      "parentProp": "P710"
     },
     {
       "id": "daf9fdce2e90",
@@ -48944,10 +48976,10 @@
       "sitelinks": 32,
       "qid": "Q1130522",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1130522",
-      "parentQid": "Q29",
-      "parentType": "countries",
-      "parentName": "Spain",
-      "parentProp": "P17"
+      "parentQid": "Q366399",
+      "parentType": "people",
+      "parentName": "Ewen Montagu",
+      "parentProp": "P710"
     },
     {
       "id": "3af2e39cc3c4",
@@ -52744,10 +52776,10 @@
       "sitelinks": 159,
       "qid": "Q466",
       "sourceUrl": "https://www.wikidata.org/wiki/Q466",
-      "parentQid": "Q42944",
-      "parentType": "institutions",
-      "parentName": "CERN",
-      "parentProp": "wikidata-landmark-hint"
+      "parentQid": "Q80",
+      "parentType": "people",
+      "parentName": "Tim Berners-Lee",
+      "parentProp": "P61"
     },
     {
       "id": "f9290639f2bf",
@@ -52806,6 +52838,6 @@
       "parentProp": "P17"
     }
   ],
-  "linkedEvents": 3188,
+  "linkedEvents": 3196,
   "totalEvents": 4005
 }

@@ -7,7 +7,7 @@
 
 // Per-category [floor, ceiling] sitelink ranges grounded in data/*.json distributions
 export const PROMINENCE_RANGES = {
-  people:       { min: 25, max: 300 },
+  people:       { min: 10, max: 300 },
   crises:       { min: 8,  max: 130 }, // Black Death (130) = 1.00
   wars:         { min: 12, max: 220 }, // WWI (267), WWII (292) = 1.00; Hundred Years' War (128) = 0.56
   countries:    { min: 15, max: 255 }, // Roman Empire (210) = 0.81; major modern states = 1.00

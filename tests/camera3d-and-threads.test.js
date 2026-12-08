@@ -269,4 +269,53 @@ describe("universal thread types & 3D filtered picking", () => {
     expect(THREAD_TYPES.length).toBe(7);
     expect(ALL_THREAD_TYPES_MASK).toBe(0b1111111);
   });
+
+  it("buildStrandGeometry emits valid 3D bounding spheres and fast pickStrandAtScreen3D scales cleanly", () => {
+    const people = Array.from({ length: 12000 }, (_, i) => {
+      const birth = 1850 + (i % 100);
+      return {
+        id: `p-${i}`,
+        qid: `Q${100000 + i}`,
+        name: `Person ${i}`,
+        birth,
+        death: birth + 55 + (i % 35),
+        sitelinks: 12 + (i % 40),
+      };
+    });
+    const { strands } = peopleStrands(people, tMin, tMax, 1150);
+    const geom = buildStrandGeometry(strands);
+
+    expect(geom.strandSpheres).toBeInstanceOf(Float32Array);
+    expect(geom.strandSpheres.length).toBe(strands.length * 4);
+    for (let i = 0; i < 200; i++) {
+      expect(geom.strandSpheres[i * 4 + 3]).toBeGreaterThan(0);
+    }
+
+    const idx = 42;
+    const pMid = Math.floor((geom.offsets[idx] + geom.offsets[idx + 1]) / 2);
+    const wx = geom.coords3D[pMid * 3];
+    const wy = geom.coords3D[pMid * 3 + 1];
+    const wz = geom.coords3D[pMid * 3 + 2];
+
+    const cam = {
+      rot: buildRotationMatrix(DEFAULT_YAW, DEFAULT_PITCH),
+      tx: wx,
+      ty: wy,
+      tz: wz,
+      zoom: 0.6,
+      screenW: 1200,
+      screenH: 800,
+      perspective: true,
+      focalDist: computeFocalDistance(1200, 800, 0.6),
+      sceneRadius: 4000,
+    };
+    const sp = projectPoint3D(wx, wy, wz, cam);
+
+    const t0 = performance.now();
+    const picked = pickStrandAtScreen3D(geom, cam, sp.x, sp.y, 12, ALL_THREAD_TYPES_MASK);
+    const dt = performance.now() - t0;
+
+    expect(picked).toBeGreaterThanOrEqual(0);
+    expect(dt).toBeLessThan(60);
+  });
 });

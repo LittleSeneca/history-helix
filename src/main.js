@@ -8,6 +8,7 @@
 import { loadDemographics, loadPeople, loadThreads, loadEventsData, pop } from "./data/load.js";
 import { peopleStrands, threadStrands } from "./geometry/coil.js";
 import { buildStrandGeometry, sampleStrand3DAtU } from "./geometry/strand-geometry.js";
+import { projectPoint3D } from "./geometry/camera3d.js";
 import {
   initStrandRenderer,
   invalidateStaticPaths,
@@ -85,11 +86,13 @@ let strandHandle = null;
 let strandGeom = null;
 let strandData = [];
 let dotCatalog = [];
+let childEventsByStrand = new Map();
 let threadCounts = {};
 let demographicsReady = false;
 let panel = null;
 let wikiPanel = null;
 let _pickingSettleTimer = null;
+let _strandAtPointerDown = -1;
 
 // ── Dirty-flag rAF render scheduler ─────────────────────────
 
@@ -357,6 +360,7 @@ function _openStrandWiki(strandIdx) {
   const color = typeColorAt(s.type || "people", s._paletteIdx ?? 0, getColorMode());
   const midU = (s.u0 + s.u1) * 0.5;
   const pt = strandGeom ? sampleStrand3DAtU(strandGeom, strandData, strandIdx, midU) : null;
+  const childEvents = (childEventsByStrand.get(strandIdx) || []).slice(0, 12);
   _openEventWiki({
     id: `strand-${ent.qid || strandIdx}`,
     title: ent.name,
@@ -371,6 +375,7 @@ function _openStrandWiki(strandIdx) {
     parentStrandIdx: strandIdx,
     parentLinked: false,
     parentName: ent.name,
+    childEvents,
     wx: pt?.x,
     wy: pt?.y,
     wz: pt?.z,
@@ -393,6 +398,9 @@ async function init() {
         _openStrandWiki(ev.parentStrandIdx);
       }
     },
+    onOpenEvent: (ev) => {
+      _openEventWiki(ev);
+    },
   });
   _wireCameraControls();
 
@@ -412,7 +420,31 @@ async function init() {
   window.__getVisibleThreadMask = () => getVisibleThreadTypeMask();
   window.__getColorMode = () => getColorMode();
   window.__openWikiForEvent = (ev) => _openEventWiki(ev);
+  window.__openStrandWiki = (idx) => _openStrandWiki(idx);
   window.__closeWikiPanel = () => wikiPanel?.close();
+  window.__pickStrandAt = (px, py, hitRadius) => pickStrandIndex(px, py, hitRadius);
+  window.__findStrandIndexByName = (name) => {
+    const q = String(name || "").toLowerCase();
+    let best = -1;
+    let bestSl = -1;
+    for (let i = 0; i < strandData.length; i++) {
+      const ent = strandData[i].entity || strandData[i].person;
+      if (!ent || !ent.name) continue;
+      if (ent.name.toLowerCase() === q && (ent.sitelinks || 0) > bestSl) {
+        best = i;
+        bestSl = ent.sitelinks || 0;
+      }
+    }
+    return best;
+  };
+  window.__projectStrandPoint = (strandIdx, frac = 0.5) => {
+    const s = strandData[strandIdx];
+    if (!s || !strandGeom) return null;
+    const uVal = s.u0 + (s.u1 - s.u0) * Math.max(0, Math.min(1, frac));
+    const pt = sampleStrand3DAtU(strandGeom, strandData, strandIdx, uVal);
+    if (!pt) return null;
+    return projectPoint3D(pt.x, pt.y, pt.z, viewport.getCamera());
+  };
 
   viewport.onUpdate(
     () => {
@@ -440,15 +472,29 @@ async function init() {
   });
 
   viewport.wireCanvas(canvas);
+  viewport.onCanvasPointerDown(() => {
+    _strandAtPointerDown = getHoveredIndex();
+  });
   viewport.onCanvasClick((px, py) => {
     const ev = hitTestEvent(px, py, { includeLabels: true });
     if (ev) {
+      _strandAtPointerDown = -1;
       _openEventWiki(ev);
       return;
     }
-    // Clicking directly on a duration line (e.g. Black Death, United States, Gutenberg)
-    // opens its live Wikipedia article as well.
-    const sIdx = pickStrandIndex(px, py);
+    // Clicking directly on ANY 3D thread line (people, countries, wars, dynasties,
+    // movements, institutions, crises like Black Death) opens its live Wikipedia article.
+    // Use a generous 12 px hit radius and fall back to the hovered thread locked at
+    // pointerdown so tiny hand jitter never misses a highlighted line.
+    let sIdx = pickStrandIndex(px, py, 12);
+    if (sIdx < 0 && _strandAtPointerDown >= 0 && _strandAtPointerDown < strandData.length) {
+      const mask = getVisibleThreadTypeMask();
+      const sTypeIdx = strandData[_strandAtPointerDown]?.typeIdx ?? 0;
+      if ((mask & (1 << sTypeIdx)) !== 0) {
+        sIdx = _strandAtPointerDown;
+      }
+    }
+    _strandAtPointerDown = -1;
     if (sIdx >= 0) {
       _openStrandWiki(sIdx);
     }
@@ -667,8 +713,23 @@ async function init() {
     setStrandGeometry(geom);
   }
 
-  // Build unified 8,200+ dot 3D zoom-progressive catalog anchored onto parent strands
+  // Build unified discrete-event 3D zoom-progressive catalog anchored onto parent strands
   dotCatalog = buildDotCatalog(eventsRes.events, threads, strandData, geom);
+  childEventsByStrand = new Map();
+  for (let i = 0; i < dotCatalog.length; i++) {
+    const d = dotCatalog[i];
+    if (d.parentLinked && d.parentStrandIdx >= 0) {
+      let list = childEventsByStrand.get(d.parentStrandIdx);
+      if (!list) {
+        list = [];
+        childEventsByStrand.set(d.parentStrandIdx, list);
+      }
+      list.push(d);
+    }
+  }
+  for (const list of childEventsByStrand.values()) {
+    list.sort((a, b) => (b.prom || 0) - (a.prom || 0) || a.year - b.year);
+  }
   window.__totalDotCatalog = dotCatalog.length;
   window.__dotCatalog = dotCatalog;
   window.__linkedDotCount = dotCatalog.filter((d) => d.parentLinked).length;
