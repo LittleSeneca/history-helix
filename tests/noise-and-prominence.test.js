@@ -140,19 +140,20 @@ describe("organic 3D noise & historical turbulence", () => {
   });
 });
 
-describe("zoom-progressive dot LOD (bigger events appear further out)", () => {
-  it("assigns strictly lower appearZoom to larger events than smaller events", () => {
-    const zWW2 = dotAppearZoom(dotProminence({ sitelinks: 292, category: "war" }));
-    const zBlackDeath = dotAppearZoom(dotProminence({ sitelinks: 130, category: "disaster" }));
+describe("zoom-progressive discrete dot LOD (bigger events appear further out)", () => {
+  it("assigns strictly lower appearZoom to larger discrete events than smaller events", () => {
+    const z911 = dotAppearZoom(dotProminence({ sitelinks: 172, category: "disaster" }));
+    const zRelativity = dotAppearZoom(dotProminence({ sitelinks: 130, category: "science" }));
     const zWaterloo = dotAppearZoom(dotProminence({ sitelinks: 95, category: "war" }));
     const zHastings = dotAppearZoom(dotProminence({ sitelinks: 50, category: "war" }));
     const zMinor = dotAppearZoom(dotProminence({ sitelinks: 10, category: "war" }));
 
-    // Seismic landmarks visible at or below 1× overview
-    expect(zWW2).toBeLessThanOrEqual(1.0);
-    expect(zBlackDeath).toBeLessThanOrEqual(1.0);
+    // Seismic discrete landmarks visible at or below 1× overview
+    expect(z911).toBeLessThanOrEqual(1.0);
+    expect(zRelativity).toBeLessThanOrEqual(1.0);
     // Monotonic progressive disclosure as zoom increases
-    expect(zWW2).toBeLessThan(zWaterloo);
+    expect(z911).toBeLessThan(zWaterloo);
+    expect(zRelativity).toBeLessThan(zWaterloo);
     expect(zWaterloo).toBeLessThan(zHastings);
     expect(zHastings).toBeLessThan(zMinor);
     // Smallest events remain hidden until deep zoom
@@ -169,23 +170,24 @@ describe("zoom-progressive dot LOD (bigger events appear further out)", () => {
     expect(dotFadeAtZoom(4.0, az)).toBe(1);
   });
 
-  it("buildDotCatalog merges & deduplicates events + thread milestones sorted by appearZoom", () => {
+  it("buildDotCatalog includes ONLY discrete events and excludes countries & unfolding crises (lines, not dots)", () => {
     const events = [
       { id: "e1", title: "World War I", year: 1918, category: "war", sitelinks: 265, qid: "Q361" },
-      { id: "e2", title: "Minor Skirmish", year: 1312, category: "war", sitelinks: 10, qid: "Q999999" },
+      { id: "e2", title: "Printing press", year: 1440, category: "science", sitelinks: 80, qid: "Q144334" },
+      { id: "e3", title: "Minor Skirmish", year: 1312, category: "war", sitelinks: 10, qid: "Q999999" },
     ];
     const threads = [
-      { name: "World War I", qid: "Q361", type: "wars", start: 1914, end: 1918, sitelinks: 267 }, // dup QID
+      { name: "World War I", qid: "Q361", type: "wars", start: 1914, end: 1918, sitelinks: 267 },
       { name: "Black Death", qid: "Q42005", type: "crises", start: 1346, end: 1352, sitelinks: 130 },
+      { name: "United States", qid: "Q30", type: "countries", start: 1784, end: 2026, ongoing: true, sitelinks: 420 },
       { name: "Tang dynasty", qid: "Q9683", type: "dynasties", start: 618, end: 907, sitelinks: 128 },
     ];
     const cat = buildDotCatalog(events, threads);
-    expect(cat.length).toBe(4); // Q361 deduplicated
-    for (let i = 1; i < cat.length; i++) {
-      expect(cat[i].appearZoom).toBeGreaterThanOrEqual(cat[i - 1].appearZoom);
-    }
-    // Minor Skirmish appears last (requires highest zoom)
-    expect(cat[cat.length - 1].title).toBe("Minor Skirmish");
+    // Countries, dynasties, multi-year wars, and unfolding crises (Black Death) must NOT become dots
+    expect(cat.length).toBe(2);
+    expect(cat.map((d) => d.title)).toEqual(["Printing press", "Minor Skirmish"]);
+    expect(cat.some((d) => d.qid === "Q30" || d.qid === "Q42005" || d.qid === "Q361")).toBe(false);
+    expect(cat[0].appearZoom).toBeLessThan(cat[1].appearZoom);
   });
 
   it("anchors linked events bit-exact onto their parent 3D strand lines (Gutenberg, Michelangelo, USA)", () => {

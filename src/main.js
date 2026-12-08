@@ -7,7 +7,7 @@
 
 import { loadDemographics, loadPeople, loadThreads, loadEventsData, pop } from "./data/load.js";
 import { peopleStrands, threadStrands } from "./geometry/coil.js";
-import { buildStrandGeometry } from "./geometry/strand-geometry.js";
+import { buildStrandGeometry, sampleStrand3DAtU } from "./geometry/strand-geometry.js";
 import {
   initStrandRenderer,
   invalidateStaticPaths,
@@ -27,6 +27,7 @@ import * as viewport from "./interaction/viewport.js";
 import {
   initHover,
   hitTestEvent,
+  pickStrandIndex,
   setEventAnchors,
   setCanvasDotAnchors,
   setStrands,
@@ -69,6 +70,7 @@ import {
   updateLegend,
 } from "./ui/panel.js";
 import { createWikiPanel } from "./ui/wiki-panel.js";
+import { typeColorAt } from "./render/palette.js";
 import { SPREAD, THREAD_TYPES, THREAD_TYPE_BY_ID } from "./config.js";
 
 // ── DOM refs ────────────────────────────────────────────────
@@ -80,6 +82,7 @@ const ctx = canvas.getContext("2d");
 // ── State ───────────────────────────────────────────────────
 
 let strandHandle = null;
+let strandGeom = null;
 let strandData = [];
 let dotCatalog = [];
 let threadCounts = {};
@@ -346,6 +349,34 @@ function _openEventWiki(event) {
   scheduleRender({ overlay: true, canvas: true });
 }
 
+function _openStrandWiki(strandIdx) {
+  const s = strandData[strandIdx];
+  if (!s) return;
+  const ent = s.entity || s.person;
+  if (!ent) return;
+  const color = typeColorAt(s.type || "people", s._paletteIdx ?? 0, getColorMode());
+  const midU = (s.u0 + s.u1) * 0.5;
+  const pt = strandGeom ? sampleStrand3DAtU(strandGeom, strandData, strandIdx, midU) : null;
+  _openEventWiki({
+    id: `strand-${ent.qid || strandIdx}`,
+    title: ent.name,
+    year: ent.start ?? ent.birth,
+    endYear: ent.end ?? ent.death,
+    ongoing: Boolean(ent.ongoing),
+    category: s.type || "people",
+    threadType: s.type || "people",
+    color,
+    qid: ent.qid || "",
+    sourceUrl: ent.sourceUrl || "",
+    parentStrandIdx: strandIdx,
+    parentLinked: false,
+    parentName: ent.name,
+    wx: pt?.x,
+    wy: pt?.y,
+    wz: pt?.z,
+  });
+}
+
 // ── Bootstrap ───────────────────────────────────────────────
 
 async function init() {
@@ -358,29 +389,8 @@ async function init() {
       jumpToEvent(ev, { minZoomRatio: 5 });
     },
     onOpenParent: (ev) => {
-      if (ev.parentStrandIdx >= 0 && strandData[ev.parentStrandIdx]) {
-        const s = strandData[ev.parentStrandIdx];
-        const ent = s.entity || s.person;
-        if (ent) {
-          _openEventWiki({
-            id: `parent-${ent.qid || ev.parentStrandIdx}`,
-            title: ent.name,
-            year: ent.start ?? ent.birth,
-            endYear: ent.end ?? ent.death,
-            ongoing: Boolean(ent.ongoing),
-            category: s.type,
-            threadType: s.type,
-            color: ev.color,
-            qid: ent.qid || ev.parentQid || "",
-            sourceUrl: ent.sourceUrl || "",
-            parentStrandIdx: ev.parentStrandIdx,
-            parentLinked: false,
-            parentName: ent.name,
-            wx: ev.wx,
-            wy: ev.wy,
-            wz: ev.wz,
-          });
-        }
+      if (ev.parentStrandIdx >= 0) {
+        _openStrandWiki(ev.parentStrandIdx);
       }
     },
   });
@@ -434,6 +444,13 @@ async function init() {
     const ev = hitTestEvent(px, py, { includeLabels: true });
     if (ev) {
       _openEventWiki(ev);
+      return;
+    }
+    // Clicking directly on a duration line (e.g. Black Death, United States, Gutenberg)
+    // opens its live Wikipedia article as well.
+    const sIdx = pickStrandIndex(px, py);
+    if (sIdx >= 0) {
+      _openStrandWiki(sIdx);
     }
   });
 
@@ -644,6 +661,7 @@ async function init() {
   let geom = null;
   if (strandData.length > 0) {
     geom = buildStrandGeometry(strandData);
+    strandGeom = geom;
     strandHandle = initStrandRenderer(geom);
     setStrands(strandData);
     setStrandGeometry(geom);

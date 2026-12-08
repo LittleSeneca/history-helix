@@ -1,17 +1,17 @@
-// Zoom-progressive 3D historical dot catalog & Canvas renderer.
+// Zoom-progressive 3D discrete event dot catalog & Canvas renderer.
 //
-// Indexes ALL ~8,200 historical events (point events from events.json + deduped
-// duration milestones from threads.json) onto their ACTUAL parent 3D strand lines:
-//   - Wikidata-linked point events (e.g. Printing press → Johannes Gutenberg,
-//     Sistine Chapel ceiling → Michelangelo, Mona Lisa → Leonardo da Vinci,
-//     September 11 attacks & Apollo 11 → United States, Battle of Gettysburg →
-//     American Civil War) sit bit-exact (0.000 px offset) on their parent strand's
-//     rendered 3D polyline via `sampleStrand3DAtU()`.
-//   - Duration milestones sit bit-exact on their own thread strand's origin point.
-//   - Each dot inherits its parent thread's category visibility and tonal color shade
-//     within that thread type's 16-shade color range.
-//   - Sorted ascending by continuous `appearZoom` so bigger events appear far out
-//     and smaller events smoothly fade in as you zoom closer (up to 400×).
+// Visual grammar:
+//   - LINES (strands) = entities & processes that unfold over time (people, countries,
+//     dynasties, movements, institutions, multi-year wars, unfolding crises/pandemics
+//     such as the Black Death or COVID-19).
+//   - DOTS = ONLY discrete point-in-time events (inventions like Printing press,
+//     scientific breakthroughs like Special/General relativity, masterpieces like
+//     Mona Lisa & Sistine Chapel ceiling, acute disasters/attacks like September 11
+//     attacks & Chernobyl, battles, treaties, spaceflights, elections).
+//
+// Each discrete dot sits bit-exact (0.000 px offset) on its parent 3D strand's
+// rendered polyline via `sampleStrand3DAtU()`, inherits its parent line's category
+// visibility and 16-shade tonal color, and blooms smoothly as you zoom in (1× → 400×).
 
 import { noisyPointOnSurface3D, u as toU, spreadScale } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
@@ -88,21 +88,33 @@ function _findFallbackStrand(strands, byType, typeIdx, up, hash) {
 }
 
 /**
- * Build the unified 3D dot catalog from point events + deduped universal threads,
- * anchored directly onto their parent 3D strands when `strands` and `geom` are given.
+ * Build the unified 3D discrete-event dot catalog, anchored directly onto their
+ * parent 3D strand lines when `strands` and `geom` are given.
+ *
+ * Duration threads (countries, dynasties, movements, institutions, multi-year wars,
+ * and unfolding crises like the Black Death) are NEVER turned into dots — they live
+ * strictly as 3D lines; only discrete point events become dots.
  *
  * Sorted ascending by `appearZoom` for instant early-exit rendering.
  *
  * @param {object[]} events
- * @param {object[]} threads
+ * @param {object[]} [threads=[]] - duration threads (used only to exclude duration QIDs from dots)
  * @param {object[]} [strands=[]]
  * @param {object|null} [geom=null]
- * @returns {object[]} sorted catalog of dot descriptors
+ * @returns {object[]} sorted catalog of discrete event dot descriptors
  */
 export function buildDotCatalog(events = [], threads = [], strands = [], geom = null) {
   const raw = [];
   const seenQids = new Set();
   const seenTitles = new Set();
+
+  // Exclude any entity represented as a duration thread line (countries, dynasties,
+  // movements, institutions, multi-year wars, unfolding crises like Black Death)
+  const durationThreadQids = new Set();
+  for (let i = 0; i < threads.length; i++) {
+    const t = threads[i];
+    if (t && t.qid) durationThreadQids.add(t.qid);
+  }
 
   // Build QID -> strandIndex lookup (and per-type contemporaneous fallback lists)
   const strandIdxByQid = new Map();
@@ -118,6 +130,8 @@ export function buildDotCatalog(events = [], threads = [], strands = [], geom = 
         if (prev === undefined || (s.sitelinks || 0) > (strands[prev].sitelinks || 0)) {
           strandIdxByQid.set(qid, i);
         }
+        // Non-people strands are duration lines, never dots
+        if (s.typeIdx > 0) durationThreadQids.add(qid);
       }
       if (s.typeIdx >= 0 && s.typeIdx < fallbackByType.length) {
         fallbackByType[s.typeIdx].push(i);
@@ -129,12 +143,17 @@ export function buildDotCatalog(events = [], threads = [], strands = [], geom = 
     }
   }
 
-  // 1. Canonical point-in-time events (events.json)
+  // Discrete point-in-time events ONLY (events.json)
   for (let i = 0; i < events.length; i++) {
     const e = events[i];
     if (!e || e.year == null || e.year < tMin || e.year > tMax) continue;
+    if (e.qid && durationThreadQids.has(e.qid)) continue;
+    if (e.qid && seenQids.has(e.qid)) continue;
+    const lower = (e.title || "").toLowerCase();
+    if (!lower || seenTitles.has(lower)) continue;
+
     if (e.qid) seenQids.add(e.qid);
-    if (e.title) seenTitles.add(e.title.toLowerCase());
+    seenTitles.add(lower);
 
     const cat = e.category || "politics";
     const defaultTypeIdx = EVENT_CAT_TO_TYPE_IDX[cat] ?? 1;
@@ -156,47 +175,10 @@ export function buildDotCatalog(events = [], threads = [], strands = [], geom = 
       qid: e.qid || "",
       rawParentQid: e.parentQid || "",
       sourceUrl: e.sourceUrl || `https://www.wikidata.org/wiki/${e.qid || ""}`,
-      isMilestone: false,
     });
   }
 
-  // 2. Deduped duration milestones from universal threads (threads.json)
-  for (let i = 0; i < threads.length; i++) {
-    const t = threads[i];
-    if (!t || t.start == null || t.start < tMin || t.start > tMax) continue;
-    if (t.qid && seenQids.has(t.qid)) continue;
-    const lower = (t.name || "").toLowerCase();
-    if (!lower || seenTitles.has(lower)) continue;
-
-    const typeMeta = THREAD_TYPE_BY_ID[t.type];
-    if (!typeMeta || typeMeta.index === 0) continue; // skip people (27.9k threads)
-
-    if (t.qid) seenQids.add(t.qid);
-    seenTitles.add(lower);
-
-    const cat = THREAD_TYPE_TO_EVENT_CAT[t.type] || "politics";
-    const pIdx = colorIndex({ name: t.name, start: t.start, sourceUrl: t.sourceUrl });
-
-    raw.push({
-      id: `tm-${t.qid || i}`,
-      title: t.name,
-      year: t.start,
-      endYear: t.end,
-      ongoing: Boolean(t.ongoing),
-      category: cat,
-      threadType: t.type,
-      typeIdx: typeMeta.index,
-      colorType: t.type,
-      paletteIdx: pIdx,
-      sitelinks: t.sitelinks || 12,
-      qid: t.qid || "",
-      rawParentQid: t.qid || "",
-      sourceUrl: t.sourceUrl || `https://www.wikidata.org/wiki/${t.qid || ""}`,
-      isMilestone: true,
-    });
-  }
-
-  // 3. Anchor every dot onto its parent 3D strand line & compute prominence / appearZoom
+  // Anchor every discrete event dot onto its parent 3D strand line & compute prominence / appearZoom
   const catalog = new Array(raw.length);
   for (let i = 0; i < raw.length; i++) {
     const item = raw[i];
@@ -214,14 +196,8 @@ export function buildDotCatalog(events = [], threads = [], strands = [], geom = 
     let p3 = null;
 
     if (hasGeom) {
-      // Priority 1: Event itself IS a strand (e.g. Black Death, WWII, French Revolution)
-      // Priority 2: Event's Wikidata-linked parent strand (e.g. Gutenberg, Michelangelo, USA)
       let matchedIdx = -1;
-      let isSelfMatch = false;
-      if (item.qid && strandIdxByQid.has(item.qid)) {
-        matchedIdx = strandIdxByQid.get(item.qid);
-        isSelfMatch = true;
-      } else if (item.rawParentQid && strandIdxByQid.has(item.rawParentQid)) {
+      if (item.rawParentQid && strandIdxByQid.has(item.rawParentQid)) {
         matchedIdx = strandIdxByQid.get(item.rawParentQid);
       }
 
@@ -232,12 +208,12 @@ export function buildDotCatalog(events = [], threads = [], strands = [], geom = 
         parentName = ps.entity?.name || ps.person?.name || "";
         parentQid = ps.entity?.qid || ps.person?.qid || "";
         parentType = ps.type || colorType;
-        parentLinked = !isSelfMatch && !item.isMilestone && Boolean(parentName);
+        parentLinked = Boolean(parentName);
         typeIdx = ps.typeIdx ?? typeIdx;
         colorType = ps.type || colorType;
         paletteIdx = ps._paletteIdx ?? colorIndex(ps.entity || ps.person);
       } else {
-        // Unlinked minor event: rest visually on an active contemporaneous strand of
+        // Unlinked minor discrete event: rest visually on an active contemporaneous strand of
         // the same category without falsely claiming attribution in tooltips
         const fbIdx = _findFallbackStrand(strands, fallbackByType, typeIdx, up, h);
         if (fbIdx >= 0) {
