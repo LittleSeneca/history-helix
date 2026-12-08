@@ -15,7 +15,7 @@ import { assignTracks, decolideAllLabels } from "./labels.js";
 import { getCamera, getLODThreshold } from "../interaction/viewport.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const SPINE_SAMPLES = 360;
+const SPINE_SAMPLES = 720;
 
 const CATEGORY_COLORS = {
   war: "#e65548",
@@ -367,9 +367,10 @@ function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visible
     }
     circEl.setAttribute("opacity", scale.opacity.toFixed(2));
     circEl.setAttribute("pointer-events", "auto");
+    circEl.style.cursor = "pointer";
     circEl.setAttribute("tabindex", "0");
     circEl.setAttribute("role", "button");
-    circEl.setAttribute("aria-label", `${e.title || "Event"} — ${yearLabel}, ${e.category || ""}`);
+    circEl.setAttribute("aria-label", `${e.title || "Event"} — ${yearLabel}, ${e.category || ""}. Click to read Wikipedia.`);
     circEl.setAttribute("data-event-id", e.id || "");
     circEl.setAttribute("data-category", e.category || "");
     circEl.setAttribute("data-sitelinks", String(e.sitelinks || 0));
@@ -450,8 +451,8 @@ function _cameraShapeKey(cam) {
 function _viewportBucketKey(cam) {
   const ratio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
   const zBucket = Math.round(Math.log2(Math.max(0.25, ratio)) * 4);
-  // Pan step proportional to current view span (~30% of viewport width)
-  const step = Math.max(40, (cam.screenW * 0.3) / Math.max(1e-5, cam.zoom));
+  // Pan step proportional to current view span (~30% of viewport width), scaling down to 2 units at 400×
+  const step = Math.max(2, (cam.screenW * 0.3) / Math.max(1e-5, cam.zoom));
   const bx = Math.round(cam.tx / step);
   const by = Math.round(cam.ty / step);
   const bz = Math.round(cam.tz / step);
@@ -481,6 +482,7 @@ export function drawOverlay(
   const hiddenKey = _hiddenSetKey(hiddenCategories);
   const visibleTypeMask = opts.visibleTypeMask ?? ALL_THREAD_TYPES_MASK;
   const showEvents = opts.showEvents !== false;
+  const selectedEventId = opts.selectedEventId || null;
   const vpBucket = _viewportBucketKey(cam);
 
   if (
@@ -572,10 +574,24 @@ export function drawOverlay(
     evAlpha[i] = item.scale.opacity * (0.46 + 0.54 * (sp.depthNorm * 0.5 + 0.5));
 
     if (sp.visible) {
-      anchorList.push({ event: e, sx: sp.x, sy: sp.y, vz: sp.vz, radius: item.scale.radius });
+      const leftEdge = isLeft ? tx - item.width : tx;
+      const labelBox = {
+        left: leftEdge - 3,
+        right: leftEdge + item.width + 3,
+        top: ly + item.dyTop - 2,
+        bottom: ly + item.dyTop + item.height + 2,
+      };
+      anchorList.push({
+        event: e,
+        sx: sp.x,
+        sy: sp.y,
+        vz: sp.vz,
+        radius: item.scale.radius,
+        labelBox,
+        itemKey: item.key,
+      });
 
       if (needDecollide) {
-        const leftEdge = isLeft ? tx - item.width : tx;
         boxes.push({
           key: item.key,
           left: leftEdge,
@@ -590,6 +606,16 @@ export function drawOverlay(
   if (needDecollide) {
     _lastShifts = decolideAllLabels(boxes);
     _lastCamKey = camKey;
+  }
+
+  // Keep label hit boxes synced with final decollided vertical shifts
+  for (let i = 0; i < anchorList.length; i++) {
+    const a = anchorList[i];
+    const dy = _lastShifts.get(a.itemKey) ?? 0;
+    if (dy !== 0 && a.labelBox) {
+      a.labelBox.top += dy;
+      a.labelBox.bottom += dy;
+    }
   }
 
   for (let i = 0; i < eraCount; i++) {
@@ -636,22 +662,35 @@ export function drawOverlay(
     }
 
     const alpha = evAlpha[i];
+    const isSelected = selectedEventId != null && item.event.id === selectedEventId;
     item.lineEl.setAttribute("points", `${ax.toFixed(1)},${ay.toFixed(1)} ${evElbowX[i].toFixed(1)},${ay.toFixed(1)} ${lx.toFixed(1)},${finalY.toFixed(1)}`);
-    item.lineEl.setAttribute("opacity", (alpha * (0.42 + 0.25 * item.scale.prom)).toFixed(2));
+    item.lineEl.setAttribute("opacity", (isSelected ? 0.95 : alpha * (0.42 + 0.25 * item.scale.prom)).toFixed(2));
 
     if (item.haloEl) {
       item.haloEl.setAttribute("cx", ax.toFixed(1));
       item.haloEl.setAttribute("cy", ay.toFixed(1));
-      item.haloEl.setAttribute("opacity", (alpha * (0.16 + 0.14 * item.scale.prom)).toFixed(2));
+      item.haloEl.setAttribute("r", (isSelected ? item.scale.haloRadius * 1.35 + 4 : item.scale.haloRadius).toFixed(1));
+      item.haloEl.setAttribute("opacity", (isSelected ? 0.42 : alpha * (0.16 + 0.14 * item.scale.prom)).toFixed(2));
     }
 
     item.circEl.setAttribute("cx", ax.toFixed(1));
     item.circEl.setAttribute("cy", ay.toFixed(1));
-    item.circEl.setAttribute("opacity", Math.min(1, alpha * 1.05).toFixed(2));
+    item.circEl.setAttribute("r", (isSelected ? item.scale.radius + 1.6 : item.scale.radius).toFixed(2));
+    if (isSelected) {
+      item.circEl.setAttribute("stroke", "#ffffff");
+      item.circEl.setAttribute("stroke-width", "2.2");
+    } else if (item.scale.prom >= 0.56) {
+      item.circEl.setAttribute("stroke", "#fff8ee");
+      item.circEl.setAttribute("stroke-width", "0.9");
+    } else {
+      item.circEl.removeAttribute("stroke");
+      item.circEl.removeAttribute("stroke-width");
+    }
+    item.circEl.setAttribute("opacity", Math.min(1, isSelected ? 1 : alpha * 1.05).toFixed(2));
 
     item.textEl.setAttribute("x", evTextX[i].toFixed(1));
     item.textEl.setAttribute("y", finalY.toFixed(1));
-    item.textEl.setAttribute("opacity", Math.min(1, alpha * 1.05).toFixed(2));
+    item.textEl.setAttribute("opacity", Math.min(1, isSelected ? 1 : alpha * 1.05).toFixed(2));
   }
 
   window.__lastAnchors = anchorList;

@@ -10,7 +10,7 @@ import { colorIndex, colorAt, typeColorAt, PALETTE_SIZE } from "./palette.js";
 import { createWebGLStrandRenderer } from "./webgl-strands.js";
 import { getCamera } from "../interaction/viewport.js";
 
-const SPINE_SAMPLES = 480;
+const SPINE_SAMPLES = 720;
 const RING_SEGMENTS = 48;
 const GUIDE_RING_YEARS = [-2000, -1000, -500, 1, 500, 1000, 1500, 1800, 1900, 1950, 2000, 2026];
 const STRAND_ALPHA = 0.90;
@@ -285,7 +285,8 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     const pEnd = offsets[i + 1];
     if (pEnd <= pStart + 1) continue;
 
-    let anyOnScreen = false;
+    let minSx = Infinity, maxSx = -Infinity;
+    let minSy = Infinity, maxSy = -Infinity;
     let zSum = 0;
     let visCount = 0;
 
@@ -318,12 +319,18 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
       zSum += vz;
       visCount++;
 
-      if (sx >= -margin && sx <= widthPx + margin && sy >= -margin && sy <= heightPx + margin) {
-        anyOnScreen = true;
-      }
+      if (sx < minSx) minSx = sx;
+      if (sx > maxSx) maxSx = sx;
+      if (sy < minSy) minSy = sy;
+      if (sy > maxSy) maxSy = sy;
     }
 
-    if (!anyOnScreen || visCount < 2) continue;
+    const bboxOnScreen =
+      maxSx >= -margin &&
+      minSx <= widthPx + margin &&
+      maxSy >= -margin &&
+      minSy <= heightPx + margin;
+    if (!bboxOnScreen || visCount < 2) continue;
 
     const zNorm = Math.max(-1, Math.min(1, (zSum / visCount) * invRadius));
     let band = Math.floor(((zNorm + 1) * 0.5) * DEPTH_BANDS_2D);
@@ -349,7 +356,9 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     list.push(i);
   }
 
-  const baseStroke = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8)) * dpr;
+  const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
+  const deepZoomBoost = 0.55 * Math.min(1, Math.log2(Math.max(1, zoomRatio)) / 8.5);
+  const baseStroke = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8) + deepZoomBoost) * dpr;
   const hasNonPeople = (visibleTypeMask & ~1) !== 0;
   const peopleOnly = visibleTypeMask === 1;
   const minorBoost = peopleOnly ? 1.18 : hasNonPeople && colorMode === "type" ? 0.88 : 1.0;
@@ -434,7 +443,9 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode) {
   _cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
   _cacheCtx.clearRect(0, 0, widthPx, heightPx);
 
-  const strokePx = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8)) * dpr;
+  const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
+  const deepZoomBoost = 0.55 * Math.min(1, Math.log2(Math.max(1, zoomRatio)) / 8.5);
+  const strokePx = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8) + deepZoomBoost) * dpr;
 
   let usedWebGL = false;
   if (_webgl && _webgl.isAvailable()) {

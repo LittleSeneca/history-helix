@@ -26,6 +26,7 @@ import { buildTurbulenceCache } from "./geometry/noise.js";
 import * as viewport from "./interaction/viewport.js";
 import {
   initHover,
+  hitTestEvent,
   setEventAnchors,
   setCanvasDotAnchors,
   setStrands,
@@ -36,6 +37,7 @@ import {
   getHoveredEventId,
   onHoverRenderRequest,
   showTooltipForEvent,
+  hideTooltip,
 } from "./interaction/hover.js";
 import {
   toggleThreadType,
@@ -65,6 +67,7 @@ import {
   updateCameraControls,
   updateLegend,
 } from "./ui/panel.js";
+import { createWikiPanel } from "./ui/wiki-panel.js";
 import { SPREAD, THREAD_TYPES, THREAD_TYPE_BY_ID } from "./config.js";
 
 // ── DOM refs ────────────────────────────────────────────────
@@ -81,6 +84,7 @@ let dotCatalog = [];
 let threadCounts = {};
 let demographicsReady = false;
 let panel = null;
+let wikiPanel = null;
 let _pickingSettleTimer = null;
 
 // ── Dirty-flag rAF render scheduler ─────────────────────────
@@ -115,6 +119,7 @@ function _flushRender() {
 
   const visibleMask = getVisibleThreadTypeMask();
   const showEvents = areEventMarkersVisible();
+  const selectedEventId = wikiPanel ? wikiPanel.getSelectedEventId() : null;
 
   // Render SVG overlay first so getLabeledEventIds() is fresh for Canvas zoom-dots
   if (doOverlay) {
@@ -122,6 +127,7 @@ function _flushRender() {
     drawOverlay(svg, vw, vh, dotCatalog, hiddenSet, {
       visibleTypeMask: visibleMask,
       showEvents,
+      selectedEventId,
     });
   }
 
@@ -148,8 +154,10 @@ function _flushRender() {
       showEvents,
       labeledIds,
       hoveredEventId: getHoveredEventId(),
+      selectedEventId,
     });
     setCanvasDotAnchors(canvasDotAnchors);
+    window.__lastCanvasDotAnchors = canvasDotAnchors;
     window.__visibleCanvasDotCount = canvasDotAnchors.length;
     window.__visibleDotCount = labeledIds.size + canvasDotAnchors.length;
 
@@ -292,6 +300,16 @@ function _wireCameraControls() {
     viewport.togglePerspective();
     updateCameraControls(ctrl, viewport.getOrientation());
   });
+  if (ctrl.zoomInBtn) {
+    ctrl.zoomInBtn.addEventListener("click", () => {
+      viewport.zoom(1.35, window.innerWidth / 2, window.innerHeight / 2);
+    });
+  }
+  if (ctrl.zoomOutBtn) {
+    ctrl.zoomOutBtn.addEventListener("click", () => {
+      viewport.zoom(1 / 1.35, window.innerWidth / 2, window.innerHeight / 2);
+    });
+  }
   ctrl.resetBtn.addEventListener("click", () => {
     viewport.resetView();
   });
@@ -308,10 +326,25 @@ function _wireCameraControls() {
   updateCameraControls(ctrl, viewport.getOrientation());
 }
 
+function _openEventWiki(event) {
+  if (!event || !wikiPanel) return;
+  hideTooltip();
+  wikiPanel.open(event);
+  scheduleRender({ overlay: true, canvas: true });
+}
+
 // ── Bootstrap ───────────────────────────────────────────────
 
 async function init() {
   panel = createPanel(document.body);
+  wikiPanel = createWikiPanel(document.body, {
+    onClose: () => {
+      scheduleRender({ overlay: true, canvas: true });
+    },
+    onFocusEvent: (ev) => {
+      jumpToEvent(ev, { minZoomRatio: 5 });
+    },
+  });
   _wireCameraControls();
 
   resize();
@@ -319,6 +352,7 @@ async function init() {
   // Inspection & test hooks
   window.__getZoom = () => viewport.getZoom();
   window.__getZoomRatio = () => viewport.getZoomRatio();
+  window.__maxZoomRatio = viewport.MAX_ZOOM_RATIO;
   window.__zoomBy = (factor) => viewport.zoom(factor, window.innerWidth / 2, window.innerHeight / 2);
   window.__getViewCenter = () => viewport.getViewCenter();
   window.__getOrientation = () => viewport.getOrientation();
@@ -328,6 +362,8 @@ async function init() {
   window.__setPerspective = (on) => viewport.setPerspective(on);
   window.__getVisibleThreadMask = () => getVisibleThreadTypeMask();
   window.__getColorMode = () => getColorMode();
+  window.__openWikiForEvent = (ev) => _openEventWiki(ev);
+  window.__closeWikiPanel = () => wikiPanel?.close();
 
   viewport.onUpdate(
     () => {
@@ -355,9 +391,34 @@ async function init() {
   });
 
   viewport.wireCanvas(canvas);
+  viewport.onCanvasClick((px, py) => {
+    const ev = hitTestEvent(px, py, { includeLabels: true });
+    if (ev) {
+      _openEventWiki(ev);
+    }
+  });
+
+  // Direct clicks on interactive SVG event circles (pointer-events: auto)
+  svg.addEventListener("click", (e) => {
+    const circle = e.target?.closest?.("circle[data-event-id]");
+    if (!circle) return;
+    if (typeof circle.blur === "function") circle.blur();
+    const eventId = circle.getAttribute("data-event-id");
+    const anchors = window.__lastAnchors || [];
+    const match = anchors.find((a) => (a.event.id || "") === eventId);
+    const ev = match ? match.event : dotCatalog.find((d) => d.id === eventId);
+    if (ev) {
+      _openEventWiki(ev);
+    }
+  });
 
   window.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") return;
+
+    if (e.key === "Escape" && wikiPanel?.isOpen()) {
+      wikiPanel.close();
+      return;
+    }
 
     if (viewport.handleKeyboard(e)) {
       return;
@@ -378,6 +439,7 @@ async function init() {
       const match = anchors.find((a) => (a.event.id || "") === eventId);
       if (match) {
         showTooltipForEvent(match.event, cx, cy);
+        _openEventWiki(match.event);
       }
     }
   });

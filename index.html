@@ -55,6 +55,328 @@
         }
       }
 
+      /* ── Wikipedia live side panel ─────────────────────── */
+      #helix-search,
+      #helix-camera-controls {
+        transition: right 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #helix-era-banner {
+        transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s !important;
+      }
+      #helix-tooltip a {
+        color: #8ab4f8;
+        text-decoration: none;
+      }
+      #helix-tooltip a:hover {
+        text-decoration: underline;
+      }
+      @media (min-width: 960px) {
+        body.wiki-panel-open #helix-search,
+        body.wiki-panel-open #helix-camera-controls {
+          right: 452px !important;
+        }
+        body.wiki-panel-open #helix-era-banner {
+          left: calc((100vw - 440px) / 2) !important;
+        }
+      }
+
+      #helix-wiki-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(440px, 92vw);
+        z-index: 260;
+        display: flex;
+        flex-direction: column;
+        background: rgba(12, 13, 19, 0.96);
+        backdrop-filter: blur(14px);
+        border-left: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: -16px 0 44px rgba(0, 0, 0, 0.65);
+        color: #dce1ec;
+        font-family: system-ui, -apple-system, sans-serif;
+        transform: translateX(104%);
+        pointer-events: none;
+        visibility: hidden;
+        transition:
+          transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0.24s step-end;
+      }
+      #helix-wiki-panel.open {
+        transform: translateX(0);
+        pointer-events: auto;
+        visibility: visible;
+        transition:
+          transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0s step-start;
+      }
+
+      #helix-wiki-panel .wiki-header {
+        flex-shrink: 0;
+        padding: 14px 18px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(16, 17, 25, 0.95);
+      }
+      #helix-wiki-panel .wiki-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      #helix-wiki-panel .wiki-meta-left {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
+      }
+      #helix-wiki-panel .wiki-cat-badge {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 2px 7px;
+        border-radius: 4px;
+        border: 1px solid rgba(212, 168, 83, 0.4);
+      }
+      #helix-wiki-panel .wiki-year {
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9ba3b6;
+      }
+      #helix-wiki-panel .wiki-close-btn {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 6px;
+        width: 28px;
+        height: 28px;
+        color: #c8cedd;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.14s, color 0.14s;
+      }
+      #helix-wiki-panel .wiki-close-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+      }
+      #helix-wiki-panel .wiki-title {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #f4f6fc;
+        margin: 0 0 4px;
+      }
+      #helix-wiki-panel .wiki-subtitle {
+        font-size: 12.5px;
+        line-height: 1.4;
+        color: #9aa2b4;
+        margin: 0 0 10px;
+      }
+      #helix-wiki-panel .wiki-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      #helix-wiki-panel .wiki-action-btn,
+      #helix-wiki-panel .wiki-action-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 4px 9px;
+        border-radius: 5px;
+        border: 1px solid rgba(138, 180, 248, 0.35);
+        background: rgba(138, 180, 248, 0.12);
+        color: #b7d2fc;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.14s, border-color 0.14s;
+      }
+      #helix-wiki-panel .wiki-action-btn:hover,
+      #helix-wiki-panel .wiki-action-link:hover {
+        background: rgba(138, 180, 248, 0.24);
+        border-color: rgba(138, 180, 248, 0.65);
+        color: #ffffff;
+      }
+      #helix-wiki-panel .wiki-action-muted {
+        border-color: rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        color: #a3abb9;
+      }
+      #helix-wiki-panel .wiki-action-muted:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      #helix-wiki-panel .wiki-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 18px 28px;
+        overscroll-behavior: contain;
+      }
+      #helix-wiki-panel .wiki-loading {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 6px;
+      }
+      #helix-wiki-panel .wiki-loading-label {
+        font-size: 12px;
+        color: #8f97aa;
+        margin-bottom: 4px;
+      }
+      #helix-wiki-panel .wiki-skeleton-line {
+        height: 12px;
+        border-radius: 4px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.05) 25%,
+          rgba(255, 255, 255, 0.12) 50%,
+          rgba(255, 255, 255, 0.05) 75%
+        );
+        background-size: 200% 100%;
+        animation: wiki-shimmer 1.3s ease-in-out infinite;
+      }
+      @keyframes wiki-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+
+      #helix-wiki-panel .wiki-status-box {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 14px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #bcc3d4;
+      }
+      #helix-wiki-panel .wiki-status-box p {
+        margin-bottom: 12px;
+      }
+
+      #helix-wiki-panel .wiki-hero {
+        margin: 0 0 14px;
+        border-radius: 8px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        text-align: center;
+      }
+      #helix-wiki-panel .wiki-hero img {
+        display: block;
+        width: 100%;
+        max-height: 240px;
+        object-fit: cover;
+      }
+
+      #helix-wiki-panel .wiki-toc {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+        margin: 0 0 14px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      #helix-wiki-panel .wiki-toc-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #7f879a;
+        margin-right: 2px;
+      }
+      #helix-wiki-panel .wiki-toc-chip {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        padding: 2px 7px;
+        color: #c8d0e0;
+        font-size: 11px;
+        cursor: pointer;
+        transition: background 0.12s, color 0.12s;
+      }
+      #helix-wiki-panel .wiki-toc-chip:hover {
+        background: rgba(255, 255, 255, 0.15);
+        color: #ffffff;
+      }
+
+      #helix-wiki-panel .wiki-content {
+        font-size: 13.5px;
+        line-height: 1.66;
+        color: #d6dce8;
+      }
+      #helix-wiki-panel .wiki-content p {
+        margin: 0 0 11px;
+      }
+      #helix-wiki-panel .wiki-content h2 {
+        font-size: 16px;
+        font-weight: 650;
+        color: #f3f6fc;
+        margin: 20px 0 8px;
+        padding-bottom: 5px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+        scroll-margin-top: 12px;
+      }
+      #helix-wiki-panel .wiki-content h3 {
+        font-size: 14px;
+        font-weight: 600;
+        color: #e4e9f5;
+        margin: 15px 0 6px;
+      }
+      #helix-wiki-panel .wiki-content h4,
+      #helix-wiki-panel .wiki-content h5 {
+        font-size: 13px;
+        font-weight: 600;
+        color: #cfd6e6;
+        margin: 12px 0 4px;
+      }
+      #helix-wiki-panel .wiki-content ul,
+      #helix-wiki-panel .wiki-content ol {
+        margin: 0 0 12px 20px;
+      }
+      #helix-wiki-panel .wiki-content li {
+        margin-bottom: 5px;
+      }
+      #helix-wiki-panel .wiki-content blockquote {
+        margin: 10px 0 12px;
+        padding: 8px 12px;
+        border-left: 3px solid var(--wiki-accent, #d4a853);
+        background: rgba(255, 255, 255, 0.035);
+        border-radius: 0 4px 4px 0;
+        color: #c7cedf;
+        font-style: italic;
+      }
+      #helix-wiki-panel .wiki-content b,
+      #helix-wiki-panel .wiki-content strong {
+        color: #f0f3fa;
+      }
+
+      #helix-wiki-panel .wiki-footer {
+        margin-top: 22px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+        font-size: 11px;
+        color: #7e8699;
+      }
+      #helix-wiki-panel .wiki-footer a {
+        color: #8ab4f8;
+        text-decoration: none;
+      }
+      #helix-wiki-panel .wiki-footer a:hover {
+        text-decoration: underline;
+      }
+
       /* ── Responsive: small screens (≤ 600px, covers 320px) ── */
       @media (max-width: 600px) {
         #helix-search {

@@ -17,11 +17,16 @@ full provenance.
 - **Universal Thread-Type Filters:** Toggle any combination of the 7 thread types in the left rail,
   click **Only** to solo a single category (e.g. just Wars or just Countries), toggle between
   color-coded thread types and the 64-color pastel mosaic, or hide/show point-in-time event labels.
-- **Zoom-Progressive Historical Dots & Magnitude Scaling:** Thread thickness, glow halos, and ~8,181
+- **Zoom-Progressive Historical Dots & Deep Zoom:** Thread thickness, glow halos, and ~8,181
   3D event/milestone dots scale by real Wikidata notability (`sitelinks`) over an organically warped
   helix with war/crisis turbulence. Seismic landmarks appear far out at `1×` overview; zooming in
+  (all the way to **`400×`** with a telephoto focal floor so foreground turns never clip away)
   logarithmically blooms hundreds of smaller hoverable dots and promotes local on-screen events into
   non-overlapping labels.
+- **Live Wikipedia Side Panel:** Clicking any event dot or landmark label opens a slide-over side
+  panel that resolves the event's Wikidata QID and loads the live article contents, lead image, and
+  section navigation directly from English Wikipedia in the browser (zero Wikipedia prose stored
+  locally).
 - **Unified Search:** Jump directly to any event or historical thread (`Roman Empire`, `World War II`,
   `Tang dynasty`, `Black Death`, notable individuals, etc.).
 

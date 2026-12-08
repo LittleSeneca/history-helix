@@ -25,6 +25,11 @@ import {
 } from "../geometry/camera3d.js";
 import { LOD_SITELINK_THRESHOLDS, prefersReducedMotion } from "../config.js";
 
+// ── Zoom bounds ─────────────────────────────────────────────
+
+export const MIN_ZOOM_RATIO = 0.12;
+export const MAX_ZOOM_RATIO = 400;
+
 // ── State ───────────────────────────────────────────────────
 
 let _screenW = 800;
@@ -49,6 +54,7 @@ let _settleTimer = null;
 let _onUpdate = null;
 let _onLODChange = null;
 let _onCameraModeChange = null;
+let _onCanvasClick = null;
 
 // Animation state for smooth camera preset transitions
 let _animRafId = 0;
@@ -108,7 +114,7 @@ export function getCamera() {
     screenW: _screenW,
     screenH: _screenH,
     perspective: _perspective,
-    focalDist: computeFocalDistance(_screenW, _screenH, _zoom),
+    focalDist: computeFocalDistance(_screenW, _screenH, _zoom, _sceneRadius),
     sceneRadius: _sceneRadius,
   };
 }
@@ -181,6 +187,7 @@ export function getOrientation() {
     pitchDeg: Math.round((_pitch * 180) / Math.PI),
     perspective: _perspective,
     dragMode: _dragMode,
+    zoomRatio: getZoomRatio(),
   };
 }
 
@@ -233,7 +240,7 @@ export function zoom(factor, centerX, centerY) {
   _cancelAnimation();
   const oldZoom = _zoom;
   _zoom *= factor;
-  _zoom = Math.max(_baseScale * 0.12, Math.min(_zoom, _baseScale * 28));
+  _zoom = Math.max(_baseScale * MIN_ZOOM_RATIO, Math.min(_zoom, _baseScale * MAX_ZOOM_RATIO));
 
   const actualFactor = _zoom / oldZoom;
   if (actualFactor !== 1) {
@@ -265,7 +272,7 @@ export function jumpTo(wx, wy, wz = 0, desiredZoom = null) {
   _ty = wy;
   _tz = wz;
   if (desiredZoom != null && desiredZoom > _zoom) {
-    _zoom = Math.min(desiredZoom, _baseScale * 20);
+    _zoom = Math.min(desiredZoom, _baseScale * MAX_ZOOM_RATIO);
     recomputeLOD();
   }
   _fireUpdate();
@@ -391,8 +398,8 @@ export function onCameraModeChange(cb) {
 
 function recomputeLOD() {
   const ratio = _zoom / Math.max(1e-6, _baseScale);
-  // Logarithmic mapping: 1× → 0.0, 2× → 0.25, 4× → 0.50, 8× → 0.75, 16× → 1.0
-  const logFrac = ratio <= 1 ? 0 : Math.log2(ratio) / Math.log2(16);
+  // Logarithmic mapping: 1× → 0.0, 2× → 0.22, 5× → 0.51, 12× → 0.78, 24×+ → 1.0
+  const logFrac = ratio <= 1 ? 0 : Math.log2(ratio) / Math.log2(24);
   const clampedFrac = Math.max(0, Math.min(1, logFrac));
 
   let threshold = 0;
@@ -417,6 +424,10 @@ export function getLODThreshold() {
 export function onUpdate(onUpdateCb, onLODChangeCb) {
   _onUpdate = onUpdateCb;
   if (onLODChangeCb) _onLODChange = onLODChangeCb;
+}
+
+export function onCanvasClick(cb) {
+  _onCanvasClick = cb;
 }
 
 function _fireUpdate() {
@@ -501,11 +512,11 @@ export function handleKeyboard(e) {
       return true;
     case "+":
     case "=":
-      zoom(1.1, _screenW / 2, _screenH / 2);
+      zoom(1.22, _screenW / 2, _screenH / 2);
       return true;
     case "-":
     case "_":
-      zoom(0.9, _screenW / 2, _screenH / 2);
+      zoom(1 / 1.22, _screenW / 2, _screenH / 2);
       return true;
     default:
       return false;
@@ -515,10 +526,16 @@ export function handleKeyboard(e) {
 // ── Mouse / touch pointer wiring ────────────────────────────
 
 const ORBIT_RAD_PER_PX = 0.0065;
+const CLICK_MAX_DRAG_PX = 6;
 
 let _activeGesture = null; // null | "orbit" | "pan"
 let _lastX = 0;
 let _lastY = 0;
+let _downX = 0;
+let _downY = 0;
+let _downButton = -1;
+let _didMoveGesture = false;
+let _hadPinchInStroke = false;
 let _suppressNextContextMenu = false;
 
 const _touchPointers = new Map();
@@ -547,6 +564,11 @@ export function wireCanvas(canvas) {
         _activeGesture = _dragMode;
         _lastX = e.clientX;
         _lastY = e.clientY;
+        _downX = e.clientX;
+        _downY = e.clientY;
+        _downButton = 0;
+        _didMoveGesture = false;
+        _hadPinchInStroke = false;
         _isPinching = false;
       } else if (_touchPointers.size === 2) {
         const pts = [..._touchPointers.values()];
@@ -554,6 +576,8 @@ export function wireCanvas(canvas) {
         _pinchCx = (pts[0].clientX + pts[1].clientX) / 2;
         _pinchCy = (pts[0].clientY + pts[1].clientY) / 2;
         _isPinching = true;
+        _hadPinchInStroke = true;
+        _didMoveGesture = true;
         _activeGesture = null;
         _pinchFresh.clear();
       }
@@ -567,6 +591,11 @@ export function wireCanvas(canvas) {
       }
       _lastX = e.clientX;
       _lastY = e.clientY;
+      _downX = e.clientX;
+      _downY = e.clientY;
+      _downButton = e.button;
+      _didMoveGesture = false;
+      _hadPinchInStroke = false;
       try {
         canvas.setPointerCapture(e.pointerId);
       } catch {
@@ -609,6 +638,9 @@ export function wireCanvas(canvas) {
         const dy = e.clientY - _lastY;
         _lastX = e.clientX;
         _lastY = e.clientY;
+        if (Math.hypot(e.clientX - _downX, e.clientY - _downY) >= CLICK_MAX_DRAG_PX) {
+          _didMoveGesture = true;
+        }
         if (_activeGesture === "orbit") {
           orbit(dx * ORBIT_RAD_PER_PX, dy * ORBIT_RAD_PER_PX);
         } else {
@@ -620,6 +652,9 @@ export function wireCanvas(canvas) {
       const dy = e.clientY - _lastY;
       _lastX = e.clientX;
       _lastY = e.clientY;
+      if (Math.hypot(e.clientX - _downX, e.clientY - _downY) >= CLICK_MAX_DRAG_PX) {
+        _didMoveGesture = true;
+      }
       if (_activeGesture === "orbit") {
         orbit(dx * ORBIT_RAD_PER_PX, dy * ORBIT_RAD_PER_PX);
       } else {
@@ -629,13 +664,22 @@ export function wireCanvas(canvas) {
   });
 
   function _handlePointerEnd(e) {
+    const isUp = e.type === "pointerup";
     if (e.pointerType === "touch") {
       _touchPointers.delete(e.pointerId);
       if (_touchPointers.size === 0) {
+        const wasCleanTap =
+          isUp &&
+          !_hadPinchInStroke &&
+          !_didMoveGesture &&
+          Math.hypot(e.clientX - _downX, e.clientY - _downY) < CLICK_MAX_DRAG_PX;
         _activeGesture = null;
         _isPinching = false;
         _pinchDist = 0;
         _pinchFresh.clear();
+        if (wasCleanTap && _onCanvasClick) {
+          _onCanvasClick(e.clientX, e.clientY, e);
+        }
       } else if (_touchPointers.size === 1 && _isPinching) {
         const [pt] = [..._touchPointers.values()];
         _lastX = pt.clientX;
@@ -646,7 +690,18 @@ export function wireCanvas(canvas) {
         _pinchFresh.clear();
       }
     } else {
+      const wasCleanClick =
+        isUp &&
+        _activeGesture !== null &&
+        _downButton === 0 &&
+        !e.shiftKey &&
+        !_didMoveGesture &&
+        Math.hypot(e.clientX - _downX, e.clientY - _downY) < CLICK_MAX_DRAG_PX;
       _activeGesture = null;
+      _downButton = -1;
+      if (wasCleanClick && _onCanvasClick) {
+        _onCanvasClick(e.clientX, e.clientY, e);
+      }
     }
   }
 
@@ -663,7 +718,10 @@ export function wireCanvas(canvas) {
 
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.1 : 0.9;
+    const rawDelta = Math.abs(e.deltaY || 100);
+    const clampedDelta = Math.min(220, Math.max(12, rawDelta));
+    const mag = Math.exp(clampedDelta * 0.0018);
+    const factor = e.deltaY > 0 ? mag : 1 / mag;
     zoom(factor, e.clientX, e.clientY);
   }, { passive: false });
 }

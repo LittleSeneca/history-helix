@@ -114,6 +114,35 @@ describe("camera3d — 3D rotation & projection math", () => {
     expect(behind.visible).toBe(false);
   });
 
+  it("computeFocalDistance enforces a telephoto floor at deep zoom so foreground turns stay visible", () => {
+    const sceneRadius = 5000;
+    const fAt1x = computeFocalDistance(1280, 720, 0.1, sceneRadius);
+    const fAt300x = computeFocalDistance(1280, 720, 30, sceneRadius);
+
+    // At 1×, standard perspective focal distance dominates (~18560)
+    expect(fAt1x).toBeGreaterThan(15000);
+    // At 300× deep zoom, focal distance stays above 1.35 * sceneRadius so front turns never clip
+    expect(fAt300x).toBeGreaterThanOrEqual(sceneRadius * 1.35);
+
+    const rot = buildRotationMatrix(0, 0);
+    const deepCam = {
+      tx: 0,
+      ty: 0,
+      tz: 0,
+      rot,
+      zoom: 30,
+      screenW: 1280,
+      screenH: 720,
+      perspective: true,
+      focalDist: fAt300x,
+      sceneRadius,
+    };
+    const frontTurn = projectPoint3D(0, 0, 2000, deepCam);
+    expect(frontTurn.visible).toBe(true);
+    expect(frontTurn.scale).toBeGreaterThan(1);
+    expect(frontTurn.scale).toBeLessThan(3);
+  });
+
   it("Tunnel preset looks directly down the funnel mouth (u=1 projects closer than u=0)", () => {
     const b3 = getBounds3D();
     const rot = buildRotationMatrix(CAMERA_PRESETS.tunnel.yaw, CAMERA_PRESETS.tunnel.pitch);

@@ -1012,3 +1012,144 @@ test("zooming in progressively reveals many more historical dots (bigger events 
   const whenOff = await page.evaluate(() => (window as any).__visibleDotCount);
   expect(whenOff).toBe(0);
 });
+
+test("supports deep zoom well past 100× (up to 400×) without clipping the helix", async ({ page }) => {
+  await waitForApp(page);
+
+  // Use camera dock '+' button to verify UI zoom control works
+  const ratioBefore = await page.evaluate(() => (window as any).__getZoomRatio());
+  await page.locator('#helix-camera-controls button[data-action="zoom-in"]').click();
+  await page.waitForTimeout(150);
+  const ratioAfterBtn = await page.evaluate(() => (window as any).__getZoomRatio());
+  expect(ratioAfterBtn).toBeGreaterThan(ratioBefore * 1.2);
+
+  // Fly to Black Death (1346 CE) and zoom way past the old 28× ceiling to ~180× and then max (400×)
+  await page.evaluate(() => {
+    const anchors = (window as any).__lastAnchors || [];
+    const bd = anchors.find((a: any) => a.event?.title?.includes("Black Death")) || anchors[0];
+    if (bd) (window as any).__openWikiForEvent?.(bd.event);
+  });
+  await page.locator('#helix-wiki-panel button[data-action="focus-event"]').click();
+  await page.waitForTimeout(450);
+  await page.locator('#helix-wiki-panel button[data-action="close-wiki-panel"]').click();
+  await page.waitForTimeout(150);
+
+  await page.evaluate(() => (window as any).__zoomBy(40));
+  await page.waitForTimeout(300);
+  const deepRatio = await page.evaluate(() => (window as any).__getZoomRatio());
+  expect(deepRatio).toBeGreaterThan(100);
+
+  // Push to maximum zoom ceiling (400×)
+  await page.evaluate(() => (window as any).__zoomBy(10));
+  await page.waitForTimeout(300);
+  const maxRatio = await page.evaluate(() => (window as any).__getZoomRatio());
+  expect(maxRatio).toBeGreaterThanOrEqual(350);
+  expect(maxRatio).toBeLessThanOrEqual(401);
+
+  const readoutText = await page.locator("#helix-camera-readout").textContent();
+  expect(readoutText).toContain("400×");
+});
+
+test("clicking an event opens a side panel loading live Wikipedia content directly from Wikipedia", async ({ page }) => {
+  const apiHits: string[] = [];
+
+  await page.route("https://www.wikidata.org/w/api.php*", async (route) => {
+    apiHits.push(route.request().url());
+    const url = new URL(route.request().url());
+    const qid = url.searchParams.get("ids") || "Q42005";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        entities: {
+          [qid]: {
+            descriptions: { en: { value: "Live Wikidata description for " + qid } },
+            sitelinks: { enwiki: { title: qid === "Q42005" ? "Black Death" : "Sample Event Article" } },
+          },
+        },
+      }),
+    });
+  });
+
+  await page.route("https://en.wikipedia.org/w/api.php*", async (route) => {
+    apiHits.push(route.request().url());
+    const url = new URL(route.request().url());
+    const title = url.searchParams.get("titles") || "Black Death";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        query: {
+          pages: [
+            {
+              title,
+              description: "Pandemic that swept Eurasia in the 14th century",
+              fullurl: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+              extract:
+                "<p>The <b>" + title + "</b> was a transformative historical event.<script>window.__xss=1</script></p>" +
+                "<h2>Origins</h2><p>It spread rapidly across trade networks.</p>" +
+                "<h2>Aftermath</h2><p>Deep economic and cultural effects followed.</p>" +
+                "<h2>References</h2><p>Hidden boilerplate</p>",
+            },
+          ],
+        },
+      }),
+    });
+  });
+
+  await waitForApp(page);
+
+  // 1. Click a labeled SVG landmark marker (Black Death)
+  const bdCircle = page.locator('#overlay circle[data-event-id][aria-label*="Black Death"]').first();
+  await expect(bdCircle).toBeVisible();
+  await bdCircle.click();
+
+  const panel = page.locator("#helix-wiki-panel");
+  await expect(panel).toHaveClass(/\bopen\b/);
+  await expect(panel.locator(".wiki-title")).toHaveText("Black Death");
+  await expect(panel.locator(".wiki-subtitle")).toContainText("Pandemic that swept Eurasia");
+  await expect(panel.locator(".wiki-content")).toContainText("transformative historical event");
+  await expect(panel.locator(".wiki-content")).not.toContainText("Hidden boilerplate");
+  await expect(panel.locator(".wiki-toc-chip")).toHaveCount(2);
+
+  // Confirm zero XSS execution & direct external Wikipedia link
+  const xssRan = await page.evaluate(() => Boolean((window as any).__xss));
+  expect(xssRan).toBe(false);
+  await expect(panel.locator('a[data-role="wiki-link"]')).toHaveAttribute(
+    "href",
+    "https://en.wikipedia.org/wiki/Black_Death",
+  );
+
+  // Confirm live requests hit wikidata.org & en.wikipedia.org directly with CORS origin=*
+  expect(apiHits.some((u) => u.startsWith("https://www.wikidata.org/w/api.php") && u.includes("origin=*"))).toBe(true);
+  expect(apiHits.some((u) => u.startsWith("https://en.wikipedia.org/w/api.php") && u.includes("origin=*"))).toBe(true);
+
+  // 2. Scrolling inside the Wikipedia side panel must NOT zoom the 3D helix behind it
+  const zoomBeforeScroll = await page.evaluate(() => (window as any).__getZoom());
+  const box = await panel.locator(".wiki-body").boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + 80);
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(200);
+  const zoomAfterScroll = await page.evaluate(() => (window as any).__getZoom());
+  expect(zoomAfterScroll).toBeCloseTo(zoomBeforeScroll, 5);
+
+  // 3. Escape closes the Wikipedia panel cleanly
+  await page.keyboard.press("Escape");
+  await expect(panel).not.toHaveClass(/\bopen\b/);
+
+  // 4. Zooming in and clicking a Canvas zoom-revealed dot also opens the Wikipedia panel
+  await page.evaluate(() => (window as any).__zoomBy(4));
+  await page.waitForTimeout(350);
+
+  const canvasDotCoord = await page.evaluate(() => {
+    const dots = (window as any).__lastCanvasDotAnchors || [];
+    const target = dots.find((a: any) => a.sx > 320 && a.sx < 920 && a.sy > 120 && a.sy < 580);
+    if (!target) return null;
+    return { x: target.sx, y: target.sy, title: target.event.title };
+  });
+  expect(canvasDotCoord).not.toBeNull();
+  await page.mouse.click(canvasDotCoord!.x, canvasDotCoord!.y);
+  await expect(panel).toHaveClass(/\bopen\b/);
+  await expect(panel.locator(".wiki-content")).toContainText("transformative historical event");
+});

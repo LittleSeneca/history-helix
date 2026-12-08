@@ -128,7 +128,8 @@ export function rebuildPickingBuffer() {
 
 // ── Hit-testing ─────────────────────────────────────────────
 
-export function hitTestEvent(px, py) {
+export function hitTestEvent(px, py, opts = {}) {
+  const { includeLabels = false } = opts;
   let best = null;
   let bestDistSq = HIT_RADIUS_SQ;
 
@@ -163,8 +164,19 @@ export function hitTestEvent(px, py) {
       }
     }
   }
+  if (best) return best;
 
-  return best;
+  // Optional clean-click check on SVG event text label boxes (so clicking a label opens Wikipedia)
+  if (includeLabels) {
+    for (let i = 0; i < _eventAnchors.length; i++) {
+      const b = _eventAnchors[i].labelBox;
+      if (b && px >= b.left && px <= b.right && py >= b.top && py <= b.bottom) {
+        return _eventAnchors[i].event;
+      }
+    }
+  }
+
+  return null;
 }
 
 export function pickStrandIndex(px, py) {
@@ -215,7 +227,7 @@ function _buildTooltipHTML(info) {
     const cat = typeMeta ? typeMeta.shortLabel : (info.category || "event");
     const color = info.color || (typeMeta ? typeMeta.color : "#d4a853");
     const url = info.sourceUrl || `https://www.wikidata.org/wiki/${info.qid || ""}`;
-    return `<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:${color};margin-bottom:2px">${_escapeHtml(cat)}</div><strong>${_escapeHtml(info.title)}</strong><br><small>${spanText}</small><br><a href="${_escapeHtml(url)}" target="_blank" rel="noopener">wikidata</a>`;
+    return `<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:${color};margin-bottom:2px">${_escapeHtml(cat)}</div><strong>${_escapeHtml(info.title)}</strong><br><small>${spanText}</small><br><span style="color:#8ab4f8;font-size:10px">Click for Wikipedia</span> · <a href="${_escapeHtml(url)}" target="_blank" rel="noopener">wikidata</a>`;
   }
 
   // Universal thread entity (people, countries, wars, dynasties, movements, institutions, crises)
@@ -297,11 +309,16 @@ export function showTooltipForEvent(event, sx, sy) {
   _showTooltip(event, sx, sy);
 }
 
+export function hideTooltip() {
+  _hideTooltip();
+}
+
 // ── Event handlers ──────────────────────────────────────────
 
 function _processPointerMove(px, py) {
   const event = hitTestEvent(px, py);
   if (event) {
+    if (_canvas) _canvas.style.cursor = "pointer";
     if (_hoveredEvent !== event) {
       const hadStrand = _hoveredStrandIndex >= 0;
       const hadEvent = _hoveredEvent !== null;
@@ -314,6 +331,8 @@ function _processPointerMove(px, py) {
     }
     return;
   }
+
+  if (_canvas && _canvas.style.cursor) _canvas.style.cursor = "";
 
   const idx = pickStrandIndex(px, py);
   if (idx >= 0) {
@@ -344,6 +363,17 @@ function _processPointerMove(px, py) {
 function _onPointerMove(e) {
   if (e.buttons !== 0) return;
 
+  // Ignore hovers inside the Wikipedia side panel so background tooltips stay hidden
+  if (e.target && typeof e.target.closest === "function" && e.target.closest("#helix-wiki-panel")) {
+    if (_hoveredEvent || _hoveredStrandIndex >= 0) {
+      _hoveredEvent = null;
+      _clearStrandHover();
+      _hideTooltip();
+      if (_canvas && _canvas.style.cursor) _canvas.style.cursor = "";
+    }
+    return;
+  }
+
   _pendingPointer = { x: e.clientX, y: e.clientY };
   if (!_pointerRafId) {
     _pointerRafId = requestAnimationFrame(() => {
@@ -361,6 +391,7 @@ function _onPointerLeave() {
     cancelAnimationFrame(_pointerRafId);
     _pointerRafId = 0;
   }
+  if (_canvas && _canvas.style.cursor) _canvas.style.cursor = "";
   const hadStrand = _hoveredStrandIndex >= 0;
   _hoveredEvent = null;
   _clearStrandHover();

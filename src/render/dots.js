@@ -195,6 +195,7 @@ export function drawZoomDots(ctx, catalog, cam, opts = {}) {
     showEvents = true,
     labeledIds = null,
     hoveredEventId = null,
+    selectedEventId = null,
   } = opts;
 
   if (!showEvents || !catalog || catalog.length === 0 || !cam || visibleTypeMask === 0) {
@@ -202,6 +203,8 @@ export function drawZoomDots(ctx, catalog, cam, opts = {}) {
   }
 
   const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
+  // Gentle legibility boost for micro-dots when zooming deep (10× → 400×)
+  const deepDotScale = zoomRatio > 10 ? 1 + 0.16 * Math.min(2.2, Math.log2(zoomRatio / 10)) : 1;
   const vw = cam.screenW;
   const vh = cam.screenH;
   const pad = 18;
@@ -223,7 +226,7 @@ export function drawZoomDots(ctx, catalog, cam, opts = {}) {
     if (sp.x < -pad || sp.x > vw + pad || sp.y < -pad || sp.y > vh + pad) continue;
 
     const perspBoost = Math.max(0.72, Math.min(1.45, sp.scale));
-    const r = Math.max(1.4, d.scale.radius * (0.52 + 0.48 * fade) * perspBoost);
+    const r = Math.max(1.5, d.scale.radius * (0.52 + 0.48 * fade) * perspBoost * deepDotScale);
     const depthAlpha = 0.42 + 0.58 * (sp.depthNorm * 0.5 + 0.5);
     const alpha = Math.min(0.96, d.scale.opacity * fade * depthAlpha);
 
@@ -255,12 +258,14 @@ export function drawZoomDots(ctx, catalog, cam, opts = {}) {
     const item = _visibleScratch[i];
     const { dot, sx, sy, r, alpha } = item;
     const isHovered = hoveredEventId != null && dot.id === hoveredEventId;
+    const isSelected = selectedEventId != null && dot.id === selectedEventId;
+    const isActive = isHovered || isSelected;
 
-    // 1. Soft glow halo for prominent dots (or hovered dot)
-    if (dot.prom >= 0.30 || isHovered) {
-      const haloR = isHovered ? r * 2.8 + 3 : r * 2.15;
-      ctx.globalAlpha = isHovered ? 0.38 : alpha * (0.14 + 0.14 * dot.prom);
-      ctx.fillStyle = isHovered ? "#ffffff" : dot.color;
+    // 1. Soft glow halo for prominent dots (or hovered/selected dot)
+    if (dot.prom >= 0.30 || isActive) {
+      const haloR = isSelected ? r * 3.1 + 4 : isHovered ? r * 2.8 + 3 : r * 2.15;
+      ctx.globalAlpha = isSelected ? 0.45 : isHovered ? 0.38 : alpha * (0.14 + 0.14 * dot.prom);
+      ctx.fillStyle = isSelected ? "#f5d487" : isHovered ? "#ffffff" : dot.color;
       ctx.beginPath();
       ctx.arc(sx, sy, haloR, 0, Math.PI * 2);
       ctx.fill();
@@ -274,17 +279,17 @@ export function drawZoomDots(ctx, catalog, cam, opts = {}) {
     ctx.fill();
 
     // 3. Category-colored dot core
-    ctx.globalAlpha = isHovered ? 1 : alpha;
+    ctx.globalAlpha = isActive ? 1 : alpha;
     ctx.fillStyle = dot.color;
     ctx.beginPath();
-    ctx.arc(sx, sy, isHovered ? r + 1.1 : r, 0, Math.PI * 2);
+    ctx.arc(sx, sy, isSelected ? r + 1.4 : isHovered ? r + 1.1 : r, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4. Crisp highlight rim on major dots or hovered dot
-    if (isHovered || dot.prom >= 0.56) {
-      ctx.globalAlpha = isHovered ? 0.95 : alpha * 0.75;
-      ctx.strokeStyle = "#fff8ee";
-      ctx.lineWidth = isHovered ? 1.6 : 0.85;
+    // 4. Crisp highlight rim on major dots or hovered/selected dot
+    if (isActive || dot.prom >= 0.56) {
+      ctx.globalAlpha = isActive ? 0.98 : alpha * 0.75;
+      ctx.strokeStyle = isSelected ? "#ffffff" : "#fff8ee";
+      ctx.lineWidth = isSelected ? 2.1 : isHovered ? 1.6 : 0.85;
       ctx.stroke();
     }
 
