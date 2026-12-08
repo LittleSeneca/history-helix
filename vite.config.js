@@ -63,6 +63,7 @@ function buildCompactPayloads(dataDir) {
     const catIdx = [];
     const sitelinks = [];
     const qids = [];
+    const parentQids = [];
 
     for (const e of raw.events || []) {
       if (e.year < T_MIN || e.year > T_MAX) continue;
@@ -79,11 +80,13 @@ function buildCompactPayloads(dataDir) {
       sitelinks.push(e.sitelinks || 0);
       const q = e.qid || "";
       qids.push(/^Q\d+$/.test(q) ? Number(q.slice(1)) : q);
+      const pq = e.parentQid || "";
+      parentQids.push(/^Q\d+$/.test(pq) ? Number(pq.slice(1)) : (pq || 0));
     }
 
     payloads.set(
       "events.compact.json",
-      JSON.stringify({ v: 1, categories, ids, titles, years, catIdx, sitelinks, qids }),
+      JSON.stringify({ v: 1, categories, ids, titles, years, catIdx, sitelinks, qids, parentQids }),
     );
   }
 

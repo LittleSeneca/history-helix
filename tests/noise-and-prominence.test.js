@@ -17,10 +17,11 @@ import {
   dotFadeAtZoom,
 } from "../src/geometry/prominence.js";
 import { buildDotCatalog } from "../src/render/dots.js";
+import { TYPE_SHADES, typeColorAt } from "../src/render/palette.js";
 import { project3D, noisyProject3D, R } from "../src/geometry/helix.js";
 import { peopleStrands, threadStrands } from "../src/geometry/coil.js";
-import { buildStrandGeometry } from "../src/geometry/strand-geometry.js";
-import { tMin, tMax } from "../src/config.js";
+import { buildStrandGeometry, sampleStrand3DAtU } from "../src/geometry/strand-geometry.js";
+import { THREAD_TYPES, tMin, tMax } from "../src/config.js";
 
 afterEach(() => {
   clearTurbulenceCache();
@@ -185,5 +186,74 @@ describe("zoom-progressive dot LOD (bigger events appear further out)", () => {
     }
     // Minor Skirmish appears last (requires highest zoom)
     expect(cat[cat.length - 1].title).toBe("Minor Skirmish");
+  });
+
+  it("anchors linked events bit-exact onto their parent 3D strand lines (Gutenberg, Michelangelo, USA)", () => {
+    const people = [
+      { id: "p-gut", name: "Johannes Gutenberg", qid: "Q8958", birth: 1400, death: 1468, sitelinks: 185 },
+      { id: "p-mich", name: "Michelangelo", qid: "Q5592", birth: 1475, death: 1564, sitelinks: 215 },
+    ];
+    const threads = [
+      { id: "t-us", name: "United States", qid: "Q30", type: "countries", start: 1784, end: 2026, ongoing: true, sitelinks: 420 },
+    ];
+    const strands = peopleStrands(people, tMin, tMax).strands.concat(threadStrands(threads, tMin, tMax).strands);
+    const geom = buildStrandGeometry(strands);
+
+    const events = [
+      { id: "ev-press", title: "Printing press", year: 1440, category: "science", sitelinks: 80, qid: "Q144334", parentQid: "Q8958" },
+      { id: "ev-sistine", title: "Sistine Chapel ceiling", year: 1508, category: "culture", sitelinks: 35, qid: "Q844675", parentQid: "Q5592" },
+      { id: "ev-911", title: "September 11 attacks", year: 2001, category: "disaster", sitelinks: 172, qid: "Q10806", parentQid: "Q30" },
+    ];
+
+    const cat = buildDotCatalog(events, threads, strands, geom);
+    const press = cat.find((d) => d.qid === "Q144334");
+    const sistine = cat.find((d) => d.qid === "Q844675");
+    const nine11 = cat.find((d) => d.qid === "Q10806");
+
+    expect(press.parentLinked).toBe(true);
+    expect(press.parentName).toBe("Johannes Gutenberg");
+    expect(press.parentType).toBe("people");
+    expect(press.typeIdx).toBe(0);
+    expect(TYPE_SHADES.people).toContain(press.color);
+
+    const gutPt = sampleStrand3DAtU(geom, strands, press.parentStrandIdx, press.u);
+    expect(Math.hypot(press.wx - gutPt.x, press.wy - gutPt.y, press.wz - gutPt.z)).toBeCloseTo(0, 6);
+
+    expect(sistine.parentLinked).toBe(true);
+    expect(sistine.parentName).toBe("Michelangelo");
+    expect(TYPE_SHADES.people).toContain(sistine.color);
+
+    expect(nine11.parentLinked).toBe(true);
+    expect(nine11.parentName).toBe("United States");
+    expect(nine11.parentType).toBe("countries");
+    expect(nine11.typeIdx).toBe(1);
+    expect(TYPE_SHADES.countries).toContain(nine11.color);
+
+    const usPt = sampleStrand3DAtU(geom, strands, nine11.parentStrandIdx, nine11.u);
+    expect(Math.hypot(nine11.wx - usPt.x, nine11.wy - usPt.y, nine11.wz - usPt.z)).toBeCloseTo(0, 6);
+  });
+
+  it("assigns every thread type (including People) its own distinct multi-shade color range", () => {
+    const allSeen = new Set();
+    for (const t of THREAD_TYPES) {
+      const shades = TYPE_SHADES[t.id];
+      expect(Array.isArray(shades)).toBe(true);
+      expect(shades.length).toBeGreaterThanOrEqual(12);
+
+      const uniqueInType = new Set();
+      for (let i = 0; i < 32; i++) {
+        const hex = typeColorAt(t.id, i, "type");
+        expect(shades).toContain(hex);
+        uniqueInType.add(hex);
+      }
+      // Rich tonal range within each category
+      expect(uniqueInType.size).toBeGreaterThanOrEqual(12);
+
+      // Zero color overlap between distinct thread categories
+      for (const hex of uniqueInType) {
+        expect(allSeen.has(hex)).toBe(false);
+        allSeen.add(hex);
+      }
+    }
   });
 });

@@ -222,7 +222,7 @@ export async function loadEventsData(minYear, maxYear) {
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.v === 1 && Array.isArray(data.titles)) {
-        const { categories, ids, titles, years, catIdx, sitelinks, qids } = data;
+        const { categories, ids, titles, years, catIdx, sitelinks, qids, parentQids } = data;
         const n = titles.length;
         const events = [];
         let filteredOut = 0;
@@ -234,6 +234,10 @@ export async function loadEventsData(minYear, maxYear) {
           }
           const qRaw = qids[i];
           const qid = typeof qRaw === "number" ? `Q${qRaw}` : qRaw;
+          const pqRaw = parentQids ? parentQids[i] : 0;
+          const parentQid = typeof pqRaw === "number"
+            ? (pqRaw > 0 ? `Q${pqRaw}` : "")
+            : (pqRaw || "");
           events.push({
             id: ids[i],
             title: titles[i],
@@ -241,6 +245,7 @@ export async function loadEventsData(minYear, maxYear) {
             category: categories[catIdx[i]],
             sitelinks: sitelinks[i],
             qid,
+            parentQid,
             sourceUrl: `https://www.wikidata.org/wiki/${qid}`,
           });
         }

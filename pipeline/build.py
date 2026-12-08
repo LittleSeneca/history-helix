@@ -62,6 +62,18 @@ def main() -> None:
         print("ERROR: threads pipeline failed", file=sys.stderr)
         sys.exit(result.returncode)
 
+    # Link events to parent historical strands via live Wikidata claims
+    link_script = REPO_ROOT / "pipeline" / "link_events.py"
+    print(f"Running {link_script}...", flush=True)
+    result = subprocess.run(
+        [sys.executable, str(link_script)],
+        cwd=REPO_ROOT,
+        capture_output=False,
+    )
+    if result.returncode != 0:
+        print("ERROR: event linking pipeline failed", file=sys.stderr)
+        sys.exit(result.returncode)
+
     print("Build complete.", flush=True)
 
 

@@ -10,12 +10,13 @@
 import { noisyProject3D, u } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
 import { eventVisualScale, dotProminence, dotAppearZoom } from "../geometry/prominence.js";
+import { typeColorAt } from "./palette.js";
 import { LABEL_OFFSET_X, ALL_THREAD_TYPES_MASK } from "../config.js";
 import { assignTracks, decolideAllLabels } from "./labels.js";
 import { getCamera, getLODThreshold } from "../interaction/viewport.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const SPINE_SAMPLES = 360;
+const SPINE_SAMPLES = 720;
 
 const CATEGORY_COLORS = {
   war: "#e65548",
@@ -78,6 +79,7 @@ let _lastEventsRef = null;
 let _lastLod = -1;
 let _lastHiddenKey = "";
 let _lastTypeMask = -1;
+let _lastColorMode = "type";
 let _lastShowEvents = true;
 let _lastViewportBucket = "";
 let _lastCamKey = "";
@@ -241,19 +243,28 @@ function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, vis
   const vw = cam.screenW;
   const vh = cam.screenH;
 
-  // Count active non-people thread types (bits 1..6).
-  // When hiding 1-2 types from a broad view (4-5 active), select from the stable
+  // Count active thread types across all 7 categories (bits 0..6, including People).
+  // When hiding 1-2 types from a broad view (5-6 active), select from the stable
   // unfiltered top-maxLabels set so hiding a category cleanly removes its markers
-  // without shuffling unrelated labels. When focusing/soloing (<= 3 active), backfill
+  // without shuffling unrelated labels. When focusing/soloing (<= 4 active), backfill
   // the full label budget exclusively for the chosen categories.
-  let activeEventTypes = 0;
-  for (let b = 1; b <= 6; b++) {
-    if ((visibleTypeMask & (1 << b)) !== 0) activeEventTypes++;
+  let activeTypes = 0;
+  for (let b = 0; b <= 6; b++) {
+    if ((visibleTypeMask & (1 << b)) !== 0) activeTypes++;
   }
-  const preserveStability = activeEventTypes >= 4 && activeEventTypes < 6;
+  const preserveStability = activeTypes >= 5 && activeTypes < 7;
+  // When soloing 1–2 categories (e.g. Only → People), gently relax appearZoom so
+  // that category's signature milestones surface cleanly at 1× overview.
+  const effectiveZoom = activeTypes === 1
+    ? zoomRatio * 3.6
+    : activeTypes === 2
+      ? zoomRatio * 2.2
+      : zoomRatio;
 
   const isVisibleItem = (e) => {
-    if (e.typeIdx != null && (visibleTypeMask & (1 << e.typeIdx)) === 0) return false;
+    if (e.typeIdx != null) {
+      return (visibleTypeMask & (1 << e.typeIdx)) !== 0;
+    }
     if (hiddenCategories && e.category && hiddenCategories.has(e.category)) return false;
     return true;
   };
@@ -267,10 +278,10 @@ function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, vis
     // Progressive prominence/zoom filter: bigger events appear further out, smaller on zoom-in
     const prom = e.prom != null ? e.prom : dotProminence(e);
     const appearZ = e.appearZoom != null ? e.appearZoom : dotAppearZoom(prom);
-    const passesZoom = appearZ <= zoomRatio;
-    const passesLod = (e.sitelinks || 0) >= lodThreshold && appearZ <= Math.max(1.02, zoomRatio * 1.15);
+    const passesZoom = appearZ <= effectiveZoom;
+    const passesLod = (e.sitelinks || 0) >= lodThreshold && appearZ <= Math.max(1.02, effectiveZoom * 1.15);
     if (!passesZoom && !passesLod) {
-      if (e.appearZoom != null && e.appearZoom > Math.max(1.05, zoomRatio * 1.2)) break;
+      if (e.appearZoom != null && e.appearZoom > Math.max(1.05, effectiveZoom * 1.2)) break;
       continue;
     }
 
@@ -310,7 +321,7 @@ function _selectEventsForLabels(events, cam, lodThreshold, hiddenCategories, vis
   return preserveStability ? top.filter(isVisibleItem) : top;
 }
 
-function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents) {
+function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents, colorMode) {
   while (_eventsG.firstChild) _eventsG.firstChild.remove();
   _eventItems = [];
   _labeledEventIds = new Set();
@@ -333,7 +344,9 @@ function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visible
     const pl = placements[i];
     if (!pl || pl.clusterSize === 0) continue;
 
-    const color = e.color || CATEGORY_COLORS[e.category] || "#c49a6c";
+    const color = e.colorType != null && e.paletteIdx != null
+      ? typeColorAt(e.colorType, e.paletteIdx, colorMode)
+      : (e.color || CATEGORY_COLORS[e.category] || "#c49a6c");
     const yearLabel = e.year < 0 ? `${Math.abs(e.year)} BCE` : `${e.year} CE`;
     const scale = e.scale || eventVisualScale(e.sitelinks || 15, e.category || "");
 
@@ -367,9 +380,10 @@ function _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visible
     }
     circEl.setAttribute("opacity", scale.opacity.toFixed(2));
     circEl.setAttribute("pointer-events", "auto");
+    circEl.style.cursor = "pointer";
     circEl.setAttribute("tabindex", "0");
     circEl.setAttribute("role", "button");
-    circEl.setAttribute("aria-label", `${e.title || "Event"} — ${yearLabel}, ${e.category || ""}`);
+    circEl.setAttribute("aria-label", `${e.title || "Event"} — ${yearLabel}, ${e.category || ""}. Click to read Wikipedia.`);
     circEl.setAttribute("data-event-id", e.id || "");
     circEl.setAttribute("data-category", e.category || "");
     circEl.setAttribute("data-sitelinks", String(e.sitelinks || 0));
@@ -450,8 +464,8 @@ function _cameraShapeKey(cam) {
 function _viewportBucketKey(cam) {
   const ratio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
   const zBucket = Math.round(Math.log2(Math.max(0.25, ratio)) * 4);
-  // Pan step proportional to current view span (~30% of viewport width)
-  const step = Math.max(40, (cam.screenW * 0.3) / Math.max(1e-5, cam.zoom));
+  // Pan step proportional to current view span (~30% of viewport width), scaling down to 2 units at 400×
+  const step = Math.max(2, (cam.screenW * 0.3) / Math.max(1e-5, cam.zoom));
   const bx = Math.round(cam.tx / step);
   const by = Math.round(cam.ty / step);
   const bz = Math.round(cam.tz / step);
@@ -480,7 +494,9 @@ export function drawOverlay(
   const lodThreshold = getLODThreshold();
   const hiddenKey = _hiddenSetKey(hiddenCategories);
   const visibleTypeMask = opts.visibleTypeMask ?? ALL_THREAD_TYPES_MASK;
+  const colorMode = opts.colorMode || "type";
   const showEvents = opts.showEvents !== false;
+  const selectedEventId = opts.selectedEventId || null;
   const vpBucket = _viewportBucketKey(cam);
 
   if (
@@ -489,14 +505,16 @@ export function drawOverlay(
     lodThreshold !== _lastLod ||
     hiddenKey !== _lastHiddenKey ||
     visibleTypeMask !== _lastTypeMask ||
+    colorMode !== _lastColorMode ||
     showEvents !== _lastShowEvents ||
     vpBucket !== _lastViewportBucket
   ) {
-    _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents);
+    _rebuildEventNodes(events, cam, lodThreshold, hiddenCategories, visibleTypeMask, showEvents, colorMode);
     _lastEventsRef = events;
     _lastLod = lodThreshold;
     _lastHiddenKey = hiddenKey;
     _lastTypeMask = visibleTypeMask;
+    _lastColorMode = colorMode;
     _lastShowEvents = showEvents;
     _lastViewportBucket = vpBucket;
     setChanged = true;
@@ -572,10 +590,24 @@ export function drawOverlay(
     evAlpha[i] = item.scale.opacity * (0.46 + 0.54 * (sp.depthNorm * 0.5 + 0.5));
 
     if (sp.visible) {
-      anchorList.push({ event: e, sx: sp.x, sy: sp.y, vz: sp.vz, radius: item.scale.radius });
+      const leftEdge = isLeft ? tx - item.width : tx;
+      const labelBox = {
+        left: leftEdge - 3,
+        right: leftEdge + item.width + 3,
+        top: ly + item.dyTop - 2,
+        bottom: ly + item.dyTop + item.height + 2,
+      };
+      anchorList.push({
+        event: e,
+        sx: sp.x,
+        sy: sp.y,
+        vz: sp.vz,
+        radius: item.scale.radius,
+        labelBox,
+        itemKey: item.key,
+      });
 
       if (needDecollide) {
-        const leftEdge = isLeft ? tx - item.width : tx;
         boxes.push({
           key: item.key,
           left: leftEdge,
@@ -590,6 +622,16 @@ export function drawOverlay(
   if (needDecollide) {
     _lastShifts = decolideAllLabels(boxes);
     _lastCamKey = camKey;
+  }
+
+  // Keep label hit boxes synced with final decollided vertical shifts
+  for (let i = 0; i < anchorList.length; i++) {
+    const a = anchorList[i];
+    const dy = _lastShifts.get(a.itemKey) ?? 0;
+    if (dy !== 0 && a.labelBox) {
+      a.labelBox.top += dy;
+      a.labelBox.bottom += dy;
+    }
   }
 
   for (let i = 0; i < eraCount; i++) {
@@ -636,22 +678,35 @@ export function drawOverlay(
     }
 
     const alpha = evAlpha[i];
+    const isSelected = selectedEventId != null && item.event.id === selectedEventId;
     item.lineEl.setAttribute("points", `${ax.toFixed(1)},${ay.toFixed(1)} ${evElbowX[i].toFixed(1)},${ay.toFixed(1)} ${lx.toFixed(1)},${finalY.toFixed(1)}`);
-    item.lineEl.setAttribute("opacity", (alpha * (0.42 + 0.25 * item.scale.prom)).toFixed(2));
+    item.lineEl.setAttribute("opacity", (isSelected ? 0.95 : alpha * (0.42 + 0.25 * item.scale.prom)).toFixed(2));
 
     if (item.haloEl) {
       item.haloEl.setAttribute("cx", ax.toFixed(1));
       item.haloEl.setAttribute("cy", ay.toFixed(1));
-      item.haloEl.setAttribute("opacity", (alpha * (0.16 + 0.14 * item.scale.prom)).toFixed(2));
+      item.haloEl.setAttribute("r", (isSelected ? item.scale.haloRadius * 1.35 + 4 : item.scale.haloRadius).toFixed(1));
+      item.haloEl.setAttribute("opacity", (isSelected ? 0.42 : alpha * (0.16 + 0.14 * item.scale.prom)).toFixed(2));
     }
 
     item.circEl.setAttribute("cx", ax.toFixed(1));
     item.circEl.setAttribute("cy", ay.toFixed(1));
-    item.circEl.setAttribute("opacity", Math.min(1, alpha * 1.05).toFixed(2));
+    item.circEl.setAttribute("r", (isSelected ? item.scale.radius + 1.6 : item.scale.radius).toFixed(2));
+    if (isSelected) {
+      item.circEl.setAttribute("stroke", "#ffffff");
+      item.circEl.setAttribute("stroke-width", "2.2");
+    } else if (item.scale.prom >= 0.56) {
+      item.circEl.setAttribute("stroke", "#fff8ee");
+      item.circEl.setAttribute("stroke-width", "0.9");
+    } else {
+      item.circEl.removeAttribute("stroke");
+      item.circEl.removeAttribute("stroke-width");
+    }
+    item.circEl.setAttribute("opacity", Math.min(1, isSelected ? 1 : alpha * 1.05).toFixed(2));
 
     item.textEl.setAttribute("x", evTextX[i].toFixed(1));
     item.textEl.setAttribute("y", finalY.toFixed(1));
-    item.textEl.setAttribute("opacity", Math.min(1, alpha * 1.05).toFixed(2));
+    item.textEl.setAttribute("opacity", Math.min(1, isSelected ? 1 : alpha * 1.05).toFixed(2));
   }
 
   window.__lastAnchors = anchorList;

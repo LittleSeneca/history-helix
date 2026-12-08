@@ -26,6 +26,7 @@ import { buildTurbulenceCache } from "./geometry/noise.js";
 import * as viewport from "./interaction/viewport.js";
 import {
   initHover,
+  hitTestEvent,
   setEventAnchors,
   setCanvasDotAnchors,
   setStrands,
@@ -34,8 +35,10 @@ import {
   rebuildPickingBuffer,
   getHoveredIndex,
   getHoveredEventId,
+  getHoveredParentStrandIndex,
   onHoverRenderRequest,
   showTooltipForEvent,
+  hideTooltip,
 } from "./interaction/hover.js";
 import {
   toggleThreadType,
@@ -65,6 +68,7 @@ import {
   updateCameraControls,
   updateLegend,
 } from "./ui/panel.js";
+import { createWikiPanel } from "./ui/wiki-panel.js";
 import { SPREAD, THREAD_TYPES, THREAD_TYPE_BY_ID } from "./config.js";
 
 // ── DOM refs ────────────────────────────────────────────────
@@ -81,6 +85,7 @@ let dotCatalog = [];
 let threadCounts = {};
 let demographicsReady = false;
 let panel = null;
+let wikiPanel = null;
 let _pickingSettleTimer = null;
 
 // ── Dirty-flag rAF render scheduler ─────────────────────────
@@ -114,14 +119,19 @@ function _flushRender() {
   const cam = viewport.getCamera();
 
   const visibleMask = getVisibleThreadTypeMask();
+  const colorMode = getColorMode();
   const showEvents = areEventMarkersVisible();
+  const selectedEvent = wikiPanel ? wikiPanel.getSelectedEvent() : null;
+  const selectedEventId = selectedEvent ? (selectedEvent.id || null) : null;
 
   // Render SVG overlay first so getLabeledEventIds() is fresh for Canvas zoom-dots
   if (doOverlay) {
     const hiddenSet = new Set(getHiddenCategories());
     drawOverlay(svg, vw, vh, dotCatalog, hiddenSet, {
       visibleTypeMask: visibleMask,
+      colorMode,
       showEvents,
+      selectedEventId,
     });
   }
 
@@ -132,12 +142,20 @@ function _flushRender() {
 
     if (strandHandle) {
       const hoveredIdx = getHoveredIndex();
+      const hoveredDotParent = getHoveredParentStrandIndex();
+      const selectedDotParent = selectedEvent && selectedEvent.parentStrandIdx >= 0
+        ? selectedEvent.parentStrandIdx
+        : -1;
+      const highlightIdx = hoveredIdx >= 0
+        ? hoveredIdx
+        : (hoveredDotParent >= 0 ? hoveredDotParent : selectedDotParent);
+
       renderScene(ctx, strandHandle, vw, vh, {
         camera: cam,
-        hoveredIndex: hoveredIdx >= 0 ? hoveredIdx : undefined,
+        hoveredIndex: highlightIdx >= 0 ? highlightIdx : undefined,
         strands: strandData,
         visibleTypeMask: visibleMask,
-        colorMode: getColorMode(),
+        colorMode,
         forceCrisp,
       });
     }
@@ -145,11 +163,14 @@ function _flushRender() {
     const labeledIds = getLabeledEventIds();
     const canvasDotAnchors = drawZoomDots(ctx, dotCatalog, cam, {
       visibleTypeMask: visibleMask,
+      colorMode,
       showEvents,
       labeledIds,
       hoveredEventId: getHoveredEventId(),
+      selectedEventId,
     });
     setCanvasDotAnchors(canvasDotAnchors);
+    window.__lastCanvasDotAnchors = canvasDotAnchors;
     window.__visibleCanvasDotCount = canvasDotAnchors.length;
     window.__visibleDotCount = labeledIds.size + canvasDotAnchors.length;
 
@@ -292,6 +313,16 @@ function _wireCameraControls() {
     viewport.togglePerspective();
     updateCameraControls(ctrl, viewport.getOrientation());
   });
+  if (ctrl.zoomInBtn) {
+    ctrl.zoomInBtn.addEventListener("click", () => {
+      viewport.zoom(1.35, window.innerWidth / 2, window.innerHeight / 2);
+    });
+  }
+  if (ctrl.zoomOutBtn) {
+    ctrl.zoomOutBtn.addEventListener("click", () => {
+      viewport.zoom(1 / 1.35, window.innerWidth / 2, window.innerHeight / 2);
+    });
+  }
   ctrl.resetBtn.addEventListener("click", () => {
     viewport.resetView();
   });
@@ -308,10 +339,51 @@ function _wireCameraControls() {
   updateCameraControls(ctrl, viewport.getOrientation());
 }
 
+function _openEventWiki(event) {
+  if (!event || !wikiPanel) return;
+  hideTooltip();
+  wikiPanel.open(event);
+  scheduleRender({ overlay: true, canvas: true });
+}
+
 // ── Bootstrap ───────────────────────────────────────────────
 
 async function init() {
   panel = createPanel(document.body);
+  wikiPanel = createWikiPanel(document.body, {
+    onClose: () => {
+      scheduleRender({ overlay: true, canvas: true });
+    },
+    onFocusEvent: (ev) => {
+      jumpToEvent(ev, { minZoomRatio: 5 });
+    },
+    onOpenParent: (ev) => {
+      if (ev.parentStrandIdx >= 0 && strandData[ev.parentStrandIdx]) {
+        const s = strandData[ev.parentStrandIdx];
+        const ent = s.entity || s.person;
+        if (ent) {
+          _openEventWiki({
+            id: `parent-${ent.qid || ev.parentStrandIdx}`,
+            title: ent.name,
+            year: ent.start ?? ent.birth,
+            endYear: ent.end ?? ent.death,
+            ongoing: Boolean(ent.ongoing),
+            category: s.type,
+            threadType: s.type,
+            color: ev.color,
+            qid: ent.qid || ev.parentQid || "",
+            sourceUrl: ent.sourceUrl || "",
+            parentStrandIdx: ev.parentStrandIdx,
+            parentLinked: false,
+            parentName: ent.name,
+            wx: ev.wx,
+            wy: ev.wy,
+            wz: ev.wz,
+          });
+        }
+      }
+    },
+  });
   _wireCameraControls();
 
   resize();
@@ -319,6 +391,7 @@ async function init() {
   // Inspection & test hooks
   window.__getZoom = () => viewport.getZoom();
   window.__getZoomRatio = () => viewport.getZoomRatio();
+  window.__maxZoomRatio = viewport.MAX_ZOOM_RATIO;
   window.__zoomBy = (factor) => viewport.zoom(factor, window.innerWidth / 2, window.innerHeight / 2);
   window.__getViewCenter = () => viewport.getViewCenter();
   window.__getOrientation = () => viewport.getOrientation();
@@ -328,6 +401,8 @@ async function init() {
   window.__setPerspective = (on) => viewport.setPerspective(on);
   window.__getVisibleThreadMask = () => getVisibleThreadTypeMask();
   window.__getColorMode = () => getColorMode();
+  window.__openWikiForEvent = (ev) => _openEventWiki(ev);
+  window.__closeWikiPanel = () => wikiPanel?.close();
 
   viewport.onUpdate(
     () => {
@@ -355,9 +430,34 @@ async function init() {
   });
 
   viewport.wireCanvas(canvas);
+  viewport.onCanvasClick((px, py) => {
+    const ev = hitTestEvent(px, py, { includeLabels: true });
+    if (ev) {
+      _openEventWiki(ev);
+    }
+  });
+
+  // Direct clicks on interactive SVG event circles (pointer-events: auto)
+  svg.addEventListener("click", (e) => {
+    const circle = e.target?.closest?.("circle[data-event-id]");
+    if (!circle) return;
+    if (typeof circle.blur === "function") circle.blur();
+    const eventId = circle.getAttribute("data-event-id");
+    const anchors = window.__lastAnchors || [];
+    const match = anchors.find((a) => (a.event.id || "") === eventId);
+    const ev = match ? match.event : dotCatalog.find((d) => d.id === eventId);
+    if (ev) {
+      _openEventWiki(ev);
+    }
+  });
 
   window.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") return;
+
+    if (e.key === "Escape" && wikiPanel?.isOpen()) {
+      wikiPanel.close();
+      return;
+    }
 
     if (viewport.handleKeyboard(e)) {
       return;
@@ -378,6 +478,7 @@ async function init() {
       const match = anchors.find((a) => (a.event.id || "") === eventId);
       if (match) {
         showTooltipForEvent(match.event, cx, cy);
+        _openEventWiki(match.event);
       }
     }
   });
@@ -522,12 +623,8 @@ async function init() {
   invalidateOverlayGeometry();
   invalidateEraSpineCache();
 
-  // Build unified 8,181-dot 3D zoom-progressive catalog (all point events + deduped thread milestones)
-  dotCatalog = buildDotCatalog(eventsRes.events, threads);
-  window.__totalDotCatalog = dotCatalog.length;
-  setSearchEvents(dotCatalog);
-
-  // Build unified multi-type strand geometry (people + 6 universal thread categories)
+  // Build unified multi-type strand geometry FIRST so event dots anchor bit-exact
+  // onto their parent 3D strand lines (e.g. Printing press -> Gutenberg, 9/11 -> USA)
   const pRes = peopleStrands(people, tMin, tMax, SPREAD);
   const tRes = threadStrands(threads, tMin, tMax, SPREAD);
   strandData = pRes.strands.concat(tRes.strands);
@@ -544,15 +641,23 @@ async function init() {
   window.__threadCounts = counts;
   window.__filteredOut = pRes.filtered + tRes.filtered;
 
-  setSearchThreads(strandData);
-  _refreshFilterUI();
-
+  let geom = null;
   if (strandData.length > 0) {
-    const geom = buildStrandGeometry(strandData);
+    geom = buildStrandGeometry(strandData);
     strandHandle = initStrandRenderer(geom);
     setStrands(strandData);
     setStrandGeometry(geom);
   }
+
+  // Build unified 8,200+ dot 3D zoom-progressive catalog anchored onto parent strands
+  dotCatalog = buildDotCatalog(eventsRes.events, threads, strandData, geom);
+  window.__totalDotCatalog = dotCatalog.length;
+  window.__dotCatalog = dotCatalog;
+  window.__linkedDotCount = dotCatalog.filter((d) => d.parentLinked).length;
+  setSearchEvents(dotCatalog);
+
+  setSearchThreads(strandData);
+  _refreshFilterUI();
 
   renderNow({ canvas: true, overlay: true, era: true, cameraUI: true, forceCrisp: true });
   rebuildPickingBuffer();

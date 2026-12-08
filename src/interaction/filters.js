@@ -1,7 +1,7 @@
 // Interaction filters — universal thread-type toggles, solo mode, color mode,
 // event overlay sync, 3D era banner, and unified thread + event search.
 
-import { getViewCenter, getZoom, jumpTo, animateTo } from "./viewport.js";
+import { getViewCenter, getZoom, getZoomRatio, jumpTo, animateTo } from "./viewport.js";
 import { u as toU, noisyProject3D, tMin, tMax } from "../geometry/helix.js";
 import { THREAD_TYPES, THREAD_TYPE_BY_ID, ALL_THREAD_TYPES_MASK } from "../config.js";
 
@@ -182,7 +182,7 @@ export function getCategories(events) {
 
 // ── Precomputed 3D spine samples for era banner ─────────────
 
-const ERA_SAMPLES = 120;
+const ERA_SAMPLES = 1200;
 let _spineCoords3D = null;
 
 export function invalidateEraSpineCache() {
@@ -353,13 +353,34 @@ export function searchEvents(query) {
 
 /**
  * Smoothly jump the 3D camera to an event's position on the helix.
+ * Uses the event's exact 3D dot coordinates `(wx, wy, wz)` when present.
+ *
+ * @param {object} event
+ * @param {{ minZoomRatio?: number }} [opts]
  */
-export function jumpToEvent(event) {
+export function jumpToEvent(event, opts = {}) {
   if (!event || event.year === undefined) return null;
-  const up = toU(event.year);
-  if (up < 0 || up > 1) return null;
-  const p = noisyProject3D(up);
-  animateTo({ tx: p.x, ty: p.y, tz: p.z, durationMs: 360 });
+  let tx = event.wx;
+  let ty = event.wy;
+  let tz = event.wz;
+  if (tx == null || ty == null || tz == null) {
+    const up = toU(event.year);
+    if (up < 0 || up > 1) return null;
+    const p = noisyProject3D(up);
+    tx = p.x;
+    ty = p.y;
+    tz = p.z;
+  }
+  const animOpts = { tx, ty, tz, durationMs: 360 };
+  if (opts.minZoomRatio && opts.minZoomRatio > 0) {
+    const curRatio = getZoomRatio();
+    if (curRatio < opts.minZoomRatio) {
+      const curZoom = getZoom();
+      const base = curZoom / Math.max(1e-6, curRatio);
+      animOpts.zoom = base * opts.minZoomRatio;
+    }
+  }
+  animateTo(animOpts);
   return event;
 }
 

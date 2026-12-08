@@ -69,14 +69,21 @@ export function buildRotationMatrix(yaw, pitch, out = new Float32Array(9)) {
  * Compute camera focal distance in scene units for perspective projection.
  * At the target plane (vz = 0), projected scale equals `zoom` pixels/scene-unit.
  *
+ * When `sceneRadius` is provided, smoothly transitions to a telephoto floor
+ * (`sceneRadius * 1.35`) at deep zoom so foreground helix turns never clip
+ * behind the near plane as you zoom all the way into individual decades/years.
+ *
  * @param {number} screenW
  * @param {number} screenH
  * @param {number} zoom
+ * @param {number} [sceneRadius=0]
  * @returns {number} focal distance in scene units
  */
-export function computeFocalDistance(screenW, screenH, zoom) {
+export function computeFocalDistance(screenW, screenH, zoom, sceneRadius = 0) {
   const focalPx = Math.max(screenW, screenH, 600) * 1.45;
-  return focalPx / Math.max(1e-5, zoom);
+  const raw = focalPx / Math.max(1e-5, zoom);
+  const minFocal = sceneRadius > 0 ? sceneRadius * 1.35 : 0;
+  return Math.max(raw, minFocal);
 }
 
 /**

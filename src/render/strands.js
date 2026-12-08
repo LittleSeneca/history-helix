@@ -10,7 +10,7 @@ import { colorIndex, colorAt, typeColorAt, PALETTE_SIZE } from "./palette.js";
 import { createWebGLStrandRenderer } from "./webgl-strands.js";
 import { getCamera } from "../interaction/viewport.js";
 
-const SPINE_SAMPLES = 480;
+const SPINE_SAMPLES = 720;
 const RING_SEGMENTS = 48;
 const GUIDE_RING_YEARS = [-2000, -1000, -500, 1, 500, 1000, 1500, 1800, 1900, 1950, 2000, 2026];
 const STRAND_ALPHA = 0.90;
@@ -211,10 +211,10 @@ function _resolveBatchColor(batchKey, colorMode) {
   if (colorMode === "pastel" || batchKey < 64) {
     return colorAt(batchKey & 63);
   }
-  const tIdx = Math.floor((batchKey - 64) / 8);
-  const shadeIdx = (batchKey - 64) % 8;
+  const tIdx = Math.floor((batchKey - 64) / 16);
+  const shadeIdx = (batchKey - 64) % 16;
   const typeMeta = THREAD_TYPES[tIdx];
-  return typeColorAt(typeMeta ? typeMeta.id : "countries", shadeIdx, "type");
+  return typeColorAt(typeMeta ? typeMeta.id : "people", shadeIdx, "type");
 }
 
 function _strokeStrandList(targetCtx, strandIndices, offsets) {
@@ -285,7 +285,8 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     const pEnd = offsets[i + 1];
     if (pEnd <= pStart + 1) continue;
 
-    let anyOnScreen = false;
+    let minSx = Infinity, maxSx = -Infinity;
+    let minSy = Infinity, maxSy = -Infinity;
     let zSum = 0;
     let visCount = 0;
 
@@ -318,12 +319,18 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
       zSum += vz;
       visCount++;
 
-      if (sx >= -margin && sx <= widthPx + margin && sy >= -margin && sy <= heightPx + margin) {
-        anyOnScreen = true;
-      }
+      if (sx < minSx) minSx = sx;
+      if (sx > maxSx) maxSx = sx;
+      if (sy < minSy) minSy = sy;
+      if (sy > maxSy) maxSy = sy;
     }
 
-    if (!anyOnScreen || visCount < 2) continue;
+    const bboxOnScreen =
+      maxSx >= -margin &&
+      minSx <= widthPx + margin &&
+      maxSy >= -margin &&
+      minSy <= heightPx + margin;
+    if (!bboxOnScreen || visCount < 2) continue;
 
     const zNorm = Math.max(-1, Math.min(1, (zSum / visCount) * invRadius));
     let band = Math.floor(((zNorm + 1) * 0.5) * DEPTH_BANDS_2D);
@@ -334,10 +341,10 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     const pIdx = strandPalette[i];
 
     let batchKey;
-    if (colorMode === "pastel" || tIdx === 0) {
+    if (colorMode === "pastel") {
       batchKey = (pIdx >> 2) * 4; // 0..60 (16 pastel wheel groups)
     } else {
-      batchKey = 64 + tIdx * 8 + (pIdx & 3);
+      batchKey = 64 + tIdx * 16 + (pIdx & 15); // 16 tonal shades per thread type (including people!)
     }
 
     const bucketMap = bands[band][tier];
@@ -349,7 +356,9 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
     list.push(i);
   }
 
-  const baseStroke = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8)) * dpr;
+  const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
+  const deepZoomBoost = 0.55 * Math.min(1, Math.log2(Math.max(1, zoomRatio)) / 8.5);
+  const baseStroke = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8) + deepZoomBoost) * dpr;
   const hasNonPeople = (visibleTypeMask & ~1) !== 0;
   const peopleOnly = visibleTypeMask === 1;
   const minorBoost = peopleOnly ? 1.18 : hasNonPeople && colorMode === "type" ? 0.88 : 1.0;
@@ -371,7 +380,7 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
       if (st.halo) {
         // Soft luminous outer bloom pass for Titans & Cataclysms (Black Death, WWII, Darwin, Alexander)
         for (const [batchKey, strandIndices] of map) {
-          const isCataclysm = batchKey >= 64 && (Math.floor((batchKey - 64) / 8) === 6 || Math.floor((batchKey - 64) / 8) === 2);
+          const isCataclysm = batchKey >= 64 && (Math.floor((batchKey - 64) / 16) === 6 || Math.floor((batchKey - 64) / 16) === 2);
           const col = _resolveBatchColor(batchKey, colorMode);
           targetCtx.strokeStyle = col;
           targetCtx.lineWidth = baseStroke * (isCataclysm ? 9.5 : 7.4);
@@ -383,7 +392,7 @@ function _renderCanvas2D3D(targetCtx, widthPx, heightPx, cam, dpr, visibleTypeMa
       // Primary core stroke pass
       targetCtx.globalAlpha = tierAlpha;
       for (const [batchKey, strandIndices] of map) {
-        const isCataclysm = tier === 3 && batchKey >= 64 && (Math.floor((batchKey - 64) / 8) === 6 || Math.floor((batchKey - 64) / 8) === 2);
+        const isCataclysm = tier === 3 && batchKey >= 64 && (Math.floor((batchKey - 64) / 16) === 6 || Math.floor((batchKey - 64) / 16) === 2);
         const col = _resolveBatchColor(batchKey, colorMode);
         targetCtx.strokeStyle = col;
         // Extra bold core for seismic crises/wars at tier 3 (e.g. Black Death, WWII)
@@ -434,7 +443,9 @@ function _rasterizeCache(vw, vh, cam, dpr, visibleTypeMask, colorMode) {
   _cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
   _cacheCtx.clearRect(0, 0, widthPx, heightPx);
 
-  const strokePx = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8)) * dpr;
+  const zoomRatio = cam.zoom / Math.max(1e-6, cam.baseScale || 1);
+  const deepZoomBoost = 0.55 * Math.min(1, Math.log2(Math.max(1, zoomRatio)) / 8.5);
+  const strokePx = (0.76 + 0.28 * Math.min(1, cam.zoom / 0.8) + deepZoomBoost) * dpr;
 
   let usedWebGL = false;
   if (_webgl && _webgl.isAvailable()) {

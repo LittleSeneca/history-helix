@@ -4,6 +4,7 @@
 
 import { THREAD_TYPES } from "../config.js";
 import { CAMERA_PRESETS } from "../geometry/camera3d.js";
+import { typeSwatchGradient } from "../render/palette.js";
 
 const ERA_COLORS = {
   prehistory: "#8b9a8b",
@@ -296,13 +297,13 @@ export function updateThreadFilterRail(rail, state, handlers) {
     const dot = document.createElement("span");
     Object.assign(dot.style, {
       display: "inline-block",
-      width: "8px",
-      height: "8px",
+      width: "9px",
+      height: "9px",
       borderRadius: "50%",
       flexShrink: "0",
-      background: t.id === "people" && colorMode === "type"
-        ? "linear-gradient(135deg,#edb6b6,#b6edbe,#b6c8ed)"
-        : t.color,
+      background: colorMode === "type"
+        ? typeSwatchGradient(t.id)
+        : "linear-gradient(135deg,#edb6b6,#b6edbe,#b6c8ed)",
       opacity: visible ? "1" : "0.28",
     });
 
@@ -484,11 +485,15 @@ function _createCameraControls(container) {
   const orbitBtn = makeBtn("Orbit", { "data-drag-mode": "orbit" });
   const panBtn = makeBtn("Pan", { "data-drag-mode": "pan" });
   const perspBtn = makeBtn("3D Persp", { "data-action": "toggle-perspective" });
+  const zoomOutBtn = makeBtn("−", { "data-action": "zoom-out", "aria-label": "Zoom out", title: "Zoom out (-)" });
+  const zoomInBtn = makeBtn("+", { "data-action": "zoom-in", "aria-label": "Zoom in", title: "Zoom in (+)" });
   const resetBtn = makeBtn("Reset", { "data-action": "reset-view", title: "Reset view (R)" });
 
   modeRow.appendChild(orbitBtn);
   modeRow.appendChild(panBtn);
   modeRow.appendChild(perspBtn);
+  modeRow.appendChild(zoomOutBtn);
+  modeRow.appendChild(zoomInBtn);
   modeRow.appendChild(resetBtn);
   dock.appendChild(modeRow);
 
@@ -531,11 +536,20 @@ function _createCameraControls(container) {
     orbitBtn,
     panBtn,
     perspBtn,
+    zoomOutBtn,
+    zoomInBtn,
     resetBtn,
     presetButtons,
     angleSpan,
     hintSpan,
   };
+}
+
+function _formatZoomRatio(ratio) {
+  if (!Number.isFinite(ratio)) return "1.0×";
+  if (ratio >= 100) return `${Math.round(ratio)}×`;
+  if (ratio >= 10) return `${ratio.toFixed(0)}×`;
+  return `${ratio.toFixed(1)}×`;
 }
 
 export function updateCameraControls(controls, orient) {
@@ -553,7 +567,8 @@ export function updateCameraControls(controls, orient) {
   setActive(controls.panBtn, !isOrbit, "#8ab4f8");
   setActive(controls.perspBtn, orient.perspective, "#a678e2");
   controls.perspBtn.textContent = orient.perspective ? "3D Persp" : "Ortho";
-  controls.angleSpan.textContent = `Yaw ${orient.yawDeg}° · Pitch ${orient.pitchDeg}°`;
+  const zLbl = orient.zoomRatio != null ? `${_formatZoomRatio(orient.zoomRatio)} · ` : "";
+  controls.angleSpan.textContent = `${zLbl}Yaw ${orient.yawDeg}° · Pitch ${orient.pitchDeg}°`;
   controls.hintSpan.textContent = isOrbit
     ? "Drag: Orbit · Shift/R-drag: Pan"
     : "Drag: Pan · Shift/R-drag: Orbit";
@@ -614,12 +629,10 @@ export function updateLegend(el, colorMode = "type") {
     const sw = document.createElement("span");
     Object.assign(sw.style, {
       display: "inline-block",
-      width: t.id === "people" ? "10px" : "8px",
-      height: t.id === "people" ? "6px" : "8px",
+      width: "14px",
+      height: "7px",
       borderRadius: "2px",
-      background: t.id === "people"
-        ? "linear-gradient(90deg,#edb6b6,#b6edbe,#b6c8ed)"
-        : t.color,
+      background: typeSwatchGradient(t.id),
     });
     const txt = document.createElement("span");
     txt.textContent = t.shortLabel;
