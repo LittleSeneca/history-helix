@@ -20,6 +20,7 @@ import {
   onAnchorsRendered,
 } from "./render/overlay.js";
 import { tMin, tMax, buildDensityCache } from "./geometry/helix.js";
+import { buildTurbulenceCache } from "./geometry/noise.js";
 import * as viewport from "./interaction/viewport.js";
 import {
   initHover,
@@ -487,14 +488,43 @@ async function init() {
 
   demographicsReady = true;
 
-  // Build density cache and fit 3D camera bounds
+  // Build density & historical turbulence caches, then fit 3D camera bounds
   buildDensityCache(pop);
+  buildTurbulenceCache(threads);
   viewport.fitToBounds();
   invalidateStaticPaths();
   invalidateOverlayGeometry();
   invalidateEraSpineCache();
 
-  eventData = eventsRes.events;
+  // Merge monumental duration landmarks (e.g. Black Death, WWII, Crusades, Renaissance,
+  // Great Depression) into the event overlay catalog, deduped by QID & title, so major
+  // historic crises & upheavals appear as scaled landmark markers along the full helix.
+  const LANDMARK_CAT = { crises: "disaster", wars: "war", movements: "culture" };
+  const existingQids = new Set(eventsRes.events.map((e) => e.qid).filter(Boolean));
+  const existingTitles = new Set(eventsRes.events.map((e) => (e.title || "").toLowerCase()));
+  const landmarkEvents = [];
+  for (const t of threads) {
+    const mappedCat = LANDMARK_CAT[t.type];
+    if (!mappedCat) continue;
+    const minSl = t.type === "crises" ? 65 : t.type === "wars" ? 115 : 155;
+    if ((t.sitelinks || 0) < minSl) continue;
+    if (t.start < tMin || t.start > tMax) continue;
+    if (t.qid && existingQids.has(t.qid)) continue;
+    if (existingTitles.has((t.name || "").toLowerCase())) continue;
+    existingQids.add(t.qid);
+    existingTitles.add((t.name || "").toLowerCase());
+    landmarkEvents.push({
+      id: `lm-${t.qid || t.name}`,
+      title: t.name,
+      year: t.start,
+      category: mappedCat,
+      sitelinks: t.sitelinks,
+      qid: t.qid,
+      sourceUrl: t.sourceUrl || `https://www.wikidata.org/wiki/${t.qid || ""}`,
+    });
+  }
+
+  eventData = eventsRes.events.concat(landmarkEvents);
   setSearchEvents(eventData);
 
   // Build unified multi-type strand geometry (people + 6 universal thread categories)

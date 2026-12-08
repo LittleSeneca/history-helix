@@ -1,8 +1,9 @@
 // Coil surface geometry — strand paths, cohort sampling, and universal thread descriptors
-// Depends on helix.js for the underlying math.
+// with deterministic organic braid seeds and prominence weights.
 // No DOM. No canvas drawing. Pure geometry + data allocation.
 
 import { pointOnSurface, R, tMin, tMax } from "./helix.js";
+import { computeProminence, strandVisualWeight } from "./prominence.js";
 import { SPREAD, THREAD_TYPE_BY_ID } from "../config.js";
 
 const COHORT_WIDTH = 25;
@@ -148,18 +149,38 @@ export function generateStrands(cohorts, lifeExpFn, bandPx = SPREAD) {
   return strands;
 }
 
-// ── Shared cylindrical braid coordinate helper ──────────────
+// ── Shared cylindrical braid + organic noise seed helper ────
 
 function computeBraidCoords(rawHash, bandPx) {
   const mixed = mix32(rawHash);
+  const mixed2 = mix32(rawHash ^ 0x517cc1b7);
   const uRad = (mixed & 0xfff) / 4095;
   const uAng = ((mixed >>> 12) & 0xfff) / 4095;
   const uTwist = ((mixed >>> 24) & 0xff) / 255;
+
+  // Secondary independent bits for organic filament curl & feathery outer wisps
+  const noiseSeedA = (mixed2 & 0xffff) * 0.019;
+  const noiseSeedB = ((mixed2 >>> 16) & 0xffff) * 0.023 + 31.7;
+  const uWisp = ((mixed2 >>> 8) & 0xff) / 255;
+  // ~16% of outer threads extend slightly further as airy wispy filaments
+  const isOuterWisp = uRad > 0.72 && uWisp > 0.84;
+  const wispScale = isOuterWisp ? 1.25 + (uWisp - 0.84) * 2.6 : 1.0;
+
   const braidRadius = bandPx * Math.pow(uRad, 1.25);
   const braidAngle = uAng * 2 * Math.PI;
   const braidTwistScale = 0.65 + 0.70 * uTwist;
   const rho = braidRadius * Math.cos(braidAngle);
-  return { braidRadius, braidAngle, braidTwistScale, rho };
+
+  return {
+    braidRadius,
+    braidAngle,
+    braidTwistScale,
+    rho,
+    radialFrac: uRad,
+    noiseSeedA,
+    noiseSeedB,
+    wispScale,
+  };
 }
 
 // ── Real-people strand generation (B-3) ─────────────────────
@@ -180,26 +201,39 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
     const u1c = Math.max(u0c, Math.min(1, u1));
 
     const rawHash = p._idHash !== undefined ? p._idHash : hashCode(p.id || p.name || "");
-    const { braidRadius, braidAngle, braidTwistScale, rho } = computeBraidCoords(rawHash, bandPx);
+    const braid = computeBraidCoords(rawHash, bandPx);
     const cohortPhase = 0;
     const era = getEra(p.birth);
+    const sitelinks = p.sitelinks || 25;
+    const prominence = computeProminence(sitelinks, "people");
+    const visual = strandVisualWeight(prominence, "people");
     const sourceUrl = p.sourceUrl || `https://www.wikidata.org/wiki/${p.qid || ""}`;
 
     strands.push({
       u0: u0c,
       u1: u1c,
-      rho,
+      rho: braid.rho,
       cohortPhase,
-      braidRadius,
-      braidAngle,
-      braidTwistScale,
+      braidRadius: braid.braidRadius,
+      braidAngle: braid.braidAngle,
+      braidTwistScale: braid.braidTwistScale,
+      radialFrac: braid.radialFrac,
+      noiseSeedA: braid.noiseSeedA,
+      noiseSeedB: braid.noiseSeedB,
+      wispScale: braid.wispScale,
       era,
       type: "people",
       typeIdx: 0,
+      sitelinks,
+      prominence,
+      widthScale: visual.widthScale,
+      alphaScale: visual.alphaScale,
+      tier: visual.tier,
       person: {
         name: p.name,
         birth: p.birth,
         death: p.death,
+        sitelinks,
         sourceUrl,
       },
       entity: {
@@ -208,7 +242,8 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
         start: p.birth,
         end: p.death,
         ongoing: false,
-        sitelinks: p.sitelinks || 0,
+        sitelinks,
+        prominence,
         sourceUrl,
       },
     });
@@ -219,25 +254,11 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
 
 // ── Universal historical thread generation ──────────────────
 
-/**
- * Generate strand descriptors for universal historical span entities
- * (countries/empires, wars, dynasties/civilizations, movements/religions,
- * institutions/alliances, pandemics/crises).
- *
- * Ensures single-year spans (start === end) still get a tiny minimum visual arc
- * of ~1 year so they render crisply while preserving exact dates in `entity`.
- *
- * @param {object[]} threads - array of {name, type, start, end, ongoing, qid, sitelinks, ...}
- * @param {number} tStart
- * @param {number} tEnd
- * @param {number} [bandPx=SPREAD]
- * @returns {{strands: object[], filtered: number}}
- */
 export function threadStrands(threads, tStart, tEnd, bandPx = SPREAD) {
   const strands = [];
   let filtered = 0;
   const spanYears = Math.max(1, tEnd - tStart);
-  const minVisualDu = 1.0 / spanYears;
+  const minVisualDu = 1.2 / spanYears;
 
   for (const t of threads) {
     const typeMeta = THREAD_TYPE_BY_ID[t.type];
@@ -262,28 +283,41 @@ export function threadStrands(threads, tStart, tEnd, bandPx = SPREAD) {
     }
 
     const rawHash = t._idHash !== undefined ? t._idHash : hashCode(t.id || `${t.type}:${t.name}`);
-    const { braidRadius, braidAngle, braidTwistScale, rho } = computeBraidCoords(rawHash, bandPx * 0.92);
+    const braid = computeBraidCoords(rawHash, bandPx * 0.94);
     const era = getEra(Math.max(tStart, t.start));
+    const sitelinks = t.sitelinks || 15;
+    const prominence = computeProminence(sitelinks, t.type);
+    const visual = strandVisualWeight(prominence, t.type);
     const sourceUrl = t.sourceUrl || `https://www.wikidata.org/wiki/${t.qid || ""}`;
 
     strands.push({
       u0,
       u1,
-      rho,
+      rho: braid.rho,
       cohortPhase: 0,
-      braidRadius,
-      braidAngle,
-      braidTwistScale,
+      braidRadius: braid.braidRadius,
+      braidAngle: braid.braidAngle,
+      braidTwistScale: braid.braidTwistScale,
+      radialFrac: braid.radialFrac,
+      noiseSeedA: braid.noiseSeedA,
+      noiseSeedB: braid.noiseSeedB,
+      wispScale: braid.wispScale,
       era,
       type: t.type,
       typeIdx: typeMeta.index,
+      sitelinks,
+      prominence,
+      widthScale: visual.widthScale,
+      alphaScale: visual.alphaScale,
+      tier: visual.tier,
       entity: {
         type: t.type,
         name: t.name,
         start: t.start,
         end: t.end,
         ongoing: Boolean(t.ongoing),
-        sitelinks: t.sitelinks || 0,
+        sitelinks,
+        prominence,
         sourceUrl,
       },
     });

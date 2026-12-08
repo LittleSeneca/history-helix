@@ -1,0 +1,136 @@
+import { describe, it, expect, afterEach } from "vitest";
+import {
+  valueNoise1D,
+  fbm1D,
+  buildTurbulenceCache,
+  clearTurbulenceCache,
+  turbulenceAt,
+  spineWarpAt,
+  strandCurlAt,
+} from "../src/geometry/noise.js";
+import {
+  computeProminence,
+  strandVisualWeight,
+  eventVisualScale,
+} from "../src/geometry/prominence.js";
+import { project3D, noisyProject3D, R } from "../src/geometry/helix.js";
+import { peopleStrands, threadStrands } from "../src/geometry/coil.js";
+import { buildStrandGeometry } from "../src/geometry/strand-geometry.js";
+import { tMin, tMax } from "../src/config.js";
+
+afterEach(() => {
+  clearTurbulenceCache();
+});
+
+describe("prominence & magnitude scaling", () => {
+  it("scales Alexander the Great and Darwin much thicker than Thoreau and random medieval nobles", () => {
+    const noble = strandVisualWeight(computeProminence(30, "people"), "people");
+    const thoreau = strandVisualWeight(computeProminence(145, "people"), "people");
+    const alexander = strandVisualWeight(computeProminence(262, "people"), "people");
+    const darwin = strandVisualWeight(computeProminence(279, "people"), "people");
+
+    expect(thoreau.widthScale).toBeGreaterThan(noble.widthScale * 2);
+    expect(alexander.widthScale).toBeGreaterThan(thoreau.widthScale * 2.5);
+    expect(darwin.widthScale).toBeGreaterThan(thoreau.widthScale * 3.0);
+    expect(darwin.widthScale).toBeGreaterThan(noble.widthScale * 8.0);
+    expect(darwin.tier).toBe(3);
+    expect(alexander.tier).toBe(3);
+    expect(noble.tier).toBe(0);
+    expect(darwin.alphaScale).toBeGreaterThan(noble.alphaScale * 2);
+  });
+
+  it("scales the Black Death dramatically larger than a random medieval noble or minor event", () => {
+    const noble = strandVisualWeight(computeProminence(30, "people"), "people");
+    const blackDeath = strandVisualWeight(computeProminence(130, "crises"), "crises");
+
+    expect(blackDeath.tier).toBe(3);
+    expect(blackDeath.widthScale).toBeGreaterThan(noble.widthScale * 12);
+
+    const minorEvent = eventVisualScale(12, "politics");
+    const blackDeathEvent = eventVisualScale(130, "disaster");
+    const ww2Event = eventVisualScale(292, "war");
+
+    expect(blackDeathEvent.radius).toBeGreaterThan(minorEvent.radius * 3);
+    expect(blackDeathEvent.haloRadius).toBeGreaterThan(blackDeathEvent.radius);
+    expect(blackDeathEvent.fontSize).toBeGreaterThan(minorEvent.fontSize + 3);
+    expect(ww2Event.radius).toBeGreaterThan(minorEvent.radius * 3.5);
+  });
+
+  it("carries per-strand prominence & width buffers through coil and buildStrandGeometry", () => {
+    const people = [
+      { id: "n1", name: "Random Medieval Noble", birth: 1320, death: 1368, sitelinks: 28 },
+      { id: "t1", name: "Henry David Thoreau", birth: 1817, death: 1862, sitelinks: 145 },
+      { id: "d1", name: "Charles Darwin", birth: 1809, death: 1882, sitelinks: 279 },
+    ];
+    const threads = [
+      { id: "bd", name: "Black Death", qid: "Q42005", type: "crises", start: 1346, end: 1352, sitelinks: 130 },
+    ];
+    const pStrands = peopleStrands(people, tMin, tMax).strands;
+    const tStrands = threadStrands(threads, tMin, tMax).strands;
+    const geom = buildStrandGeometry(pStrands.concat(tStrands));
+
+    expect(geom.strandWidth.length).toBe(4);
+    expect(geom.segStyle.length).toBe(geom.segmentCount * 3);
+    expect(geom.strandWidth[2]).toBeGreaterThan(geom.strandWidth[1] * 2.5); // Darwin > Thoreau
+    expect(geom.strandWidth[3]).toBeGreaterThan(geom.strandWidth[0] * 12);  // Black Death >> noble
+  });
+});
+
+describe("organic 3D noise & historical turbulence", () => {
+  it("valueNoise1D and fbm1D are deterministic, bounded, and continuous", () => {
+    expect(valueNoise1D(12.345)).toBe(valueNoise1D(12.345));
+    expect(fbm1D(7.89, 3)).toBe(fbm1D(7.89, 3));
+
+    for (let i = 0; i < 100; i++) {
+      const x = i * 0.13;
+      const v = valueNoise1D(x);
+      const f = fbm1D(x, 3);
+      expect(v).toBeGreaterThanOrEqual(-1);
+      expect(v).toBeLessThanOrEqual(1);
+      expect(f).toBeGreaterThanOrEqual(-1.05);
+      expect(f).toBeLessThanOrEqual(1.05);
+    }
+
+    // Continuity check: adjacent points differ smoothly
+    const diff = Math.abs(fbm1D(5.001, 3) - fbm1D(5.000, 3));
+    expect(diff).toBeLessThan(0.05);
+  });
+
+  it("noisyProject3D introduces organic 3D deviation from the uniform mathematical helix", () => {
+    let totalDelta = 0;
+    for (let i = 1; i <= 20; i++) {
+      const u = i / 21;
+      const base = project3D(u);
+      const warped = noisyProject3D(u);
+      totalDelta += Math.hypot(warped.x - base.x, warped.y - base.y, warped.z - base.z);
+    }
+    expect(totalDelta / 20).toBeGreaterThan(5);
+  });
+
+  it("historical turbulence field peaks during crisis/war epochs", () => {
+    const threads = [
+      { type: "crises", start: 1346, end: 1352, sitelinks: 130 },
+      { type: "wars", start: 1939, end: 1945, sitelinks: 292 },
+    ];
+    buildTurbulenceCache(threads);
+
+    const uQuiet = (-1000 - tMin) / (tMax - tMin);
+    const uBlackDeath = (1349 - tMin) / (tMax - tMin);
+    const uWW2 = (1942 - tMin) / (tMax - tMin);
+
+    expect(turbulenceAt(uBlackDeath)).toBeGreaterThan(turbulenceAt(uQuiet) + 0.3);
+    expect(turbulenceAt(uWW2)).toBeGreaterThan(turbulenceAt(uQuiet) + 0.5);
+
+    const warpQuiet = spineWarpAt(uQuiet, R(uQuiet));
+    const warpWW2 = spineWarpAt(uWW2, R(uWW2));
+    expect(warpWW2.turbulence).toBeGreaterThan(warpQuiet.turbulence);
+  });
+
+  it("strandCurlAt produces stronger curl for outer halo threads and calmer poise for titans", () => {
+    const minorOuter = strandCurlAt(0.7, 12.3, 45.6, 500, 0.95, 0.05, 0.5, 1.3);
+    const titanCore = strandCurlAt(0.7, 12.3, 45.6, 500, 0.25, 0.95, 0.5, 1.0);
+    const magOuter = Math.hypot(minorOuter.dr, minorOuter.dz);
+    const magTitan = Math.hypot(titanCore.dr, titanCore.dz);
+    expect(magOuter).toBeGreaterThan(magTitan * 2);
+  });
+});

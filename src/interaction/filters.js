@@ -2,7 +2,7 @@
 // event overlay sync, 3D era banner, and unified thread + event search.
 
 import { getViewCenter, getZoom, jumpTo, animateTo } from "./viewport.js";
-import { u as toU, project3D, tMin, tMax } from "../geometry/helix.js";
+import { u as toU, noisyProject3D, tMin, tMax } from "../geometry/helix.js";
 import { THREAD_TYPES, THREAD_TYPE_BY_ID, ALL_THREAD_TYPES_MASK } from "../config.js";
 
 // ── Thread-type filter state ────────────────────────────────
@@ -193,7 +193,7 @@ function _ensureEraSpine3D() {
   if (_spineCoords3D) return _spineCoords3D;
   const coords = new Float32Array((ERA_SAMPLES + 1) * 3);
   for (let i = 0; i <= ERA_SAMPLES; i++) {
-    const p = project3D(i / ERA_SAMPLES);
+    const p = noisyProject3D(i / ERA_SAMPLES);
     coords[i * 3] = p.x;
     coords[i * 3 + 1] = p.y;
     coords[i * 3 + 2] = p.z;
@@ -358,7 +358,7 @@ export function jumpToEvent(event) {
   if (!event || event.year === undefined) return null;
   const up = toU(event.year);
   if (up < 0 || up > 1) return null;
-  const p = project3D(up);
+  const p = noisyProject3D(up);
   animateTo({ tx: p.x, ty: p.y, tz: p.z, durationMs: 360 });
   return event;
 }
@@ -373,7 +373,7 @@ export function jumpToThread(strand) {
     _fireThreadFiltersChanged();
   }
   const uMid = Math.max(0, Math.min(1, (strand.u0 + strand.u1) * 0.5));
-  const p = project3D(uMid);
+  const p = noisyProject3D(uMid);
   animateTo({ tx: p.x, ty: p.y, tz: p.z, durationMs: 360 });
   return strand;
 }

@@ -1,12 +1,9 @@
-// 3D-projected SVG overlay — persistent DOM, cached glyph metrics, zero overlapping labels
-//
-// Projects the helix spine guide, era tick labels, and historical event markers through
-// the live 3D orbit camera (`viewport.getCamera()`), dynamically fanning labels left/right
-// based on projected screen position and running decolideAllLabels() on any zoom/rotation
-// change so labels never collide at any 3D orientation.
+// 3D-projected SVG overlay — persistent DOM, magnitude-scaled markers & labels,
+// cached glyph metrics, and zero overlapping labels at any 3D angle.
 
-import { project3D, u } from "../geometry/helix.js";
+import { noisyProject3D, u } from "../geometry/helix.js";
 import { projectPoint3D } from "../geometry/camera3d.js";
+import { eventVisualScale } from "../geometry/prominence.js";
 import { LABEL_OFFSET_X } from "../config.js";
 import { assignTracks, decolideAllLabels } from "./labels.js";
 import { getCamera, getLODThreshold } from "../interaction/viewport.js";
@@ -20,19 +17,17 @@ const CATEGORY_COLORS = {
   science: "#5a7d9a",
   exploration: "#56a8e8",
   religion: "#4ec48b",
-  culture: "#c49a6c",
+  culture: "#4ec48b",
   disaster: "#e68a3e",
   economy: "#56a8e8",
 };
 
-/** @type {function|null} callback receiving {event, sx, sy}[] after each render */
+/** @type {function|null} */
 let _onAnchorsRendered = null;
 
 export function onAnchorsRendered(cb) {
   _onAnchorsRendered = cb;
 }
-
-// ── Era marker definitions ──────────────────────────────────
 
 const ERA_MARKERS = [
   { year: -2000, label: "2,000 BCE" },
@@ -85,13 +80,11 @@ export function invalidateOverlayGeometry() {
   _lastCamKey = "";
 }
 
-// ── Static 3D guide & era node setup ────────────────────────
-
 function _ensureSpine3D() {
   if (_spine3D) return _spine3D;
   const arr = new Float32Array((SPINE_SAMPLES + 1) * 3);
   for (let i = 0; i <= SPINE_SAMPLES; i++) {
-    const p = project3D(i / SPINE_SAMPLES);
+    const p = noisyProject3D(i / SPINE_SAMPLES);
     arr[i * 3] = p.x;
     arr[i * 3 + 1] = p.y;
     arr[i * 3 + 2] = p.z;
@@ -131,7 +124,7 @@ function _ensureMounted(svg) {
   _guidePath.setAttribute("fill", "none");
   _guidePath.setAttribute("stroke", "#5a7d9a");
   _guidePath.setAttribute("stroke-width", "0.6");
-  _guidePath.setAttribute("opacity", "0.24");
+  _guidePath.setAttribute("opacity", "0.22");
   _guidePath.setAttribute("pointer-events", "none");
 
   _eraG = document.createElementNS(SVG_NS, "g");
@@ -160,7 +153,7 @@ function _rebuildStaticGeometry() {
     const era = ERA_MARKERS[i];
     const up = u(era.year);
     if (up < 0 || up > 1) continue;
-    const p3 = project3D(up);
+    const p3 = noisyProject3D(up);
 
     const tickEl = document.createElementNS(SVG_NS, "line");
     tickEl.setAttribute("stroke", "#8b9a8b");
@@ -214,7 +207,7 @@ function _rebuildStaticGeometry() {
   _builtGeomVersion = _geomVersion;
 }
 
-// ── Event node mounting (filtered by LOD + categories) ──────
+// ── Event node mounting (magnitude-scaled) ──────────────────
 
 function _selectEvents(events, lodThreshold, hiddenCategories) {
   if (!events || events.length === 0) return [];
@@ -233,7 +226,7 @@ function _selectEvents(events, lodThreshold, hiddenCategories) {
   for (let i = 0; i < limit; i++) {
     const e = visible[i];
     const up = u(e.year);
-    const p3 = project3D(up);
+    const p3 = noisyProject3D(up);
     out[i] = {
       ...e,
       wx: p3.x,
@@ -251,7 +244,6 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
   const selected = _selectEvents(events, lodThreshold, hiddenCategories);
   if (selected.length === 0) return;
 
-  // Use initial track assignment to keep cluster compaction consistent
   const cam = getCamera();
   const positioned = selected.map((e) => {
     const sp = projectPoint3D(e.wx, e.wy, e.wz, cam);
@@ -272,28 +264,45 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
 
     const color = CATEGORY_COLORS[e.category] || "#c49a6c";
     const yearLabel = e.year < 0 ? `${Math.abs(e.year)} BCE` : `${e.year} CE`;
+    const scale = eventVisualScale(e.sitelinks || 15, e.category || "");
 
     const lineEl = document.createElementNS(SVG_NS, "polyline");
     lineEl.setAttribute("fill", "none");
     lineEl.setAttribute("stroke", color);
-    lineEl.setAttribute("stroke-width", "0.65");
-    lineEl.setAttribute("opacity", "0.42");
+    lineEl.setAttribute("stroke-width", scale.lineWidth.toFixed(2));
+    lineEl.setAttribute("opacity", (0.35 + 0.30 * scale.prom).toFixed(2));
     lineEl.setAttribute("pointer-events", "none");
     lineEl.setAttribute("data-event-id", e.id || "");
     lineEl.setAttribute("data-category", e.category || "");
     lineEl.setAttribute("data-label-key", `event:${i}`);
     frag.appendChild(lineEl);
 
+    // Soft glowing halo circle behind major & seismic events (non-interactive, no data-event-id)
+    let haloEl = null;
+    if (scale.haloRadius > 0) {
+      haloEl = document.createElementNS(SVG_NS, "circle");
+      haloEl.setAttribute("r", scale.haloRadius.toFixed(1));
+      haloEl.setAttribute("fill", color);
+      haloEl.setAttribute("opacity", (0.14 + 0.14 * scale.prom).toFixed(2));
+      haloEl.setAttribute("pointer-events", "none");
+      frag.appendChild(haloEl);
+    }
+
     const circEl = document.createElementNS(SVG_NS, "circle");
-    circEl.setAttribute("r", "3");
+    circEl.setAttribute("r", scale.radius.toFixed(2));
     circEl.setAttribute("fill", color);
-    circEl.setAttribute("opacity", "0.85");
+    if (scale.prom >= 0.60) {
+      circEl.setAttribute("stroke", "#fff8ee");
+      circEl.setAttribute("stroke-width", "0.9");
+    }
+    circEl.setAttribute("opacity", scale.opacity.toFixed(2));
     circEl.setAttribute("pointer-events", "auto");
     circEl.setAttribute("tabindex", "0");
     circEl.setAttribute("role", "button");
     circEl.setAttribute("aria-label", `${e.title || "Event"} — ${yearLabel}, ${e.category || ""}`);
     circEl.setAttribute("data-event-id", e.id || "");
     circEl.setAttribute("data-category", e.category || "");
+    circEl.setAttribute("data-sitelinks", String(e.sitelinks || 0));
     frag.appendChild(circEl);
 
     const textEl = document.createElementNS(SVG_NS, "text");
@@ -302,12 +311,13 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
     textEl.setAttribute("text-anchor", "start");
     textEl.setAttribute("fill", color);
     textEl.setAttribute("stroke", "#0b0c10");
-    textEl.setAttribute("stroke-width", "3");
+    textEl.setAttribute("stroke-width", scale.prom >= 0.65 ? "3.6" : "3");
     textEl.setAttribute("stroke-linejoin", "round");
     textEl.setAttribute("paint-order", "stroke");
-    textEl.setAttribute("font-family", "sans-serif");
-    textEl.setAttribute("font-size", "10");
-    textEl.setAttribute("opacity", "0.95");
+    textEl.setAttribute("font-family", "system-ui, -apple-system, sans-serif");
+    textEl.setAttribute("font-size", scale.fontSize.toFixed(1));
+    textEl.setAttribute("font-weight", scale.fontWeight);
+    textEl.setAttribute("opacity", scale.opacity.toFixed(2));
     textEl.setAttribute("pointer-events", "none");
     textEl.setAttribute("data-event-id", e.id || "");
     textEl.setAttribute("data-category", e.category || "");
@@ -317,7 +327,7 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
       textEl.textContent = `+${pl.clusterSize} more`;
       textEl.setAttribute("font-weight", "bold");
     } else {
-      const maxLen = 30;
+      const maxLen = scale.prom >= 0.6 ? 34 : 28;
       let title = e.title;
       if (title.length > maxLen) title = title.slice(0, maxLen - 1) + "\u2026";
       textEl.textContent = `${title} (${yearLabel})`;
@@ -327,20 +337,22 @@ function _rebuildEventNodes(events, lodThreshold, hiddenCategories) {
     _eventItems.push({
       key: `event:${i}`,
       event: e,
-      trackOffset: LABEL_OFFSET_X + Math.min(pl.track, 6) * 16,
+      scale,
+      trackOffset: LABEL_OFFSET_X + Math.min(pl.track, 6) * 16 + scale.radius * 1.4,
       lineEl,
+      haloEl,
       circEl,
       textEl,
-      dyTop: -9,
+      dyTop: -scale.fontSize * 0.88,
       width: 0,
-      height: 11,
+      height: scale.fontSize * 1.15,
       lastAnchor: "start",
     });
   }
 
   _eventsG.appendChild(frag);
 
-  // Measure natural start-anchored bounding boxes once
+  // Measure real rendered glyph boxes (respects variable font-size & bold weights!)
   for (let i = 0; i < _eventItems.length; i++) {
     const item = _eventItems[i];
     const box = item.textEl.getBBox();
@@ -389,10 +401,8 @@ export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
   const camKey = _cameraShapeKey(cam);
   const needDecollide = setChanged || camKey !== _lastCamKey;
 
-  // 1. Update 3D-projected helix guide path
   _guidePath.setAttribute("d", _buildProjectedGuidePathD(cam));
 
-  // 2. Project era markers & event anchors in 3D
   const eraCount = _eraItems.length;
   const evCount = _eventItems.length;
   const boxes = needDecollide ? [] : null;
@@ -455,10 +465,10 @@ export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
     evLabelY[i] = ly;
     evElbowX[i] = ex;
     evTextX[i] = tx;
-    evAlpha[i] = 0.42 + 0.58 * (sp.depthNorm * 0.5 + 0.5);
+    evAlpha[i] = item.scale.opacity * (0.46 + 0.54 * (sp.depthNorm * 0.5 + 0.5));
 
     if (sp.visible) {
-      anchorList.push({ event: e, sx: sp.x, sy: sp.y, vz: sp.vz });
+      anchorList.push({ event: e, sx: sp.x, sy: sp.y, vz: sp.vz, radius: item.scale.radius });
 
       if (needDecollide) {
         const leftEdge = isLeft ? tx - item.width : tx;
@@ -473,13 +483,11 @@ export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
     }
   }
 
-  // 3. Recompute height-aware screen-space de-collision whenever camera/set changed
   if (needDecollide) {
     _lastShifts = decolideAllLabels(boxes);
     _lastCamKey = camKey;
   }
 
-  // 4. Write-only DOM update pass (zero reads → zero forced reflows)
   for (let i = 0; i < eraCount; i++) {
     const item = _eraItems[i];
     const show = eraVis[i] === 1;
@@ -510,6 +518,7 @@ export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
     item.lineEl.style.display = disp;
     item.circEl.style.display = disp;
     item.textEl.style.display = disp;
+    if (item.haloEl) item.haloEl.style.display = disp;
     if (!show) continue;
 
     const ax = evAnchorX[i];
@@ -524,15 +533,21 @@ export function drawOverlay(svg, vw, vh, events, hiddenCategories) {
 
     const alpha = evAlpha[i];
     item.lineEl.setAttribute("points", `${ax.toFixed(1)},${ay.toFixed(1)} ${evElbowX[i].toFixed(1)},${ay.toFixed(1)} ${lx.toFixed(1)},${finalY.toFixed(1)}`);
-    item.lineEl.setAttribute("opacity", (alpha * 0.45).toFixed(2));
+    item.lineEl.setAttribute("opacity", (alpha * (0.42 + 0.25 * item.scale.prom)).toFixed(2));
+
+    if (item.haloEl) {
+      item.haloEl.setAttribute("cx", ax.toFixed(1));
+      item.haloEl.setAttribute("cy", ay.toFixed(1));
+      item.haloEl.setAttribute("opacity", (alpha * (0.16 + 0.14 * item.scale.prom)).toFixed(2));
+    }
 
     item.circEl.setAttribute("cx", ax.toFixed(1));
     item.circEl.setAttribute("cy", ay.toFixed(1));
-    item.circEl.setAttribute("opacity", (alpha * 0.88).toFixed(2));
+    item.circEl.setAttribute("opacity", Math.min(1, alpha * 1.05).toFixed(2));
 
     item.textEl.setAttribute("x", evTextX[i].toFixed(1));
     item.textEl.setAttribute("y", finalY.toFixed(1));
-    item.textEl.setAttribute("opacity", alpha.toFixed(2));
+    item.textEl.setAttribute("opacity", Math.min(1, alpha * 1.05).toFixed(2));
   }
 
   window.__lastAnchors = anchorList;

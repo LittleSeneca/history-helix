@@ -7,6 +7,7 @@
 // world coordinates (+X right, -Y up, +Z toward viewer) for orbit rotation.
 
 import { TURNS, LEAN_DEG, SQUASH, R_BASE, DENSITY_GAIN, SPREAD, tMin, tMax } from "../config.js";
+import { spineWarpAt } from "./noise.js";
 
 // Re-export for consumers (coil.js, tests)
 export { R_BASE, tMin, tMax };
@@ -231,6 +232,69 @@ export function pointOnSurface3DInto(uVal, radius, phaseOffset, out, offset, axi
   out[offset] = lx * COS_LEAN - ly * SIN_LEAN;
   out[offset + 1] = lx * SIN_LEAN + ly * COS_LEAN;
   out[offset + 2] = lz;
+}
+
+// ── Organic 3D warped coordinates (shared by strands, spine, rings, events) ──
+
+/**
+ * 3D world coordinates of the organically warped helix spine at u.
+ * @param {number} uVal
+ * @returns {{x:number, y:number, z:number}}
+ */
+export function noisyProject3D(uVal) {
+  const baseR = R(uVal);
+  const warp = spineWarpAt(uVal, baseR);
+  const r = baseR * warp.radiusScale;
+  const th = THETA * uVal + warp.phaseOffset;
+  const lx = r * Math.cos(th);
+  const ly = riseY(uVal);
+  const lz = r * Math.sin(th);
+  return {
+    x: lx * COS_LEAN - ly * SIN_LEAN + warp.swayX,
+    y: lx * SIN_LEAN + ly * COS_LEAN + warp.swayY,
+    z: lz + warp.swayZ,
+  };
+}
+
+/**
+ * 3D world coordinates on the organically warped coil surface.
+ */
+export function noisyPointOnSurface3D(uVal, radialOffset = 0, phaseOffset = 0, axialOffset = 0) {
+  const baseR = R(uVal);
+  const warp = spineWarpAt(uVal, baseR);
+  const r = Math.max(4, baseR * warp.radiusScale + radialOffset);
+  const th = THETA * uVal + warp.phaseOffset + phaseOffset;
+  const lx = r * Math.cos(th);
+  const ly = riseY(uVal) + axialOffset;
+  const lz = r * Math.sin(th);
+  return {
+    x: lx * COS_LEAN - ly * SIN_LEAN + warp.swayX,
+    y: lx * SIN_LEAN + ly * COS_LEAN + warp.swayY,
+    z: lz + warp.swayZ,
+  };
+}
+
+/**
+ * Zero-allocation variant writing organically warped 3D surface coordinates into a Float32Array.
+ */
+export function noisyPointOnSurface3DInto(
+  uVal,
+  radialOffset,
+  phaseOffset,
+  out,
+  offset,
+  axialOffset = 0,
+) {
+  const baseR = R(uVal);
+  const warp = spineWarpAt(uVal, baseR);
+  const r = Math.max(4, baseR * warp.radiusScale + radialOffset);
+  const th = THETA * uVal + warp.phaseOffset + phaseOffset;
+  const lx = r * Math.cos(th);
+  const ly = riseY(uVal) + axialOffset;
+  const lz = r * Math.sin(th);
+  out[offset] = lx * COS_LEAN - ly * SIN_LEAN + warp.swayX;
+  out[offset + 1] = lx * SIN_LEAN + ly * COS_LEAN + warp.swayY;
+  out[offset + 2] = lz + warp.swayZ;
 }
 
 // ── Bounding boxes (2D legacy & 3D world) ───────────────────
