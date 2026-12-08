@@ -1,11 +1,11 @@
 // Geometry and render constants — single source of truth (DESIGN.md §2)
 
-export const TURNS = 7;
-export const R_BASE = 70;            // slender ancient funnel neck (scene px)
-export const DENSITY_GAIN = 580;     // R(u) flares from R_BASE (70) to R_BASE + DENSITY_GAIN (650)
-export const SPREAD = 115;           // max radial braid spread at the wide modern funnel mouth
-export const LEAN_DEG = 38;
-export const SQUASH = 0.45;
+export const TURNS = 10;
+export const R_BASE = 28;            // slender ancient funnel neck (scene px)
+export const DENSITY_GAIN = 1372;    // R(u) flares 50× from R_BASE (28) to 1400 at 2026 CE
+export const SPREAD = 820;           // ~5× wider on-screen billowing thread spread at the top of the funnel
+export const LEAN_DEG = 52;
+export const SQUASH = 0.46;
 export const BUDGET = 60_000;
 
 // Timeline span (astronomical year numbering: BCE = negative, no year zero)

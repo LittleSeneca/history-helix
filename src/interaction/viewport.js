@@ -50,7 +50,20 @@ export function resize(screenW, screenH) {
   recomputeLOD();
 }
 
-// ── Transform ───────────────────────────────────────────────
+/**
+ * Recenter and rescale the viewport to fit the current helix bounds.
+ * Called after demographics load when density-driven bounds update.
+ */
+export function fitToBounds() {
+  const bounds = getBounds();
+  const bw = bounds.xMax - bounds.xMin;
+  const bh = bounds.yMax - bounds.yMin;
+  _baseScale = Math.min((_screenW * 0.9) / bw, (_screenH * 0.9) / bh);
+  _viewX = bounds.cx;
+  _viewY = bounds.cy;
+  _zoom = _baseScale;
+  recomputeLOD();
+}
 
 /**
  * Scene → screen. Returns pixel coordinates in the viewport.
