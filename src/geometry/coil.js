@@ -4,7 +4,7 @@
 
 import { pointOnSurface, R, tMin, tMax } from "./helix.js";
 import { computeProminence, strandVisualWeight } from "./prominence.js";
-import { SPREAD, THREAD_TYPE_BY_ID, ALL_PEOPLE_CAT_MASK } from "../config.js";
+import { SPREAD, THREAD_TYPE_BY_ID, ALL_PEOPLE_CAT_MASK, ALL_SUBCAT_MASK_BY_TYPE } from "../config.js";
 
 const COHORT_WIDTH = 25;
 const STRAND_SAMPLES = 12;
@@ -226,6 +226,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
       type: "people",
       typeIdx: 0,
       peopleCatMask,
+      subCatMask: peopleCatMask,
       sitelinks,
       prominence,
       widthScale: visual.widthScale,
@@ -238,6 +239,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
         death: p.death,
         ongoing: Boolean(p.ongoing),
         cats: peopleCatMask,
+        subcats: peopleCatMask,
         sitelinks,
         sourceUrl,
       },
@@ -249,6 +251,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
         end: p.death,
         ongoing: Boolean(p.ongoing),
         cats: peopleCatMask,
+        subcats: peopleCatMask,
         sitelinks,
         prominence,
         sourceUrl,
@@ -296,6 +299,8 @@ export function threadStrands(threads, tStart, tEnd, bandPx = SPREAD) {
     const prominence = computeProminence(sitelinks, t.type);
     const visual = strandVisualWeight(prominence, t.type);
     const sourceUrl = t.sourceUrl || `https://www.wikidata.org/wiki/${t.qid || ""}`;
+    const defaultSubMask = ALL_SUBCAT_MASK_BY_TYPE[t.type] ?? 0x3f;
+    const subCatMask = t.subcats != null && t.subcats > 0 ? t.subcats : defaultSubMask;
 
     strands.push({
       u0,
@@ -312,6 +317,7 @@ export function threadStrands(threads, tStart, tEnd, bandPx = SPREAD) {
       era,
       type: t.type,
       typeIdx: typeMeta.index,
+      subCatMask,
       sitelinks,
       prominence,
       widthScale: visual.widthScale,
@@ -324,6 +330,7 @@ export function threadStrands(threads, tStart, tEnd, bandPx = SPREAD) {
         start: t.start,
         end: t.end,
         ongoing: Boolean(t.ongoing),
+        subcats: subCatMask,
         sitelinks,
         prominence,
         sourceUrl,

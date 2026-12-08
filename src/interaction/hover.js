@@ -9,10 +9,10 @@
 //   a fast (< 0.5 ms) drawImage blit from the cached strands layer for Playwright tests.
 
 import { getCamera } from "./viewport.js";
-import { getVisibleThreadTypeMask, getVisiblePeopleCategoryMask } from "./filters.js";
+import { getVisibleThreadTypeMask, getVisibleSubCategoryMasks } from "./filters.js";
 import { pickStrandAtScreen3D } from "../geometry/strand-geometry.js";
 import { syncStrandsToCanvas } from "../render/strands.js";
-import { THREAD_TYPE_BY_ID, formatPeopleCategories } from "../config.js";
+import { THREAD_TYPE_BY_ID, formatSubCategories } from "../config.js";
 
 // ── State ───────────────────────────────────────────────────
 
@@ -194,8 +194,8 @@ export function pickStrandIndex(px, py, hitRadiusPx = STRAND_HIT_CSS_PX) {
 
   const cam = getCamera();
   const mask = getVisibleThreadTypeMask();
-  const peopleCatMask = getVisiblePeopleCategoryMask();
-  return pickStrandAtScreen3D(_geometry, cam, px, py, hitRadiusPx, mask, peopleCatMask);
+  const subCatMasks = getVisibleSubCategoryMasks();
+  return pickStrandAtScreen3D(_geometry, cam, px, py, hitRadiusPx, mask, subCatMasks);
 }
 
 export function pickStrand(px, py) {
@@ -245,7 +245,8 @@ function _buildTooltipHTML(info) {
   if (info.type !== undefined && info.name !== undefined) {
     const typeMeta = THREAD_TYPE_BY_ID[info.type];
     const badgeColor = typeMeta ? typeMeta.color : "#ccc";
-    const subCats = info.type === "people" && info.cats ? formatPeopleCategories(info.cats, 2) : "";
+    const subMask = info.subcats ?? info.cats ?? 0;
+    const subCats = subMask ? formatSubCategories(info.type, subMask, 2) : "";
     const badgeLabel = subCats
       ? `${typeMeta ? typeMeta.shortLabel : info.type} · ${subCats}`
       : (typeMeta ? typeMeta.label : info.type);

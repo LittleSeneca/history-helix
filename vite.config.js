@@ -134,6 +134,7 @@ function buildCompactPayloads(dataDir) {
     const ends = [];
     const ongoing = [];
     const sitelinks = [];
+    const subcats = [];
     const hashes = [];
 
     for (const t of raw.threads || []) {
@@ -152,12 +153,13 @@ function buildCompactPayloads(dataDir) {
       ends.push(t.end);
       ongoing.push(t.ongoing ? 1 : 0);
       sitelinks.push(t.sitelinks || 0);
+      subcats.push(t.subcats != null ? t.subcats : 0x3f);
       hashes.push(hashCode(t.id || t.name || "") & 0xfffff);
     }
 
     payloads.set(
       "threads.compact.json",
-      JSON.stringify({ v: 1, types, names, qids, typeIdx, starts, ends, ongoing, sitelinks, hashes }),
+      JSON.stringify({ v: 1, types, names, qids, typeIdx, starts, ends, ongoing, sitelinks, subcats, hashes }),
     );
   }
 

@@ -18,7 +18,16 @@ import { projectPoint3D } from "../geometry/camera3d.js";
 import { sampleStrand3DAtU } from "../geometry/strand-geometry.js";
 import { dotProminence, dotAppearZoom, dotFadeAtZoom, eventVisualScale } from "../geometry/prominence.js";
 import { colorIndex, typeColorAt } from "./palette.js";
-import { SPREAD, THREAD_TYPES, THREAD_TYPE_BY_ID, ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK, tMin, tMax } from "../config.js";
+import {
+  SPREAD,
+  THREAD_TYPES,
+  THREAD_TYPE_BY_ID,
+  ALL_THREAD_TYPES_MASK,
+  ALL_PEOPLE_CAT_MASK,
+  ALL_SUBCAT_MASKS,
+  tMin,
+  tMax,
+} from "../config.js";
 
 const EVENT_CAT_TO_TYPE_IDX = {
   politics:    THREAD_TYPE_BY_ID.countries.index,    // 1
@@ -190,7 +199,7 @@ export function buildDotCatalog(events = [], threads = [], strands = [], geom = 
     let parentName = "";
     let parentQid = "";
     let parentType = "";
-    let parentPeopleCatMask = ALL_PEOPLE_CAT_MASK;
+    let parentSubCatMask = ALL_SUBCAT_MASKS[item.typeIdx] ?? ALL_PEOPLE_CAT_MASK;
     let typeIdx = item.typeIdx;
     let colorType = item.colorType;
     let paletteIdx = item.paletteIdx;
@@ -209,7 +218,7 @@ export function buildDotCatalog(events = [], threads = [], strands = [], geom = 
         parentName = ps.entity?.name || ps.person?.name || "";
         parentQid = ps.entity?.qid || ps.person?.qid || "";
         parentType = ps.type || colorType;
-        parentPeopleCatMask = ps.typeIdx === 0 ? (ps.peopleCatMask ?? ALL_PEOPLE_CAT_MASK) : ALL_PEOPLE_CAT_MASK;
+        parentSubCatMask = ps.subCatMask ?? ps.peopleCatMask ?? ALL_SUBCAT_MASKS[ps.typeIdx] ?? ALL_PEOPLE_CAT_MASK;
         parentLinked = Boolean(parentName);
         typeIdx = ps.typeIdx ?? typeIdx;
         colorType = ps.type || colorType;
@@ -260,7 +269,8 @@ export function buildDotCatalog(events = [], threads = [], strands = [], geom = 
       parentName,
       parentQid,
       parentType,
-      parentPeopleCatMask,
+      parentSubCatMask,
+      parentPeopleCatMask: typeIdx === 0 ? parentSubCatMask : ALL_PEOPLE_CAT_MASK,
       u: up,
       wx: p3.x,
       wy: p3.y,
@@ -299,6 +309,7 @@ const MAX_CANVAS_DOTS = 1400;
 export function drawZoomDots(ctx, catalog, cam, opts = {}) {
   const {
     visibleTypeMask = ALL_THREAD_TYPES_MASK,
+    visibleSubCatMasks,
     visiblePeopleCatMask = ALL_PEOPLE_CAT_MASK,
     showEvents = true,
     colorMode = "type",
@@ -306,6 +317,7 @@ export function drawZoomDots(ctx, catalog, cam, opts = {}) {
     hoveredEventId = null,
     selectedEventId = null,
   } = opts;
+  const subMasks = visibleSubCatMasks || [visiblePeopleCatMask, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f];
 
   if (!showEvents || !catalog || catalog.length === 0 || !cam || visibleTypeMask === 0) {
     return [];
@@ -334,7 +346,7 @@ export function drawZoomDots(ctx, catalog, cam, opts = {}) {
     const d = catalog[i];
     if (d.appearZoom >= effectiveZoom) break;
     if ((visibleTypeMask & (1 << d.typeIdx)) === 0) continue;
-    if (d.typeIdx === 0 && d.parentPeopleCatMask != null && (d.parentPeopleCatMask & visiblePeopleCatMask) === 0) continue;
+    if (d.parentSubCatMask != null && (d.parentSubCatMask & subMasks[d.typeIdx]) === 0) continue;
     if (labeledIds && labeledIds.has(d.id)) continue;
 
     const fade = dotFadeAtZoom(effectiveZoom, d.appearZoom);

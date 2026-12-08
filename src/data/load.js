@@ -3,7 +3,7 @@
 // Fetches compact columnar datasets first (/data/*.compact.json, >20x smaller over the wire)
 // with automatic fallback to canonical /data/*.json.
 
-import { ALL_PEOPLE_CAT_MASK } from "../config.js";
+import { ALL_PEOPLE_CAT_MASK, ALL_SUBCAT_MASK_BY_TYPE } from "../config.js";
 
 /* global __DATA_VERSIONS__ */
 function _dataUrl(file) {
@@ -180,20 +180,23 @@ export async function loadThreads() {
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.v === 1 && Array.isArray(data.names)) {
-        const { types, names, qids, typeIdx, starts, ends, ongoing, sitelinks, hashes } = data;
+        const { types, names, qids, typeIdx, starts, ends, ongoing, sitelinks, subcats, hashes } = data;
         const n = names.length;
         const threads = new Array(n);
         for (let i = 0; i < n; i++) {
           const qRaw = qids[i];
           const qid = typeof qRaw === "number" ? `Q${qRaw}` : qRaw;
+          const tType = types[typeIdx[i]];
+          const defaultMask = ALL_SUBCAT_MASK_BY_TYPE[tType] ?? 0x3f;
           threads[i] = {
             name: names[i],
             qid,
-            type: types[typeIdx[i]],
+            type: tType,
             start: starts[i],
             end: ends[i],
             ongoing: Boolean(ongoing[i]),
             sitelinks: sitelinks[i],
+            subcats: subcats ? (subcats[i] || defaultMask) : defaultMask,
             sourceUrl: `https://www.wikidata.org/wiki/${qid}`,
             _idHash: hashes[i],
           };

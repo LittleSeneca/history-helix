@@ -10,6 +10,10 @@ import {
   PEOPLE_CATEGORIES,
   PEOPLE_CATEGORY_BY_ID,
   ALL_PEOPLE_CAT_MASK,
+  THREAD_SUBCATEGORIES,
+  THREAD_SUBCATEGORY_BY_TYPE_AND_ID,
+  ALL_SUBCAT_MASK_BY_TYPE,
+  ALL_SUBCAT_MASKS,
 } from "../config.js";
 
 // ── Thread-type filter state ────────────────────────────────
@@ -17,8 +21,13 @@ import {
 /** @type {Set<string>} thread types currently hidden */
 const hiddenThreadTypes = new Set();
 
-/** @type {Set<string>} people occupation categories currently hidden */
-const hiddenPeopleCategories = new Set();
+/** @type {Record<string, Set<string>>} hidden sub-categories keyed by thread type id */
+const hiddenSubCategoriesByType = Object.fromEntries(
+  THREAD_TYPES.map((t) => [t.id, new Set()]),
+);
+
+/** Alias to People's hidden sub-categories set */
+const hiddenPeopleCategories = hiddenSubCategoriesByType.people;
 
 /** @type {"type"|"pastel"} */
 let _colorMode = "type";
@@ -117,81 +126,129 @@ export function isSoloedOn(typeId) {
   );
 }
 
-// ── People category toggles (World Leaders, Artists, Philosophers, etc.) ──
+// ── Universal sub-category toggles for ALL 7 thread types ──
 
-export function togglePeopleCategory(catId) {
-  if (!PEOPLE_CATEGORY_BY_ID[catId]) return true;
-  // Selecting a people category while People threads are hidden auto-enables People
-  if (hiddenThreadTypes.has("people")) {
-    hiddenThreadTypes.delete("people");
+export function toggleSubCategory(typeId, subCatId) {
+  const byId = THREAD_SUBCATEGORY_BY_TYPE_AND_ID[typeId];
+  const set = hiddenSubCategoriesByType[typeId];
+  if (!byId || !byId[subCatId] || !set) return true;
+  // Selecting a sub-category while its parent thread type is hidden auto-enables that thread type
+  if (hiddenThreadTypes.has(typeId)) {
+    hiddenThreadTypes.delete(typeId);
   }
   let nowVisible;
-  if (hiddenPeopleCategories.has(catId)) {
-    hiddenPeopleCategories.delete(catId);
+  if (set.has(subCatId)) {
+    set.delete(subCatId);
     nowVisible = true;
   } else {
-    hiddenPeopleCategories.add(catId);
+    set.add(subCatId);
     nowVisible = false;
   }
   _fireThreadFiltersChanged();
   return nowVisible;
 }
 
-/**
- * Solo a single people category (hides all other people categories).
- * Clicking Only on an already-soloed category restores all people categories.
- */
-export function soloPeopleCategory(catId) {
-  if (!PEOPLE_CATEGORY_BY_ID[catId]) return false;
-  if (hiddenThreadTypes.has("people")) {
-    hiddenThreadTypes.delete("people");
+export function soloSubCategory(typeId, subCatId) {
+  const list = THREAD_SUBCATEGORIES[typeId];
+  const byId = THREAD_SUBCATEGORY_BY_TYPE_AND_ID[typeId];
+  const set = hiddenSubCategoriesByType[typeId];
+  if (!list || !byId || !byId[subCatId] || !set) return false;
+  if (hiddenThreadTypes.has(typeId)) {
+    hiddenThreadTypes.delete(typeId);
   }
-  const isAlreadySolo =
-    !hiddenPeopleCategories.has(catId) &&
-    hiddenPeopleCategories.size === PEOPLE_CATEGORIES.length - 1;
+  const isAlreadySolo = !set.has(subCatId) && set.size === list.length - 1;
 
-  hiddenPeopleCategories.clear();
+  set.clear();
   if (!isAlreadySolo) {
-    for (const c of PEOPLE_CATEGORIES) {
-      if (c.id !== catId) hiddenPeopleCategories.add(c.id);
+    for (const c of list) {
+      if (c.id !== subCatId) set.add(c.id);
     }
   }
   _fireThreadFiltersChanged();
   return !isAlreadySolo;
 }
 
-export function showAllPeopleCategories() {
-  hiddenPeopleCategories.clear();
-  if (hiddenThreadTypes.has("people")) {
-    hiddenThreadTypes.delete("people");
-  }
-  _fireThreadFiltersChanged();
-}
-
-export function hideAllPeopleCategories() {
-  hiddenPeopleCategories.clear();
-  for (const c of PEOPLE_CATEGORIES) {
-    hiddenPeopleCategories.add(c.id);
-  }
-  _fireThreadFiltersChanged();
-}
-
-export function getHiddenPeopleCategories() {
-  return [...hiddenPeopleCategories];
-}
-
-export function getVisiblePeopleCategoryMask() {
-  let mask = 0;
-  for (const c of PEOPLE_CATEGORIES) {
-    if (!hiddenPeopleCategories.has(c.id)) {
-      mask |= c.bit;
+export function showAllSubCategories(typeId) {
+  if (typeId) {
+    const set = hiddenSubCategoriesByType[typeId];
+    if (!set) return;
+    set.clear();
+    if (hiddenThreadTypes.has(typeId)) {
+      hiddenThreadTypes.delete(typeId);
     }
+  } else {
+    for (const t of THREAD_TYPES) {
+      hiddenSubCategoriesByType[t.id].clear();
+    }
+  }
+  _fireThreadFiltersChanged();
+}
+
+export function hideAllSubCategories(typeId) {
+  const list = THREAD_SUBCATEGORIES[typeId];
+  const set = hiddenSubCategoriesByType[typeId];
+  if (!list || !set) return;
+  set.clear();
+  for (const c of list) set.add(c.id);
+  _fireThreadFiltersChanged();
+}
+
+export function getHiddenSubCategories(typeId) {
+  const set = hiddenSubCategoriesByType[typeId];
+  return set ? [...set] : [];
+}
+
+export function getVisibleSubCategoryMask(typeId) {
+  const list = THREAD_SUBCATEGORIES[typeId];
+  const set = hiddenSubCategoriesByType[typeId];
+  if (!list || !set) return 0x3f;
+  let mask = 0;
+  for (const c of list) {
+    if (!set.has(c.id)) mask |= c.bit;
   }
   return mask;
 }
 
+export function getVisibleSubCategoryMasks() {
+  return THREAD_TYPES.map((t) => getVisibleSubCategoryMask(t.id));
+}
+
+export function isSubCategoryFilterActive(typeId) {
+  if (typeId) {
+    const set = hiddenSubCategoriesByType[typeId];
+    return Boolean(set && set.size > 0);
+  }
+  return THREAD_TYPES.some((t) => hiddenSubCategoriesByType[t.id].size > 0);
+}
+
+// ── People category aliases (backward compatibility) ────────
+
+export function togglePeopleCategory(catId) {
+  return toggleSubCategory("people", catId);
+}
+
+export function soloPeopleCategory(catId) {
+  return soloSubCategory("people", catId);
+}
+
+export function showAllPeopleCategories() {
+  showAllSubCategories("people");
+}
+
+export function hideAllPeopleCategories() {
+  hideAllSubCategories("people");
+}
+
+export function getHiddenPeopleCategories() {
+  return getHiddenSubCategories("people");
+}
+
+export function getVisiblePeopleCategoryMask() {
+  return getVisibleSubCategoryMask("people");
+}
+
 export function isPeopleCategoryFilterActive() {
-  return hiddenPeopleCategories.size > 0;
+  return isSubCategoryFilterActive("people");
 }
 
 // ── Color mode ("type" | "pastel") ──────────────────────────
@@ -481,13 +538,14 @@ export function jumpToThread(strand) {
     hiddenThreadTypes.delete(strand.type);
     filterChanged = true;
   }
-  if (strand.typeIdx === 0 && strand.peopleCatMask != null) {
-    const activeMask = getVisiblePeopleCategoryMask();
-    if ((strand.peopleCatMask & activeMask) === 0) {
-      for (const c of PEOPLE_CATEGORIES) {
-        if ((strand.peopleCatMask & c.bit) !== 0) {
-          hiddenPeopleCategories.delete(c.id);
-        }
+  const tId = strand.type || "people";
+  const subMask = strand.subCatMask ?? strand.peopleCatMask;
+  if (subMask != null && THREAD_SUBCATEGORIES[tId]) {
+    const activeMask = getVisibleSubCategoryMask(tId);
+    if ((subMask & activeMask) === 0) {
+      const set = hiddenSubCategoriesByType[tId];
+      for (const c of THREAD_SUBCATEGORIES[tId]) {
+        if ((subMask & c.bit) !== 0) set.delete(c.id);
       }
       filterChanged = true;
     }
@@ -510,4 +568,4 @@ export function getTimeRangeLabel() {
   return year < 0 ? `${absY} BCE` : `${year} CE`;
 }
 
-export { ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK };
+export { ALL_THREAD_TYPES_MASK, ALL_PEOPLE_CAT_MASK, ALL_SUBCAT_MASKS, ALL_SUBCAT_MASK_BY_TYPE };

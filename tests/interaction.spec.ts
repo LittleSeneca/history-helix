@@ -1415,3 +1415,75 @@ test("bottom-left people category dropdown filters World Leaders, Artists, Philo
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
 });
+
+test("expanded non-people categories load richly and bottom-left tabbed dropdown filters all 6 non-people thread types", async ({ page }) => {
+  await waitForApp(page);
+
+  // 1. Verify expanded counts across all 6 non-people thread categories
+  const counts = await page.evaluate(() => (window as any).__threadCounts);
+  expect(counts.countries).toBeGreaterThan(2400);
+  expect(counts.wars).toBeGreaterThan(3000);
+  expect(counts.dynasties).toBeGreaterThan(400);
+  expect(counts.movements).toBeGreaterThan(1200);
+  expect(counts.institutions).toBeGreaterThan(3500);
+  expect(counts.crises).toBeGreaterThan(650);
+
+  // 2. Verify sub-category counts are populated across all 7 thread types
+  const subCounts = await page.evaluate(() => (window as any).__subCategoryCounts);
+  expect(subCounts.countries.empires).toBeGreaterThan(100);
+  expect(subCounts.countries.sovereign).toBeGreaterThan(150);
+  expect(subCounts.wars.civil).toBeGreaterThan(150);
+  expect(subCounts.wars.revolutions).toBeGreaterThan(250);
+  expect(subCounts.dynasties.royal).toBeGreaterThan(100);
+  expect(subCounts.movements.religions).toBeGreaterThan(50);
+  expect(subCounts.movements.art).toBeGreaterThan(200);
+  expect(subCounts.institutions.universities).toBeGreaterThan(1000);
+  expect(subCounts.institutions.companies).toBeGreaterThan(1000);
+  expect(subCounts.crises.pandemics).toBeGreaterThan(300);
+  expect(subCounts.crises.economic).toBeGreaterThan(40);
+
+  // 3. Clicking "Only" on Wars in the main THREADS rail auto-switches the bottom-left dropdown pill to Wars
+  await page.locator('#helix-filters button[data-solo-type="wars"]').click();
+  await page.waitForTimeout(250);
+
+  const trigger = page.locator('#helix-people-filter button[data-action="toggle-people-dropdown"]');
+  const menu = page.locator("#helix-people-menu");
+  await expect(trigger).toContainText("Wars:");
+  await expect(trigger).toContainText("All categories");
+
+  // 4. Open dropdown -> all 7 thread-type tabs exist; solo Wars -> Revolutions & Rebellions
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('button[data-subcat-tab]')).toHaveCount(7);
+
+  await menu.locator('button[data-solo-subcat="revolutions"]').click();
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(() => (window as any).__getVisibleSubCatMask("wars"))).toBe(1 << 2);
+  await expect(trigger).toContainText("Revolutions");
+
+  // 5. Switch tab to Countries -> solo Empires & Colonial Powers -> multi-filter (+1) badge & Reset all appear
+  await menu.locator('button[data-subcat-tab="countries"]').click();
+  await menu.locator('button[data-solo-subcat="empires"]').click();
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(() => (window as any).__getVisibleSubCatMask("countries"))).toBe(1 << 0);
+  await expect(trigger).toContainText("Countries:");
+  await expect(trigger).toContainText("Empires");
+  await expect(trigger).toContainText("(+1)");
+
+  // 6. Switch tab to Institutions -> Universities & Research Centers; Crises -> Pandemics
+  await menu.locator('button[data-subcat-tab="institutions"]').click();
+  await menu.locator('button[data-solo-subcat="universities"]').click();
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => (window as any).__getVisibleSubCatMask("institutions"))).toBe(1 << 2);
+
+  await menu.locator('button[data-subcat-tab="crises"]').click();
+  await menu.locator('button[data-solo-subcat="pandemics"]').click();
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => (window as any).__getVisibleSubCatMask("crises"))).toBe(1 << 0);
+
+  // 7. Reset all restores every thread type's sub-category mask to full
+  await menu.locator('button[data-action="reset-all-subcats"]').click();
+  await page.waitForTimeout(200);
+  const masks = await page.evaluate(() => (window as any).__getVisibleSubCatMasks());
+  expect(masks).toEqual([0x3ff, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f, 0x3f]);
+});

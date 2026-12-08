@@ -2,7 +2,7 @@
 // 3D camera control dock (Orbit/Pan, Persp/Ortho, presets, live yaw/pitch),
 // era banner, unified search box, legend, and tooltip.
 
-import { THREAD_TYPES, PEOPLE_CATEGORIES, ALL_PEOPLE_CAT_MASK } from "../config.js";
+import { THREAD_TYPES, THREAD_TYPE_BY_ID, THREAD_SUBCATEGORIES } from "../config.js";
 import { CAMERA_PRESETS } from "../geometry/camera3d.js";
 import { typeSwatchGradient } from "../render/palette.js";
 
@@ -475,17 +475,17 @@ function _createPeopleFilterDropdown(container) {
     position: "absolute",
     left: "0",
     bottom: "calc(100% + 6px)",
-    width: "268px",
-    maxHeight: "min(430px, 68vh)",
+    width: "306px",
+    maxHeight: "min(480px, 72vh)",
     overflowY: "auto",
     padding: "8px",
-    background: "rgba(11,11,18,0.96)",
+    background: "rgba(11,11,18,0.97)",
     backdropFilter: "blur(12px)",
-    border: "1px solid rgba(232,120,171,0.36)",
+    border: "1px solid rgba(255,255,255,0.18)",
     borderRadius: "8px",
-    boxShadow: "0 14px 36px rgba(0,0,0,0.68)",
+    boxShadow: "0 14px 36px rgba(0,0,0,0.72)",
     flexDirection: "column",
-    gap: "3px",
+    gap: "4px",
   });
 
   let isOpen = false;
@@ -521,32 +521,45 @@ function _createPeopleFilterDropdown(container) {
 }
 
 /**
- * Populate / refresh the bottom-left People Category dropdown filter.
+ * Populate / refresh the bottom-left 7-tab Category Sub-Filter dropdown
+ * (covers People, Countries, Wars, Dynasties, Movements, Institutions, and Crises).
  *
  * @param {ReturnType<typeof _createPeopleFilterDropdown>} dropdown
  * @param {object} state
- * @param {Record<string, number>} state.categoryCounts - count per people category id
- * @param {number} state.totalPeople - total people strands
- * @param {number} state.matchedPeople - people strands matching active category mask
- * @param {Set<string>} state.hiddenCategories - hidden people category ids
- * @param {boolean} state.peopleThreadVisible - whether the top-level People thread is enabled
- * @param {boolean} state.peopleSoloed - whether the main rail is soloed on People
+ * @param {string} state.activeTab - active thread type id ("people" | "countries" | ...)
+ * @param {Record<string, Record<string, number>>} state.subCategoryCountsByType
+ * @param {Record<string, number>} state.matchedCountsByType
+ * @param {Record<string, Set<string>>} state.hiddenSubCategoriesByType
+ * @param {Set<string>} state.hiddenThreadTypes
+ * @param {string|null} state.soloedThreadType
  * @param {object} handlers
  */
-export function updatePeopleFilterDropdown(dropdown, state, handlers) {
+export function updateCategoryFilterDropdown(dropdown, state, handlers) {
   if (!dropdown) return;
   const {
-    categoryCounts = {},
-    totalPeople = 0,
-    matchedPeople = totalPeople,
-    hiddenCategories = new Set(),
-    peopleThreadVisible = true,
-    peopleSoloed = false,
+    activeTab = "people",
+    subCategoryCountsByType = {},
+    matchedCountsByType = {},
+    hiddenSubCategoriesByType = {},
+    hiddenThreadTypes = new Set(),
+    soloedThreadType = null,
   } = state;
 
-  const activeCats = PEOPLE_CATEGORIES.filter((c) => !hiddenCategories.has(c.id));
-  const isFiltered = hiddenCategories.size > 0;
-  const accent = "#e878ab";
+  const typeMeta = THREAD_TYPE_BY_ID[activeTab] || THREAD_TYPES[0];
+  const subList = THREAD_SUBCATEGORIES[typeMeta.id] || [];
+  const hiddenSet = hiddenSubCategoriesByType[typeMeta.id] || new Set();
+  const catCounts = subCategoryCountsByType[typeMeta.id] || {};
+  const matchedCount = matchedCountsByType[typeMeta.id] ?? 0;
+  const activeCats = subList.filter((c) => !hiddenSet.has(c.id));
+  const isTabFiltered = hiddenSet.size > 0;
+  const accent = typeMeta.color;
+  const tabThreadVisible = !hiddenThreadTypes.has(typeMeta.id);
+  const tabSoloed = soloedThreadType === typeMeta.id;
+
+  const filteredTypeIds = THREAD_TYPES.filter(
+    (t) => (hiddenSubCategoriesByType[t.id]?.size || 0) > 0,
+  ).map((t) => t.id);
+  const otherFilteredCount = filteredTypeIds.filter((id) => id !== typeMeta.id).length;
 
   // ── Trigger pill ────────────────────────────────────────────
   let summaryText = "All categories";
@@ -554,19 +567,19 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
     summaryText = "None selected";
   } else if (activeCats.length === 1) {
     summaryText = activeCats[0].shortLabel;
-  } else if (activeCats.length < PEOPLE_CATEGORIES.length) {
+  } else if (activeCats.length < subList.length) {
     summaryText = `${activeCats.length} categories`;
   }
 
-  dropdown.trigger.style.borderColor = isFiltered
+  dropdown.trigger.style.borderColor = isTabFiltered
     ? accent
-    : peopleThreadVisible
-      ? "rgba(232,120,171,0.45)"
+    : tabThreadVisible
+      ? `${accent}78`
       : "rgba(255,255,255,0.14)";
-  dropdown.trigger.style.background = isFiltered
-    ? "rgba(232,120,171,0.18)"
+  dropdown.trigger.style.background = isTabFiltered
+    ? `${accent}2c`
     : "rgba(11,11,16,0.88)";
-  dropdown.trigger.style.opacity = peopleThreadVisible ? "1" : "0.68";
+  dropdown.trigger.style.opacity = tabThreadVisible ? "1" : "0.68";
 
   dropdown.trigger.innerHTML = "";
   const left = document.createElement("span");
@@ -584,14 +597,17 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
     height: "8px",
     borderRadius: "50%",
     flexShrink: "0",
-    background: typeSwatchGradient("people"),
+    background: typeSwatchGradient(typeMeta.id),
   });
 
   const label = document.createElement("span");
   label.style.whiteSpace = "nowrap";
   label.style.overflow = "hidden";
   label.style.textOverflow = "ellipsis";
-  label.innerHTML = `<span style="color:#9ba3b6">People:</span> <strong style="color:#f4f6fc;font-weight:600">${summaryText}</strong>`;
+  const extraHint = otherFilteredCount > 0
+    ? ` <span style="color:#8ab4f8;font-size:10px">(+${otherFilteredCount})</span>`
+    : "";
+  label.innerHTML = `<span style="color:#9ba3b6">${typeMeta.shortLabel}:</span> <strong style="color:#f4f6fc;font-weight:600">${summaryText}</strong>${extraHint}`;
 
   left.appendChild(dot);
   left.appendChild(label);
@@ -605,7 +621,7 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
   });
 
   const countBadge = document.createElement("span");
-  countBadge.textContent = _formatCount(matchedPeople);
+  countBadge.textContent = _formatCount(matchedCount);
   Object.assign(countBadge.style, {
     fontSize: "10px",
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -626,24 +642,86 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
   // ── Upward dropdown menu ────────────────────────────────────
   const menu = dropdown.menu;
   menu.innerHTML = "";
+  menu.style.borderColor = `${accent}66`;
 
+  // Row 1: 7 color-coded thread-type tabs
+  const tabBar = document.createElement("div");
+  tabBar.className = "subcat-tabs";
+  tabBar.setAttribute("role", "tablist");
+  Object.assign(tabBar.style, {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "3px",
+    paddingBottom: "6px",
+    marginBottom: "2px",
+    borderBottom: "1px solid rgba(255,255,255,0.1)",
+  });
+
+  for (const t of THREAD_TYPES) {
+    const isActive = t.id === typeMeta.id;
+    const hasFilter = (hiddenSubCategoriesByType[t.id]?.size || 0) > 0;
+    const tBtn = document.createElement("button");
+    tBtn.type = "button";
+    tBtn.setAttribute("role", "tab");
+    tBtn.setAttribute("data-subcat-tab", t.id);
+    tBtn.setAttribute("aria-selected", isActive ? "true" : "false");
+    Object.assign(tBtn.style, {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "4px",
+      padding: "3px 7px",
+      borderRadius: "4px",
+      fontSize: "10px",
+      fontWeight: isActive ? "600" : "500",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+      cursor: "pointer",
+      background: isActive ? `${t.color}30` : "rgba(255,255,255,0.04)",
+      border: `1px solid ${isActive ? t.color : hasFilter ? `${t.color}70` : "rgba(255,255,255,0.09)"}`,
+      color: isActive ? "#ffffff" : hasFilter ? t.color : "#9aa2b4",
+      transition: "all 0.12s",
+    });
+
+    const tDot = document.createElement("span");
+    Object.assign(tDot.style, {
+      display: "inline-block",
+      width: "6px",
+      height: "6px",
+      borderRadius: "50%",
+      background: t.color,
+      opacity: isActive || hasFilter ? "1" : "0.65",
+    });
+    tBtn.appendChild(tDot);
+    tBtn.appendChild(document.createTextNode(t.shortLabel));
+    if (hasFilter) {
+      const ind = document.createElement("span");
+      ind.textContent = "•";
+      ind.style.color = t.color;
+      ind.style.fontWeight = "700";
+      tBtn.appendChild(ind);
+    }
+    tBtn.addEventListener("click", () => {
+      if (handlers.onSelectTab) handlers.onSelectTab(t.id);
+    });
+    tabBar.appendChild(tBtn);
+  }
+  menu.appendChild(tabBar);
+
+  // Row 2: Active tab header + All / None / Reset all links
   const header = document.createElement("div");
   Object.assign(header.style, {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: "2px 2px 5px",
-    marginBottom: "2px",
-    borderBottom: "1px solid rgba(255,255,255,0.09)",
+    padding: "2px 2px 4px",
   });
 
   const hdrTitle = document.createElement("span");
-  hdrTitle.textContent = "PEOPLE CATEGORIES";
+  hdrTitle.textContent = `${typeMeta.shortLabel.toUpperCase()} CATEGORIES`;
   Object.assign(hdrTitle.style, {
     fontSize: "10px",
     fontWeight: "600",
     letterSpacing: "0.08em",
-    color: "#9aa2b4",
+    color: accent,
   });
 
   const hdrBtns = document.createElement("span");
@@ -653,23 +731,25 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
   allLink.type = "button";
   allLink.textContent = "All";
   allLink.setAttribute("data-action", "people-all");
+  allLink.setAttribute("data-subcat-action", "all");
   Object.assign(allLink.style, {
     background: "none",
     border: "none",
     padding: "0",
     fontSize: "10px",
-    color: isFiltered ? "#8ab4f8" : "#5c6375",
-    cursor: isFiltered ? "pointer" : "default",
+    color: isTabFiltered ? "#8ab4f8" : "#5c6375",
+    cursor: isTabFiltered ? "pointer" : "default",
     fontFamily: "system-ui, -apple-system, sans-serif",
   });
   allLink.addEventListener("click", () => {
-    if (handlers.onShowAllCategories) handlers.onShowAllCategories();
+    if (handlers.onShowAllCategories) handlers.onShowAllCategories(typeMeta.id);
   });
 
   const noneLink = document.createElement("button");
   noneLink.type = "button";
   noneLink.textContent = "None";
   noneLink.setAttribute("data-action", "people-none");
+  noneLink.setAttribute("data-subcat-action", "none");
   Object.assign(noneLink.style, {
     background: "none",
     border: "none",
@@ -680,20 +760,41 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
     fontFamily: "system-ui, -apple-system, sans-serif",
   });
   noneLink.addEventListener("click", () => {
-    if (handlers.onHideAllCategories) handlers.onHideAllCategories();
+    if (handlers.onHideAllCategories) handlers.onHideAllCategories(typeMeta.id);
   });
 
   hdrBtns.appendChild(allLink);
   hdrBtns.appendChild(noneLink);
+
+  if (filteredTypeIds.length > 1) {
+    const resetAllLink = document.createElement("button");
+    resetAllLink.type = "button";
+    resetAllLink.textContent = "Reset all";
+    resetAllLink.setAttribute("data-action", "reset-all-subcats");
+    Object.assign(resetAllLink.style, {
+      background: "none",
+      border: "none",
+      padding: "0",
+      fontSize: "10px",
+      color: "#8ab4f8",
+      cursor: "pointer",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+    });
+    resetAllLink.addEventListener("click", () => {
+      if (handlers.onResetAllSubCategories) handlers.onResetAllSubCategories();
+    });
+    hdrBtns.appendChild(resetAllLink);
+  }
+
   header.appendChild(hdrTitle);
   header.appendChild(hdrBtns);
   menu.appendChild(header);
 
-  // Category toggle + 1-click "Only" solo rows
-  for (const cat of PEOPLE_CATEGORIES) {
-    const visible = !hiddenCategories.has(cat.id);
-    const isSolo = visible && hiddenCategories.size === PEOPLE_CATEGORIES.length - 1;
-    const cnt = categoryCounts[cat.id] || 0;
+  // Sub-category toggle + 1-click "Only" solo rows
+  for (const cat of subList) {
+    const visible = !hiddenSet.has(cat.id);
+    const isSolo = visible && hiddenSet.size === subList.length - 1;
+    const cnt = catCounts[cat.id] || 0;
 
     const row = document.createElement("div");
     row.className = "helix-people-cat-row";
@@ -706,7 +807,10 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
     const toggleBtn = document.createElement("button");
     toggleBtn.type = "button";
     toggleBtn.setAttribute("role", "menuitemcheckbox");
-    toggleBtn.setAttribute("data-people-cat", cat.id);
+    toggleBtn.setAttribute("data-subcat", cat.id);
+    if (typeMeta.id === "people") {
+      toggleBtn.setAttribute("data-people-cat", cat.id);
+    }
     toggleBtn.setAttribute("aria-checked", visible ? "true" : "false");
     toggleBtn.setAttribute("aria-pressed", visible ? "true" : "false");
     Object.assign(toggleBtn.style, {
@@ -717,8 +821,8 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
       gap: "6px",
       padding: "4px 7px",
       borderRadius: "4px",
-      background: visible ? "rgba(232,120,171,0.16)" : "rgba(255,255,255,0.03)",
-      border: `1px solid ${visible ? "rgba(232,120,171,0.58)" : "rgba(255,255,255,0.08)"}`,
+      background: visible ? `${accent}24` : "rgba(255,255,255,0.03)",
+      border: `1px solid ${visible ? `${accent}94` : "rgba(255,255,255,0.08)"}`,
       color: visible ? "#f2f4fa" : "#6b7180",
       fontSize: "11px",
       fontFamily: "system-ui, -apple-system, sans-serif",
@@ -776,16 +880,19 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
     toggleBtn.appendChild(rowLeft);
     toggleBtn.appendChild(cntEl);
     toggleBtn.addEventListener("click", () => {
-      if (handlers.onToggleCategory) handlers.onToggleCategory(cat.id);
+      if (handlers.onToggleCategory) handlers.onToggleCategory(typeMeta.id, cat.id);
     });
 
     const soloBtn = document.createElement("button");
     soloBtn.type = "button";
     soloBtn.textContent = isSolo ? "All" : "Only";
-    soloBtn.title = isSolo ? "Show all people categories" : `Show only ${cat.label}`;
-    soloBtn.setAttribute("data-solo-people-cat", cat.id);
+    soloBtn.title = isSolo ? `Show all ${typeMeta.shortLabel} categories` : `Show only ${cat.label}`;
+    soloBtn.setAttribute("data-solo-subcat", cat.id);
+    if (typeMeta.id === "people") {
+      soloBtn.setAttribute("data-solo-people-cat", cat.id);
+    }
     Object.assign(soloBtn.style, {
-      background: isSolo ? "rgba(232,120,171,0.34)" : "rgba(255,255,255,0.04)",
+      background: isSolo ? `${accent}48` : "rgba(255,255,255,0.04)",
       border: `1px solid ${isSolo ? accent : "rgba(255,255,255,0.1)"}`,
       borderRadius: "4px",
       padding: "4px 6px",
@@ -797,7 +904,7 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
       transition: "all 0.12s",
     });
     soloBtn.addEventListener("click", () => {
-      if (handlers.onSoloCategory) handlers.onSoloCategory(cat.id);
+      if (handlers.onSoloCategory) handlers.onSoloCategory(typeMeta.id, cat.id);
     });
 
     row.appendChild(toggleBtn);
@@ -805,10 +912,10 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
     menu.appendChild(row);
   }
 
-  // Footer helper: one-click solo People vs show all threads
+  // Footer helper: one-click solo active thread type vs show all threads
   const footer = document.createElement("div");
   Object.assign(footer.style, {
-    marginTop: "5px",
+    marginTop: "4px",
     paddingTop: "6px",
     borderTop: "1px solid rgba(255,255,255,0.09)",
     display: "flex",
@@ -817,28 +924,34 @@ export function updatePeopleFilterDropdown(dropdown, state, handlers) {
     gap: "6px",
   });
 
-  const soloPeopleBtn = document.createElement("button");
-  soloPeopleBtn.type = "button";
-  soloPeopleBtn.setAttribute("data-action", "solo-people-threads");
-  soloPeopleBtn.textContent = peopleSoloed ? "Show all thread types" : "Hide non-people threads";
-  Object.assign(soloPeopleBtn.style, {
+  const soloTypeBtn = document.createElement("button");
+  soloTypeBtn.type = "button";
+  soloTypeBtn.setAttribute("data-action", "solo-people-threads");
+  soloTypeBtn.setAttribute("data-solo-tab-threads", typeMeta.id);
+  soloTypeBtn.textContent = tabSoloed
+    ? "Show all thread types"
+    : `Hide non-${typeMeta.shortLabel.toLowerCase()} threads`;
+  Object.assign(soloTypeBtn.style, {
     flex: "1",
-    background: peopleSoloed ? "rgba(232,120,171,0.22)" : "rgba(255,255,255,0.05)",
-    border: `1px solid ${peopleSoloed ? "rgba(232,120,171,0.6)" : "rgba(255,255,255,0.12)"}`,
+    background: tabSoloed ? `${accent}2c` : "rgba(255,255,255,0.05)",
+    border: `1px solid ${tabSoloed ? `${accent}99` : "rgba(255,255,255,0.12)"}`,
     borderRadius: "4px",
     padding: "4px 8px",
-    color: peopleSoloed ? "#ffd1e6" : "#b8c0d4",
+    color: tabSoloed ? "#ffffff" : "#b8c0d4",
     fontSize: "10px",
     fontFamily: "system-ui, -apple-system, sans-serif",
     cursor: "pointer",
   });
-  soloPeopleBtn.addEventListener("click", () => {
-    if (handlers.onSoloPeopleThreads) handlers.onSoloPeopleThreads();
+  soloTypeBtn.addEventListener("click", () => {
+    if (handlers.onSoloTabThreads) handlers.onSoloTabThreads(typeMeta.id);
   });
 
-  footer.appendChild(soloPeopleBtn);
+  footer.appendChild(soloTypeBtn);
   menu.appendChild(footer);
 }
+
+// Backward-compatible export alias
+export const updatePeopleFilterDropdown = updateCategoryFilterDropdown;
 
 /**
  * Legacy helper kept for backward compatibility.

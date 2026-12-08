@@ -234,16 +234,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "62ef60a39964",
-      "title": "Siege of Jebus",
-      "year": -1010,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q7510114",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7510114"
-    },
-    {
       "id": "d70cbe5e979a",
       "title": "Battle of Qarqar",
       "year": -853,
@@ -471,7 +461,11 @@
       "category": "war",
       "sitelinks": 20,
       "qid": "Q1252915",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1252915"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1252915",
+      "parentQid": "Q14328055",
+      "parentType": "wars",
+      "parentName": "Jewish–Babylonian War",
+      "parentProp": "P361"
     },
     {
       "id": "7dbe533f4eef",
@@ -716,10 +710,10 @@
       "sitelinks": 23,
       "qid": "Q1644792",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1644792",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q12356285",
+      "parentType": "wars",
+      "parentName": "First Latin War",
+      "parentProp": "P361"
     },
     {
       "id": "59fecea9b292",
@@ -1700,10 +1694,10 @@
       "sitelinks": 9,
       "qid": "Q853635",
       "sourceUrl": "https://www.wikidata.org/wiki/Q853635",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3782240",
+      "parentType": "wars",
+      "parentName": "First War of the Samnites",
+      "parentProp": "P361"
     },
     {
       "id": "ed330b307555",
@@ -1714,10 +1708,10 @@
       "sitelinks": 14,
       "qid": "Q511578",
       "sourceUrl": "https://www.wikidata.org/wiki/Q511578",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3782240",
+      "parentType": "wars",
+      "parentName": "First War of the Samnites",
+      "parentProp": "P361"
     },
     {
       "id": "e2c6057b3e6a",
@@ -1798,10 +1792,10 @@
       "sitelinks": 51,
       "qid": "Q200716",
       "sourceUrl": "https://www.wikidata.org/wiki/Q200716",
-      "parentQid": "Q83958",
-      "parentType": "countries",
-      "parentName": "Macedonia",
-      "parentProp": "P710"
+      "parentQid": "Q1669192",
+      "parentType": "wars",
+      "parentName": "Fourth Sacred War",
+      "parentProp": "P361"
     },
     {
       "id": "d82222e8c13a",
@@ -1989,7 +1983,11 @@
       "category": "politics",
       "sitelinks": 27,
       "qid": "Q797946",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q797946"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q797946",
+      "parentQid": "Q5684",
+      "parentType": "countries",
+      "parentName": "Babylon",
+      "parentProp": "P276"
     },
     {
       "id": "e7042da90bea",
@@ -2028,10 +2026,10 @@
       "sitelinks": 24,
       "qid": "Q1357977",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1357977",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3953988",
+      "parentType": "wars",
+      "parentName": "Second Samnite War",
+      "parentProp": "P361"
     },
     {
       "id": "03fe008d5a7a",
@@ -2041,7 +2039,11 @@
       "category": "politics",
       "sitelinks": 23,
       "qid": "Q1271334",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1271334"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1271334",
+      "parentQid": "Q2912306",
+      "parentType": "wars",
+      "parentName": "Wars of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "7c48ea7eb17f",
@@ -2051,7 +2053,11 @@
       "category": "war",
       "sitelinks": 14,
       "qid": "Q1720307",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1720307"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1720307",
+      "parentQid": "Q2910041",
+      "parentType": "wars",
+      "parentName": "First War of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "a09e22fb3aa8",
@@ -2061,7 +2067,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q2237664",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2237664"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2237664",
+      "parentQid": "Q2912306",
+      "parentType": "wars",
+      "parentName": "Wars of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "54767472525e",
@@ -2071,7 +2081,11 @@
       "category": "war",
       "sitelinks": 8,
       "qid": "Q991390",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q991390"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q991390",
+      "parentQid": "Q2912306",
+      "parentType": "wars",
+      "parentName": "Wars of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "68347eb7cb89",
@@ -2081,7 +2095,11 @@
       "category": "war",
       "sitelinks": 18,
       "qid": "Q1407018",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1407018"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1407018",
+      "parentQid": "Q2543376",
+      "parentType": "wars",
+      "parentName": "Second War of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "97489736d424",
@@ -2091,7 +2109,11 @@
       "category": "war",
       "sitelinks": 19,
       "qid": "Q954968",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q954968"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q954968",
+      "parentQid": "Q2543376",
+      "parentType": "wars",
+      "parentName": "Second War of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "424326c1f889",
@@ -2102,10 +2124,10 @@
       "sitelinks": 16,
       "qid": "Q684113",
       "sourceUrl": "https://www.wikidata.org/wiki/Q684113",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3953988",
+      "parentType": "wars",
+      "parentName": "Second Samnite War",
+      "parentProp": "P361"
     },
     {
       "id": "104d20a85109",
@@ -2115,7 +2137,11 @@
       "category": "war",
       "sitelinks": 21,
       "qid": "Q1231054",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1231054"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1231054",
+      "parentQid": "Q1925514",
+      "parentType": "wars",
+      "parentName": "Third War of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "e18859d8724a",
@@ -2125,7 +2151,11 @@
       "category": "war",
       "sitelinks": 17,
       "qid": "Q1754459",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1754459"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1754459",
+      "parentQid": "Q3540196",
+      "parentType": "wars",
+      "parentName": "Third Greco-Carthaginian War",
+      "parentProp": "P361"
     },
     {
       "id": "65db7665d970",
@@ -2136,10 +2166,10 @@
       "sitelinks": 16,
       "qid": "Q94414",
       "sourceUrl": "https://www.wikidata.org/wiki/Q94414",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3953988",
+      "parentType": "wars",
+      "parentName": "Second Samnite War",
+      "parentProp": "P361"
     },
     {
       "id": "2c6db7c85208",
@@ -2160,10 +2190,10 @@
       "sitelinks": 21,
       "qid": "Q1247317",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1247317",
-      "parentQid": "Q767089",
-      "parentType": "countries",
-      "parentName": "Salamis",
-      "parentProp": "P276"
+      "parentQid": "Q4515025",
+      "parentType": "wars",
+      "parentName": "Fourth War of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "f3ee0caa94c3",
@@ -2174,10 +2204,10 @@
       "sitelinks": 13,
       "qid": "Q1887733",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1887733",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3953988",
+      "parentType": "wars",
+      "parentName": "Second Samnite War",
+      "parentProp": "P361"
     },
     {
       "id": "485d7a24aa6a",
@@ -2187,7 +2217,11 @@
       "category": "war",
       "sitelinks": 37,
       "qid": "Q319124",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q319124"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q319124",
+      "parentQid": "Q4515025",
+      "parentType": "wars",
+      "parentName": "Fourth War of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "057402a329cc",
@@ -2198,10 +2232,10 @@
       "sitelinks": 8,
       "qid": "Q2890214",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2890214",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3984897",
+      "parentType": "wars",
+      "parentName": "Third Samnite War",
+      "parentProp": "P361"
     },
     {
       "id": "ccefca2dc392",
@@ -2212,10 +2246,10 @@
       "sitelinks": 24,
       "qid": "Q635839",
       "sourceUrl": "https://www.wikidata.org/wiki/Q635839",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3984897",
+      "parentType": "wars",
+      "parentName": "Third Samnite War",
+      "parentProp": "P361"
     },
     {
       "id": "25b9448a6c4a",
@@ -2226,10 +2260,10 @@
       "sitelinks": 11,
       "qid": "Q1799032",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1799032",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3984897",
+      "parentType": "wars",
+      "parentName": "Third Samnite War",
+      "parentProp": "P361"
     },
     {
       "id": "db635bd67cf4",
@@ -2240,10 +2274,10 @@
       "sitelinks": 11,
       "qid": "Q1936973",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1936973",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q3984897",
+      "parentType": "wars",
+      "parentName": "Third Samnite War",
+      "parentProp": "P361"
     },
     {
       "id": "afae2207a231",
@@ -2305,7 +2339,11 @@
       "category": "war",
       "sitelinks": 29,
       "qid": "Q47299",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q47299"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q47299",
+      "parentQid": "Q2912306",
+      "parentType": "wars",
+      "parentName": "Wars of the Diadochi",
+      "parentProp": "P361"
     },
     {
       "id": "608db5329163",
@@ -2368,10 +2406,10 @@
       "sitelinks": 8,
       "qid": "Q24933842",
       "sourceUrl": "https://www.wikidata.org/wiki/Q24933842",
-      "parentQid": "Q83958",
-      "parentType": "countries",
-      "parentName": "Macedonia",
-      "parentProp": "P710"
+      "parentQid": "Q830912",
+      "parentType": "wars",
+      "parentName": "Celtic settlement of Southeast Europe",
+      "parentProp": "P361"
     },
     {
       "id": "511b33e8abad",
@@ -2906,10 +2944,10 @@
       "sitelinks": 29,
       "qid": "Q630781",
       "sourceUrl": "https://www.wikidata.org/wiki/Q630781",
-      "parentQid": "Q93180",
-      "parentType": "countries",
-      "parentName": "Seleucid Empire",
-      "parentProp": "P710"
+      "parentQid": "Q1418062",
+      "parentType": "wars",
+      "parentName": "Fourth Syrian War",
+      "parentProp": "P361"
     },
     {
       "id": "281f2996d7e5",
@@ -3481,7 +3519,11 @@
       "category": "war",
       "sitelinks": 19,
       "qid": "Q1389951",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1389951"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1389951",
+      "parentQid": "Q372330",
+      "parentType": "wars",
+      "parentName": "Fifth Syrian War",
+      "parentProp": "P361"
     },
     {
       "id": "f07447f0b0cb",
@@ -3866,10 +3908,10 @@
       "sitelinks": 9,
       "qid": "Q3555607",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3555607",
-      "parentQid": "Q1986139",
-      "parentType": "countries",
-      "parentName": "Parthian Empire",
-      "parentProp": "P710"
+      "parentQid": "Q4207759",
+      "parentType": "wars",
+      "parentName": "Seleucid–Parthian Wars",
+      "parentProp": "P361"
     },
     {
       "id": "d19801456802",
@@ -4020,20 +4062,6 @@
       "sitelinks": 9,
       "qid": "Q2708535",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2708535",
-      "parentQid": "Q1647768",
-      "parentType": "wars",
-      "parentName": "First Mithridatic War",
-      "parentProp": "P361"
-    },
-    {
-      "id": "2323a4945b3a",
-      "title": "Asiatic Vespers",
-      "year": -88,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q2037261",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2037261",
       "parentQid": "Q1647768",
       "parentType": "wars",
       "parentName": "First Mithridatic War",
@@ -4268,10 +4296,10 @@
       "sitelinks": 18,
       "qid": "Q3566991",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3566991",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q1588511",
+      "parentType": "wars",
+      "parentName": "Hasmonean Civil War",
+      "parentProp": "P361"
     },
     {
       "id": "7f6823a2d07c",
@@ -4366,20 +4394,6 @@
       "sitelinks": 22,
       "qid": "Q1260622",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1260622",
-      "parentQid": "Q202161",
-      "parentType": "wars",
-      "parentName": "Gallic War",
-      "parentProp": "P361"
-    },
-    {
-      "id": "02e2bc0dca4e",
-      "title": "Battle of Octodurus",
-      "year": -57,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q664365",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q664365",
       "parentQid": "Q202161",
       "parentType": "wars",
       "parentName": "Gallic War",
@@ -4534,10 +4548,10 @@
       "sitelinks": 11,
       "qid": "Q2889520",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2889520",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q18408280",
+      "parentType": "wars",
+      "parentName": "Pontic War",
+      "parentProp": "P361"
     },
     {
       "id": "06aabbd5cf97",
@@ -4684,10 +4698,10 @@
       "sitelinks": 14,
       "qid": "Q3498428",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3498428",
-      "parentQid": "Q1747689",
-      "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P710"
+      "parentQid": "Q55630237",
+      "parentType": "wars",
+      "parentName": "Pompeian–Parthian Invasion of 40 BCE",
+      "parentProp": "P361"
     },
     {
       "id": "fddb741da7c4",
@@ -5042,10 +5056,10 @@
       "sitelinks": 15,
       "qid": "Q2707263",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2707263",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q4349810",
+      "parentType": "wars",
+      "parentName": "First Dacian War",
+      "parentProp": "P361"
     },
     {
       "id": "47511e5a26b7",
@@ -5056,10 +5070,10 @@
       "sitelinks": 12,
       "qid": "Q3494883",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3494883",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q2078442",
+      "parentType": "wars",
+      "parentName": "Second Dacian War",
+      "parentProp": "P361"
     },
     {
       "id": "212a5cbecd7d",
@@ -5182,10 +5196,10 @@
       "sitelinks": 9,
       "qid": "Q2671354",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2671354",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q11893060",
+      "parentType": "wars",
+      "parentName": "Roman–Parthian War of 195–198",
+      "parentProp": "P361"
     },
     {
       "id": "9721d391e26c",
@@ -5278,10 +5292,10 @@
       "sitelinks": 20,
       "qid": "Q2588587",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2588587",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q3651748",
+      "parentType": "wars",
+      "parentName": "Parthian War of Caracalla",
+      "parentProp": "P361"
     },
     {
       "id": "bf94bfbcbbb8",
@@ -5372,10 +5386,10 @@
       "sitelinks": 16,
       "qid": "Q2243653",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2243653",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q3651727",
+      "parentType": "wars",
+      "parentName": "Sasanian campaign of Gordian III",
+      "parentProp": "P361"
     },
     {
       "id": "5e79a11e8b27",
@@ -5386,10 +5400,10 @@
       "sitelinks": 15,
       "qid": "Q1583991",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1583991",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q3651727",
+      "parentType": "wars",
+      "parentName": "Sasanian campaign of Gordian III",
+      "parentProp": "P361"
     },
     {
       "id": "f2512012dad0",
@@ -5826,10 +5840,10 @@
       "sitelinks": 17,
       "qid": "Q1424076",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1424076",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q3778588",
+      "parentType": "wars",
+      "parentName": "Roman civil war of 350–353",
+      "parentProp": "P361"
     },
     {
       "id": "e7bda1656a66",
@@ -5840,10 +5854,10 @@
       "sitelinks": 15,
       "qid": "Q1784785",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1784785",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q3778588",
+      "parentType": "wars",
+      "parentName": "Roman civil war of 350–353",
+      "parentProp": "P361"
     },
     {
       "id": "09f855fe6a47",
@@ -5892,10 +5906,10 @@
       "sitelinks": 16,
       "qid": "Q815110",
       "sourceUrl": "https://www.wikidata.org/wiki/Q815110",
-      "parentQid": "Q2277",
-      "parentType": "countries",
-      "parentName": "Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q55629507",
+      "parentType": "wars",
+      "parentName": "Perso-Roman wars of 337–361",
+      "parentProp": "P361"
     },
     {
       "id": "ee4044960c40",
@@ -6162,10 +6176,10 @@
       "sitelinks": 8,
       "qid": "Q7510002",
       "sourceUrl": "https://www.wikidata.org/wiki/Q7510002",
-      "parentQid": "Q42834",
-      "parentType": "countries",
-      "parentName": "Western Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q123774059",
+      "parentType": "wars",
+      "parentName": "War of Radagaisus",
+      "parentProp": "P361"
     },
     {
       "id": "a58587b2e144",
@@ -6176,10 +6190,10 @@
       "sitelinks": 14,
       "qid": "Q444590",
       "sourceUrl": "https://www.wikidata.org/wiki/Q444590",
-      "parentQid": "Q42834",
-      "parentType": "countries",
-      "parentName": "Western Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q123774059",
+      "parentType": "wars",
+      "parentName": "War of Radagaisus",
+      "parentProp": "P361"
     },
     {
       "id": "a3343c8c7795",
@@ -6227,7 +6241,11 @@
       "category": "war",
       "sitelinks": 9,
       "qid": "Q2435881",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2435881"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2435881",
+      "parentQid": "Q124154559",
+      "parentType": "wars",
+      "parentName": "Roman civil war of 432",
+      "parentProp": "P361"
     },
     {
       "id": "2c3da1cb8b32",
@@ -6318,10 +6336,10 @@
       "sitelinks": 11,
       "qid": "Q1566468",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1566468",
-      "parentQid": "Q42834",
-      "parentType": "countries",
-      "parentName": "Western Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q125739404",
+      "parentType": "wars",
+      "parentName": "Vandal War (461-468)",
+      "parentProp": "P361"
     },
     {
       "id": "7fe98a7efd4a",
@@ -6360,10 +6378,10 @@
       "sitelinks": 11,
       "qid": "Q13190",
       "sourceUrl": "https://www.wikidata.org/wiki/Q13190",
-      "parentQid": "Q1747689",
+      "parentQid": "Q2784785",
       "parentType": "countries",
-      "parentName": "Ancient Rome",
-      "parentProp": "P17"
+      "parentName": "Kingdom of the Gepids",
+      "parentProp": "P710"
     },
     {
       "id": "8d92176fbb86",
@@ -6439,7 +6457,11 @@
       "category": "war",
       "sitelinks": 13,
       "qid": "Q1281559",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1281559"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1281559",
+      "parentQid": "Q3755547",
+      "parentType": "countries",
+      "parentName": "Kingdom of Italy (476–493)",
+      "parentProp": "P710"
     },
     {
       "id": "f8891dd594bc",
@@ -6449,7 +6471,11 @@
       "category": "war",
       "sitelinks": 9,
       "qid": "Q368842",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q368842"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q368842",
+      "parentQid": "Q3755547",
+      "parentType": "countries",
+      "parentName": "Kingdom of Italy (476–493)",
+      "parentProp": "P710"
     },
     {
       "id": "40a13263511a",
@@ -6473,7 +6499,11 @@
       "category": "war",
       "sitelinks": 28,
       "qid": "Q595320",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q595320"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q595320",
+      "parentQid": "Q3435247",
+      "parentType": "wars",
+      "parentName": "Anglo-Saxon settlement of England",
+      "parentProp": "P361"
     },
     {
       "id": "217d3a30eb8c",
@@ -6511,7 +6541,11 @@
       "category": "war",
       "sitelinks": 39,
       "qid": "Q851504",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q851504"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q851504",
+      "parentQid": "Q60760993",
+      "parentType": "wars",
+      "parentName": "Franco-Visigothic Wars",
+      "parentProp": "P361"
     },
     {
       "id": "4aced50052b4",
@@ -6522,10 +6556,10 @@
       "sitelinks": 17,
       "qid": "Q966386",
       "sourceUrl": "https://www.wikidata.org/wiki/Q966386",
-      "parentQid": "Q13590051",
-      "parentType": "countries",
-      "parentName": "Kingdom of the Burgundians",
-      "parentProp": "P710"
+      "parentQid": "Q1016077",
+      "parentType": "wars",
+      "parentName": "Burgundy War",
+      "parentProp": "P361"
     },
     {
       "id": "e5e7da469089",
@@ -6827,7 +6861,11 @@
       "category": "war",
       "sitelinks": 14,
       "qid": "Q1283832",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1283832"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1283832",
+      "parentQid": "Q2784785",
+      "parentType": "countries",
+      "parentName": "Kingdom of the Gepids",
+      "parentProp": "P710"
     },
     {
       "id": "93aef353c07f",
@@ -6879,7 +6917,11 @@
       "category": "war",
       "sitelinks": 12,
       "qid": "Q13600791",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q13600791"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q13600791",
+      "parentQid": "Q16864269",
+      "parentType": "wars",
+      "parentName": "Hephthalite–Sasanian Wars",
+      "parentProp": "P361"
     },
     {
       "id": "a7d8eea1e5b6",
@@ -6934,10 +6976,10 @@
       "sitelinks": 18,
       "qid": "Q1429157",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1429157",
-      "parentQid": "Q105313",
-      "parentType": "countries",
-      "parentName": "Kingdom of Wessex",
-      "parentProp": "P710"
+      "parentQid": "Q3435247",
+      "parentType": "wars",
+      "parentName": "Anglo-Saxon settlement of England",
+      "parentProp": "P361"
     },
     {
       "id": "f8d028402ef3",
@@ -6971,7 +7013,11 @@
       "category": "war",
       "sitelinks": 9,
       "qid": "Q534720",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q534720"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q534720",
+      "parentQid": "Q10888424",
+      "parentType": "countries",
+      "parentName": "Wakoku",
+      "parentProp": "P17"
     },
     {
       "id": "1ccee934449b",
@@ -7085,7 +7131,11 @@
       "category": "war",
       "sitelinks": 17,
       "qid": "Q2575044",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2575044"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2575044",
+      "parentQid": "Q3435247",
+      "parentType": "wars",
+      "parentName": "Anglo-Saxon settlement of England",
+      "parentProp": "P361"
     },
     {
       "id": "affa292929d8",
@@ -7148,10 +7198,10 @@
       "sitelinks": 81,
       "qid": "Q486124",
       "sourceUrl": "https://www.wikidata.org/wiki/Q486124",
-      "parentQid": "Q76821846",
-      "parentType": "countries",
-      "parentName": "first Islamic state",
-      "parentProp": "P710"
+      "parentQid": "Q111939431",
+      "parentType": "wars",
+      "parentName": "Muslim–Quraysh War",
+      "parentProp": "P361"
     },
     {
       "id": "df2c4995f546",
@@ -7171,7 +7221,11 @@
       "category": "war",
       "sitelinks": 9,
       "qid": "Q12504788",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q12504788"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q12504788",
+      "parentQid": "Q111939431",
+      "parentType": "wars",
+      "parentName": "Muslim–Quraysh War",
+      "parentProp": "P361"
     },
     {
       "id": "6f7cc67340ef",
@@ -7181,7 +7235,11 @@
       "category": "war",
       "sitelinks": 64,
       "qid": "Q488278",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q488278"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q488278",
+      "parentQid": "Q111939431",
+      "parentType": "wars",
+      "parentName": "Muslim–Quraysh War",
+      "parentProp": "P361"
     },
     {
       "id": "cb3da3e7cae2",
@@ -7219,7 +7277,11 @@
       "category": "war",
       "sitelinks": 55,
       "qid": "Q826083",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q826083"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q826083",
+      "parentQid": "Q111939431",
+      "parentType": "wars",
+      "parentName": "Muslim–Quraysh War",
+      "parentProp": "P361"
     },
     {
       "id": "cf722a64dfeb",
@@ -7234,16 +7296,6 @@
       "parentType": "wars",
       "parentName": "Byzantine–Sassanid War of 602–628",
       "parentProp": "P361"
-    },
-    {
-      "id": "ce2b52ccdda3",
-      "title": "Siege of Banu Qurayza",
-      "year": 627,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 19,
-      "qid": "Q5500115",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q5500115"
     },
     {
       "id": "10bd792097dd",
@@ -7678,20 +7730,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "9a11fe086d9a",
-      "title": "Siege of Damascus",
-      "year": 634,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 27,
-      "qid": "Q639827",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q639827",
-      "parentQid": "Q248984",
-      "parentType": "wars",
-      "parentName": "Muslim conquest of the Levant",
-      "parentProp": "P361"
-    },
-    {
       "id": "dc3377595401",
       "title": "Battle of Firaz",
       "year": 634,
@@ -8012,20 +8050,6 @@
       "sourceUrl": "https://www.wikidata.org/wiki/Q1062771"
     },
     {
-      "id": "07fd3139f112",
-      "title": "Siege of Ansi",
-      "year": 645,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 9,
-      "qid": "Q12605729",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q12605729",
-      "parentQid": "Q9701",
-      "parentType": "people",
-      "parentName": "Emperor Taizong of Tang",
-      "parentProp": "P710"
-    },
-    {
       "id": "f9f598cc34da",
       "title": "Battle of Nikiou",
       "year": 646,
@@ -8141,7 +8165,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q10922831",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q10922831"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q10922831",
+      "parentQid": "Q14086691",
+      "parentType": "wars",
+      "parentName": "Tang campaigns against the Western Turks",
+      "parentProp": "P361"
     },
     {
       "id": "72f7414a0cbc",
@@ -8165,7 +8193,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q1036636",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1036636"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1036636",
+      "parentQid": "Q10922917",
+      "parentType": "wars",
+      "parentName": "Baekje–Tang War",
+      "parentProp": "P361"
     },
     {
       "id": "350131f60a34",
@@ -8352,20 +8384,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "d2ffe18eb06f",
-      "title": "Siege of Mecca",
-      "year": 692,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 15,
-      "qid": "Q17019401",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q17019401",
-      "parentQid": "Q3769089",
-      "parentType": "wars",
-      "parentName": "Second Fitna",
-      "parentProp": "P361"
-    },
-    {
       "id": "a6dc09656277",
       "title": "Battle of Dorestad",
       "year": 695,
@@ -8468,10 +8486,10 @@
       "sitelinks": 12,
       "qid": "Q2272823",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2272823",
-      "parentQid": "Q3301",
-      "parentType": "people",
-      "parentName": "Charles Martel",
-      "parentProp": "P710"
+      "parentQid": "Q2796816",
+      "parentType": "wars",
+      "parentName": "Frankish Civil War",
+      "parentProp": "P361"
     },
     {
       "id": "e602e8c764cf",
@@ -8546,10 +8564,10 @@
       "sitelinks": 30,
       "qid": "Q652320",
       "sourceUrl": "https://www.wikidata.org/wiki/Q652320",
-      "parentQid": "Q146246",
-      "parentType": "countries",
-      "parentName": "Francia",
-      "parentProp": "P17"
+      "parentQid": "Q129124",
+      "parentType": "wars",
+      "parentName": "Umayyad invasion of Gaul",
+      "parentProp": "P361"
     },
     {
       "id": "9227e253f369",
@@ -8664,10 +8682,10 @@
       "sitelinks": 69,
       "qid": "Q173077",
       "sourceUrl": "https://www.wikidata.org/wiki/Q173077",
-      "parentQid": "Q8575586",
-      "parentType": "countries",
-      "parentName": "Umayyad Caliphate",
-      "parentProp": "P710"
+      "parentQid": "Q129124",
+      "parentType": "wars",
+      "parentName": "Umayyad invasion of Gaul",
+      "parentProp": "P361"
     },
     {
       "id": "6a5eac8afeac",
@@ -8678,10 +8696,10 @@
       "sitelinks": 14,
       "qid": "Q2524627",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2524627",
-      "parentQid": "Q8575586",
-      "parentType": "countries",
-      "parentName": "Umayyad Caliphate",
-      "parentProp": "P710"
+      "parentQid": "Q129124",
+      "parentType": "wars",
+      "parentName": "Umayyad invasion of Gaul",
+      "parentProp": "P361"
     },
     {
       "id": "3e220f8ad1d4",
@@ -9081,7 +9099,11 @@
       "category": "politics",
       "sitelinks": 8,
       "qid": "Q2430954",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2430954"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2430954",
+      "parentQid": "Q5311389",
+      "parentType": "countries",
+      "parentName": "Duchy of Thuringia",
+      "parentProp": "P1001"
     },
     {
       "id": "7ea8fb9a3627",
@@ -9178,34 +9200,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "36f34a8e9034",
-      "title": "Siege of Constantinople",
-      "year": 813,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 15,
-      "qid": "Q3181408",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3181408",
-      "parentQid": "Q12544",
-      "parentType": "countries",
-      "parentName": "Byzantine Empire",
-      "parentProp": "P17"
-    },
-    {
-      "id": "28f13f53ee97",
-      "title": "Siege of Adrianople (813)",
-      "year": 813,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q2713449",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2713449",
-      "parentQid": "Q2288144",
-      "parentType": "wars",
-      "parentName": "Byzantine–Bulgarian Wars",
-      "parentProp": "P361"
-    },
-    {
       "id": "1313515882bc",
       "title": "Treaty of 815",
       "year": 815,
@@ -9248,9 +9242,9 @@
       "sitelinks": 11,
       "qid": "Q4872202",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4872202",
-      "parentQid": "Q31929",
-      "parentType": "countries",
-      "parentName": "Carolingian Empire",
+      "parentQid": "Q659457",
+      "parentType": "dynasties",
+      "parentName": "Banu Qasi",
       "parentProp": "P710"
     },
     {
@@ -9289,7 +9283,11 @@
       "category": "war",
       "sitelinks": 18,
       "qid": "Q1430939",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1430939"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1430939",
+      "parentQid": "Q1663986",
+      "parentType": "wars",
+      "parentName": "Civil War between the sons of Louis the Pious",
+      "parentProp": "P361"
     },
     {
       "id": "91318f27f8fb",
@@ -9682,10 +9680,10 @@
       "sitelinks": 9,
       "qid": "Q1094996",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1094996",
-      "parentQid": "Q45310",
-      "parentType": "dynasties",
-      "parentName": "Saffarid dynasty",
-      "parentProp": "P710"
+      "parentQid": "Q6067278",
+      "parentType": "movements",
+      "parentName": "Iranian Intermezzo",
+      "parentProp": "P361"
     },
     {
       "id": "488a8ce9d10b",
@@ -9872,10 +9870,10 @@
       "sitelinks": 8,
       "qid": "Q849323",
       "sourceUrl": "https://www.wikidata.org/wiki/Q849323",
-      "parentQid": "Q2899771",
-      "parentType": "countries",
-      "parentName": "Principality of Hungary",
-      "parentProp": "P710"
+      "parentQid": "Q282226",
+      "parentType": "wars",
+      "parentName": "Hungarian invasions of Europe",
+      "parentProp": "P361"
     },
     {
       "id": "9906368f8838",
@@ -9958,10 +9956,10 @@
       "sitelinks": 24,
       "qid": "Q658731",
       "sourceUrl": "https://www.wikidata.org/wiki/Q658731",
-      "parentQid": "Q12544",
-      "parentType": "countries",
-      "parentName": "Byzantine Empire",
-      "parentProp": "P710"
+      "parentQid": "Q20747555",
+      "parentType": "wars",
+      "parentName": "Byzantine–Bulgarian War of 913–927",
+      "parentProp": "P361"
     },
     {
       "id": "430ccd242afa",
@@ -9972,10 +9970,10 @@
       "sitelinks": 11,
       "qid": "Q3656916",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3656916",
-      "parentQid": "Q12544",
-      "parentType": "countries",
-      "parentName": "Byzantine Empire",
-      "parentProp": "P710"
+      "parentQid": "Q20747555",
+      "parentType": "wars",
+      "parentName": "Byzantine–Bulgarian War of 913–927",
+      "parentProp": "P361"
     },
     {
       "id": "1fada198ef7f",
@@ -10010,10 +10008,10 @@
       "sitelinks": 12,
       "qid": "Q2527826",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2527826",
-      "parentQid": "Q12544",
-      "parentType": "countries",
-      "parentName": "Byzantine Empire",
-      "parentProp": "P17"
+      "parentQid": "Q20747555",
+      "parentType": "wars",
+      "parentName": "Byzantine–Bulgarian War of 913–927",
+      "parentProp": "P361"
     },
     {
       "id": "7c54038a172f",
@@ -10086,10 +10084,10 @@
       "sitelinks": 16,
       "qid": "Q164697",
       "sourceUrl": "https://www.wikidata.org/wiki/Q164697",
-      "parentQid": "Q153080",
-      "parentType": "countries",
-      "parentName": "East Francia",
-      "parentProp": "P710"
+      "parentQid": "Q282226",
+      "parentType": "wars",
+      "parentName": "Hungarian invasions of Europe",
+      "parentProp": "P361"
     },
     {
       "id": "fac5b09c5de2",
@@ -10147,7 +10145,11 @@
       "category": "war",
       "sitelinks": 12,
       "qid": "Q11946474",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q11946474"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q11946474",
+      "parentQid": "Q282226",
+      "parentType": "wars",
+      "parentName": "Hungarian invasions of Europe",
+      "parentProp": "P361"
     },
     {
       "id": "94c1127ca165",
@@ -10171,7 +10173,11 @@
       "category": "disaster",
       "sitelinks": 11,
       "qid": "Q23578835",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q23578835"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q23578835",
+      "parentQid": "Q707128",
+      "parentType": "countries",
+      "parentName": "Jeong-an kingdom",
+      "parentProp": "P17"
     },
     {
       "id": "666d45eba972",
@@ -10210,10 +10216,10 @@
       "sitelinks": 41,
       "qid": "Q273069",
       "sourceUrl": "https://www.wikidata.org/wiki/Q273069",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q282226",
+      "parentType": "wars",
+      "parentName": "Hungarian invasions of Europe",
+      "parentProp": "P361"
     },
     {
       "id": "7cab728d44fd",
@@ -10332,23 +10338,9 @@
       "sitelinks": 20,
       "qid": "Q777332",
       "sourceUrl": "https://www.wikidata.org/wiki/Q777332",
-      "parentQid": "Q2991800",
+      "parentQid": "Q282226",
       "parentType": "wars",
-      "parentName": "Sviatoslav's invasion of Bulgaria",
-      "parentProp": "P361"
-    },
-    {
-      "id": "1f563c8971e1",
-      "title": "Siege of Dorostolon",
-      "year": 971,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 19,
-      "qid": "Q737655",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q737655",
-      "parentQid": "Q2991800",
-      "parentType": "wars",
-      "parentName": "Sviatoslav's invasion of Bulgaria",
+      "parentName": "Hungarian invasions of Europe",
       "parentProp": "P361"
     },
     {
@@ -10558,10 +10550,10 @@
       "sitelinks": 13,
       "qid": "Q4872019",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4872019",
-      "parentQid": "Q4955540",
-      "parentType": "dynasties",
-      "parentName": "Hindu Shahis",
-      "parentProp": "P710"
+      "parentQid": "Q122942662",
+      "parentType": "wars",
+      "parentName": "Ghaznavid campaigns in India",
+      "parentProp": "P361"
     },
     {
       "id": "989f32a5c2e8",
@@ -11570,20 +11562,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "151a42f1b28b",
-      "title": "Siege of Nicaea",
-      "year": 1097,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 35,
-      "qid": "Q642117",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q642117",
-      "parentQid": "Q51649",
-      "parentType": "wars",
-      "parentName": "First Crusade",
-      "parentProp": "P361"
-    },
-    {
       "id": "56fccd6d165e",
       "title": "Battle of Gvozd Mountain",
       "year": 1097,
@@ -11643,7 +11621,11 @@
       "category": "war",
       "sitelinks": 8,
       "qid": "Q55605048",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q55605048"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q55605048",
+      "parentQid": "Q741098",
+      "parentType": "wars",
+      "parentName": "Siege of Antioch",
+      "parentProp": "P361"
     },
     {
       "id": "c80b99a9eaa1",
@@ -12060,10 +12042,10 @@
       "sitelinks": 9,
       "qid": "Q3353382",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3353382",
-      "parentQid": "Q34",
-      "parentType": "countries",
-      "parentName": "Sweden",
-      "parentProp": "P17"
+      "parentQid": "Q106839672",
+      "parentType": "wars",
+      "parentName": "Danish Civil Wars",
+      "parentProp": "P361"
     },
     {
       "id": "e38e5d1b61b0",
@@ -12077,20 +12059,6 @@
       "parentQid": "Q2618807",
       "parentType": "people",
       "parentName": "Owain Gwynedd",
-      "parentProp": "P710"
-    },
-    {
-      "id": "bcaa1dbdf6a8",
-      "title": "Battle of Ba'rin",
-      "year": 1137,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q3511112",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3511112",
-      "parentQid": "Q55502",
-      "parentType": "countries",
-      "parentName": "Kingdom of Jerusalem",
       "parentProp": "P710"
     },
     {
@@ -12270,20 +12238,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "11428106557f",
-      "title": "Siege of Lisbon",
-      "year": 1147,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 31,
-      "qid": "Q815177",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815177",
-      "parentQid": "Q51654",
-      "parentType": "wars",
-      "parentName": "Second Crusade",
-      "parentProp": "P361"
-    },
-    {
       "id": "73e4bc7a0cc0",
       "title": "Battle of Dorylaeum",
       "year": 1147,
@@ -12354,20 +12308,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "b8fd2856c77a",
-      "title": "Siege of Damascus",
-      "year": 1148,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 25,
-      "qid": "Q382967",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q382967",
-      "parentQid": "Q51654",
-      "parentType": "wars",
-      "parentName": "Second Crusade",
-      "parentProp": "P361"
-    },
-    {
       "id": "063fef581b44",
       "title": "Battle of Mount Cadmus",
       "year": 1148,
@@ -12390,9 +12330,9 @@
       "sitelinks": 22,
       "qid": "Q1328380",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1328380",
-      "parentQid": "Q6563843",
-      "parentType": "movements",
-      "parentName": "Nizari Ismaili state",
+      "parentQid": "Q235030",
+      "parentType": "countries",
+      "parentName": "Principality of Antioch",
       "parentProp": "P710"
     },
     {
@@ -12428,16 +12368,6 @@
       "sitelinks": 9,
       "qid": "Q3109518",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3109518"
-    },
-    {
-      "id": "3802cf657b40",
-      "title": "Siege of Ascalon",
-      "year": 1153,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 21,
-      "qid": "Q677982",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q677982"
     },
     {
       "id": "06f66986d3a8",
@@ -12500,10 +12430,10 @@
       "sitelinks": 9,
       "qid": "Q3267709",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3267709",
-      "parentQid": "Q297194",
-      "parentType": "people",
-      "parentName": "Valdemar I of Denmark",
-      "parentProp": "P710"
+      "parentQid": "Q106839672",
+      "parentType": "wars",
+      "parentName": "Danish Civil Wars",
+      "parentProp": "P361"
     },
     {
       "id": "eadaaf83b0b0",
@@ -12566,10 +12496,10 @@
       "sitelinks": 11,
       "qid": "Q4872816",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4872816",
-      "parentQid": "Q55502",
-      "parentType": "countries",
-      "parentName": "Kingdom of Jerusalem",
-      "parentProp": "P710"
+      "parentQid": "Q248565",
+      "parentType": "wars",
+      "parentName": "Crusader invasions of Egypt",
+      "parentProp": "P361"
     },
     {
       "id": "e0999a0ff265",
@@ -12584,16 +12514,6 @@
       "parentType": "movements",
       "parentName": "Guelphs and Ghibellines",
       "parentProp": "P361"
-    },
-    {
-      "id": "37a204b14c2a",
-      "title": "Sack of Kyiv",
-      "year": 1169,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q4110452",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q4110452"
     },
     {
       "id": "21e32a0478e4",
@@ -12868,20 +12788,6 @@
       "sitelinks": 14,
       "qid": "Q2889028",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2889028",
-      "parentQid": "Q737542",
-      "parentType": "wars",
-      "parentName": "Genpei War",
-      "parentProp": "P361"
-    },
-    {
-      "id": "c63117d203a2",
-      "title": "Siege of Hiuchi",
-      "year": 1183,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q3142821",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3142821",
       "parentQid": "Q737542",
       "parentType": "wars",
       "parentName": "Genpei War",
@@ -13288,10 +13194,10 @@
       "sitelinks": 26,
       "qid": "Q1481920",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1481920",
-      "parentQid": "Q757097",
-      "parentType": "institutions",
-      "parentName": "Order of Santiago",
-      "parentProp": "P710"
+      "parentQid": "Q2993572",
+      "parentType": "wars",
+      "parentName": "Almohad wars in the Iberian Peninsula",
+      "parentProp": "P361"
     },
     {
       "id": "b5f615e32551",
@@ -13378,20 +13284,6 @@
       "sitelinks": 8,
       "qid": "Q6399256",
       "sourceUrl": "https://www.wikidata.org/wiki/Q6399256"
-    },
-    {
-      "id": "c6aac5a72642",
-      "title": "Siege of Constantinople",
-      "year": 1204,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 38,
-      "qid": "Q1750892",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1750892",
-      "parentQid": "Q51656",
-      "parentType": "wars",
-      "parentName": "Fourth Crusade",
-      "parentProp": "P361"
     },
     {
       "id": "d799b43914f9",
@@ -13488,10 +13380,10 @@
       "sitelinks": 8,
       "qid": "Q4087407",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4087407",
-      "parentQid": "Q178897",
-      "parentType": "countries",
-      "parentName": "Latin Empire",
-      "parentProp": "P710"
+      "parentQid": "Q42320984",
+      "parentType": "wars",
+      "parentName": "Nicaean–Latin wars",
+      "parentProp": "P361"
     },
     {
       "id": "caea71ac180c",
@@ -13606,10 +13498,10 @@
       "sitelinks": 47,
       "qid": "Q219697",
       "sourceUrl": "https://www.wikidata.org/wiki/Q219697",
-      "parentQid": "Q179293",
-      "parentType": "countries",
-      "parentName": "Kingdom of Castile",
-      "parentProp": "P710"
+      "parentQid": "Q2993572",
+      "parentType": "wars",
+      "parentName": "Almohad wars in the Iberian Peninsula",
+      "parentProp": "P361"
     },
     {
       "id": "b449fa61e3f2",
@@ -13647,7 +13539,11 @@
       "category": "war",
       "sitelinks": 9,
       "qid": "Q2091661",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2091661"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2091661",
+      "parentQid": "Q19870743",
+      "parentType": "wars",
+      "parentName": "Anglo-French War of 1213–14",
+      "parentProp": "P361"
     },
     {
       "id": "b43a425a069f",
@@ -13668,10 +13564,10 @@
       "sitelinks": 33,
       "qid": "Q830626",
       "sourceUrl": "https://www.wikidata.org/wiki/Q830626",
-      "parentQid": "Q34428",
-      "parentType": "people",
-      "parentName": "Philip II of France",
-      "parentProp": "P710"
+      "parentQid": "Q19870743",
+      "parentType": "wars",
+      "parentName": "Anglo-French War of 1213–14",
+      "parentProp": "P361"
     },
     {
       "id": "9537cf7125a3",
@@ -13696,10 +13592,10 @@
       "sitelinks": 9,
       "qid": "Q1575254",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1575254",
-      "parentQid": "Q179876",
-      "parentType": "countries",
-      "parentName": "Kingdom of England",
-      "parentProp": "P710"
+      "parentQid": "Q19870743",
+      "parentType": "wars",
+      "parentName": "Anglo-French War of 1213–14",
+      "parentProp": "P361"
     },
     {
       "id": "4dee13d99084",
@@ -13892,20 +13788,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "99347e7956d1",
-      "title": "Siege of Bamyan",
-      "year": 1221,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 9,
-      "qid": "Q4548218",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q4548218",
-      "parentQid": "Q431177",
-      "parentType": "wars",
-      "parentName": "Mongol invasion of Khwarazmian Empire and Eastern Iran",
-      "parentProp": "P361"
-    },
-    {
       "id": "5ee0db101362",
       "title": "Battle of Khunan",
       "year": 1222,
@@ -13956,10 +13838,10 @@
       "sitelinks": 13,
       "qid": "Q1355254",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1355254",
-      "parentQid": "Q178897",
-      "parentType": "countries",
-      "parentName": "Latin Empire",
-      "parentProp": "P710"
+      "parentQid": "Q42320984",
+      "parentType": "wars",
+      "parentName": "Nicaean–Latin wars",
+      "parentProp": "P361"
     },
     {
       "id": "998e9ff6e947",
@@ -13970,9 +13852,9 @@
       "sitelinks": 16,
       "qid": "Q2916261",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2916261",
-      "parentQid": "Q154667",
+      "parentQid": "Q63134381",
       "parentType": "countries",
-      "parentName": "Kingdom of Georgia",
+      "parentName": "Khwarazmian Empire",
       "parentProp": "P710"
     },
     {
@@ -13983,7 +13865,11 @@
       "category": "war",
       "sitelinks": 17,
       "qid": "Q490223",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q490223"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q490223",
+      "parentQid": "Q950240",
+      "parentType": "countries",
+      "parentName": "Free and Hanseatic City of Lübeck",
+      "parentProp": "P710"
     },
     {
       "id": "0512b46af251",
@@ -14003,7 +13889,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q2214882",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2214882"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2214882",
+      "parentQid": "Q875526",
+      "parentType": "wars",
+      "parentName": "Crusade against the Stedinger",
+      "parentProp": "P361"
     },
     {
       "id": "57c7d0fa27dd",
@@ -14056,10 +13946,10 @@
       "sitelinks": 8,
       "qid": "Q1748198",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1748198",
-      "parentQid": "Q130221",
-      "parentType": "people",
-      "parentName": "Frederick II, Holy Roman Emperor",
-      "parentProp": "P710"
+      "parentQid": "Q110363021",
+      "parentType": "wars",
+      "parentName": "War of the Keys",
+      "parentProp": "P361"
     },
     {
       "id": "374098e93f49",
@@ -14138,16 +14028,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "9c416ef64045",
-      "title": "Siege of Ryazan (1237)",
-      "year": 1237,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q1981024",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1981024"
-    },
-    {
       "id": "3353dbb0945a",
       "title": "Battle of the Puig",
       "year": 1237,
@@ -14169,7 +14049,11 @@
       "category": "war",
       "sitelinks": 19,
       "qid": "Q183249",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q183249"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q183249",
+      "parentQid": "Q1134220",
+      "parentType": "wars",
+      "parentName": "Mongol invasion of Kievan Rus'",
+      "parentProp": "P361"
     },
     {
       "id": "b510ad29e864",
@@ -14212,16 +14096,6 @@
       "parentType": "wars",
       "parentName": "Swedish–Novgorodian Wars",
       "parentProp": "P361"
-    },
-    {
-      "id": "266e753fd025",
-      "title": "Siege of Kyiv",
-      "year": 1240,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 18,
-      "qid": "Q815162",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815162"
     },
     {
       "id": "0dada6f37b5a",
@@ -14326,23 +14200,9 @@
       "sitelinks": 12,
       "qid": "Q1669489",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1669489",
-      "parentQid": "Q179876",
-      "parentType": "countries",
-      "parentName": "Kingdom of England",
-      "parentProp": "P710"
-    },
-    {
-      "id": "6b1ef3ff41ae",
-      "title": "Saintonge War",
-      "year": 1242,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q3445341",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3445341",
-      "parentQid": "Q4763630",
+      "parentQid": "Q3445341",
       "parentType": "wars",
-      "parentName": "Capetian-Plantagenet rivalry",
+      "parentName": "Saintonge War",
       "parentProp": "P361"
     },
     {
@@ -14353,7 +14213,11 @@
       "category": "war",
       "sitelinks": 8,
       "qid": "Q2893431",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2893431"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2893431",
+      "parentQid": "Q852171",
+      "parentType": "wars",
+      "parentName": "Mongol invasion of Europe",
+      "parentProp": "P361"
     },
     {
       "id": "44a25005c0c7",
@@ -14422,20 +14286,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "bb547ffa6608",
-      "title": "destruction under the Mongol Empire",
-      "year": 1250,
-      "precision": "century",
-      "category": "war",
-      "sitelinks": 8,
-      "qid": "Q5265414",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q5265414",
-      "parentQid": "Q12557",
-      "parentType": "countries",
-      "parentName": "Mongol Empire",
-      "parentProp": "P17"
-    },
-    {
       "id": "c9d18969d07e",
       "title": "Battle of Adrianople",
       "year": 1254,
@@ -14481,7 +14331,11 @@
       "category": "war",
       "sitelinks": 23,
       "qid": "Q763428",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q763428"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q763428",
+      "parentQid": "Q42320984",
+      "parentType": "wars",
+      "parentName": "Nicaean–Latin wars",
+      "parentProp": "P361"
     },
     {
       "id": "6f475e04f837",
@@ -14506,10 +14360,10 @@
       "sitelinks": 51,
       "qid": "Q244356",
       "sourceUrl": "https://www.wikidata.org/wiki/Q244356",
-      "parentQid": "Q178084",
-      "parentType": "countries",
-      "parentName": "Ilkhanate",
-      "parentProp": "P710"
+      "parentQid": "Q2397066",
+      "parentType": "wars",
+      "parentName": "Mongol invasions of the Levant",
+      "parentProp": "P361"
     },
     {
       "id": "65b50dc54a7d",
@@ -14689,7 +14543,11 @@
       "category": "war",
       "sitelinks": 28,
       "qid": "Q283062",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q283062"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q283062",
+      "parentQid": "Q939200",
+      "parentType": "dynasties",
+      "parentName": "Capetian House of Anjou",
+      "parentProp": "P710"
     },
     {
       "id": "be2ce108de7e",
@@ -14786,10 +14644,10 @@
       "sitelinks": 17,
       "qid": "Q1894062",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1894062",
-      "parentQid": "Q188586",
-      "parentType": "countries",
-      "parentName": "Kingdom of Sicily",
-      "parentProp": "P17"
+      "parentQid": "Q939200",
+      "parentType": "dynasties",
+      "parentName": "Capetian House of Anjou",
+      "parentProp": "P710"
     },
     {
       "id": "5f677d348664",
@@ -14887,7 +14745,11 @@
       "category": "war",
       "sitelinks": 9,
       "qid": "Q2889512",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2889512"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2889512",
+      "parentQid": "Q531916",
+      "parentType": "wars",
+      "parentName": "First Mongol invasion of Burma",
+      "parentProp": "P361"
     },
     {
       "id": "4fb2ea65b0ea",
@@ -14960,10 +14822,10 @@
       "sitelinks": 23,
       "qid": "Q2726734",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2726734",
-      "parentQid": "Q187549",
-      "parentType": "institutions",
-      "parentName": "Knights Hospitaller",
-      "parentProp": "P710"
+      "parentQid": "Q2397066",
+      "parentType": "wars",
+      "parentName": "Mongol invasions of the Levant",
+      "parentProp": "P361"
     },
     {
       "id": "cc9fac399d73",
@@ -15068,10 +14930,10 @@
       "sitelinks": 23,
       "qid": "Q152295",
       "sourceUrl": "https://www.wikidata.org/wiki/Q152295",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q64064",
+      "parentType": "wars",
+      "parentName": "War of the Limburg Succession",
+      "parentProp": "P361"
     },
     {
       "id": "2e023845f87e",
@@ -15082,10 +14944,10 @@
       "sitelinks": 14,
       "qid": "Q1369379",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1369379",
-      "parentQid": "Q7313",
-      "parentType": "movements",
-      "parentName": "Yuan dynasty",
-      "parentProp": "P710"
+      "parentQid": "Q2448644",
+      "parentType": "wars",
+      "parentName": "Mongol invasions of Vietnam",
+      "parentProp": "P361"
     },
     {
       "id": "8c0c4d810cc0",
@@ -15168,24 +15030,10 @@
       "sitelinks": 20,
       "qid": "Q1509663",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1509663",
-      "parentQid": "Q179876",
-      "parentType": "countries",
-      "parentName": "Kingdom of England",
-      "parentProp": "P710"
-    },
-    {
-      "id": "7f1edfda1693",
-      "title": "Capture of Berwick",
-      "year": 1296,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 9,
-      "qid": "Q5036985",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q5036985",
-      "parentQid": "Q179876",
-      "parentType": "countries",
-      "parentName": "Kingdom of England",
-      "parentProp": "P710"
+      "parentQid": "Q3242848",
+      "parentType": "wars",
+      "parentName": "First War of Scottish Independence",
+      "parentProp": "P361"
     },
     {
       "id": "a1253e89ef82",
@@ -15252,10 +15100,10 @@
       "sitelinks": 18,
       "qid": "Q2139987",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2139987",
-      "parentQid": "Q4948",
-      "parentType": "countries",
-      "parentName": "Republic of Venice",
-      "parentProp": "P710"
+      "parentQid": "Q42377830",
+      "parentType": "wars",
+      "parentName": "War of Curzola",
+      "parentProp": "P361"
     },
     {
       "id": "aa7a95e28b58",
@@ -15424,16 +15272,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "cf8a050108cc",
-      "title": "Siege of Chittorgarh",
-      "year": 1303,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 9,
-      "qid": "Q48724683",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q48724683"
-    },
-    {
       "id": "4365a949f4a4",
       "title": "Battle of Mons-en-Pévèle",
       "year": 1304,
@@ -15480,10 +15318,10 @@
       "sitelinks": 8,
       "qid": "Q4870295",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4870295",
-      "parentQid": "Q12557",
-      "parentType": "countries",
-      "parentName": "Mongol Empire",
-      "parentProp": "P710"
+      "parentQid": "Q2079940",
+      "parentType": "wars",
+      "parentName": "Mongol invasions of India",
+      "parentProp": "P361"
     },
     {
       "id": "8217763c8fc1",
@@ -15518,10 +15356,10 @@
       "sitelinks": 12,
       "qid": "Q4590555",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4590555",
-      "parentQid": "Q230791",
-      "parentType": "countries",
-      "parentName": "Kingdom of Scotland",
-      "parentProp": "P17"
+      "parentQid": "Q3242848",
+      "parentType": "wars",
+      "parentName": "First War of Scottish Independence",
+      "parentProp": "P361"
     },
     {
       "id": "85a336df7c2b",
@@ -15613,7 +15451,11 @@
       "category": "war",
       "sitelinks": 27,
       "qid": "Q326989",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q326989"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q326989",
+      "parentQid": "Q692606",
+      "parentType": "wars",
+      "parentName": "War between Switzerland and the House of Habsburg",
+      "parentProp": "P361"
     },
     {
       "id": "707a3ef4393c",
@@ -15634,10 +15476,10 @@
       "sitelinks": 9,
       "qid": "Q2011697",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2011697",
-      "parentQid": "Q179876",
-      "parentType": "countries",
-      "parentName": "Kingdom of England",
-      "parentProp": "P710"
+      "parentQid": "Q4978527",
+      "parentType": "wars",
+      "parentName": "Bruce campaign in Ireland",
+      "parentProp": "P361"
     },
     {
       "id": "1fc4eaf16a2a",
@@ -15700,10 +15542,10 @@
       "sitelinks": 10,
       "qid": "Q2657536",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2657536",
-      "parentQid": "Q179876",
-      "parentType": "countries",
-      "parentName": "Kingdom of England",
-      "parentProp": "P710"
+      "parentQid": "Q3778609",
+      "parentType": "wars",
+      "parentName": "Despenser War",
+      "parentProp": "P361"
     },
     {
       "id": "10d7bc220abc",
@@ -15714,10 +15556,10 @@
       "sitelinks": 8,
       "qid": "Q2737232",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2737232",
-      "parentQid": "Q179876",
-      "parentType": "countries",
-      "parentName": "Kingdom of England",
-      "parentProp": "P17"
+      "parentQid": "Q3242848",
+      "parentType": "wars",
+      "parentName": "First War of Scottish Independence",
+      "parentProp": "P361"
     },
     {
       "id": "8fa43e5f32ac",
@@ -15854,37 +15696,9 @@
       "sitelinks": 14,
       "qid": "Q1049697",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1049697",
-      "parentQid": "Q48189",
-      "parentType": "institutions",
-      "parentName": "Teutonic Order",
-      "parentProp": "P710"
-    },
-    {
-      "id": "cb795169776c",
-      "title": "Siege of Akasaka",
-      "year": 1331,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 8,
-      "qid": "Q7509791",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7509791",
-      "parentQid": "Q1432624",
+      "parentQid": "Q583223",
       "parentType": "wars",
-      "parentName": "Genkō War",
-      "parentProp": "P361"
-    },
-    {
-      "id": "79b3e642309c",
-      "title": "Siege of Kasagi",
-      "year": 1331,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 8,
-      "qid": "Q11599954",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q11599954",
-      "parentQid": "Q1432624",
-      "parentType": "wars",
-      "parentName": "Genkō War",
+      "parentName": "Polish–Teutonic War of 1327–1332",
       "parentProp": "P361"
     },
     {
@@ -15914,20 +15728,6 @@
       "parentType": "countries",
       "parentName": "Kingdom of England",
       "parentProp": "P17"
-    },
-    {
-      "id": "34f1cb6e41f8",
-      "title": "Siege of Kamakura",
-      "year": 1333,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 8,
-      "qid": "Q7510143",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7510143",
-      "parentQid": "Q1432624",
-      "parentType": "wars",
-      "parentName": "Genkō War",
-      "parentProp": "P361"
     },
     {
       "id": "a5827916d853",
@@ -16004,10 +15804,10 @@
       "sitelinks": 14,
       "qid": "Q667606",
       "sourceUrl": "https://www.wikidata.org/wiki/Q667606",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q692606",
+      "parentType": "wars",
+      "parentName": "War between Switzerland and the House of Habsburg",
+      "parentProp": "P361"
     },
     {
       "id": "2032a4120c88",
@@ -16060,10 +15860,10 @@
       "sitelinks": 13,
       "qid": "Q1887009",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1887009",
-      "parentQid": "Q454063",
-      "parentType": "people",
-      "parentName": "Charles, Duke of Brittany",
-      "parentProp": "P710"
+      "parentQid": "Q550172",
+      "parentType": "wars",
+      "parentName": "War of the Breton Succession",
+      "parentProp": "P361"
     },
     {
       "id": "48dc59d676a8",
@@ -16073,7 +15873,11 @@
       "category": "war",
       "sitelinks": 8,
       "qid": "Q2265575",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2265575"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2265575",
+      "parentQid": "Q550172",
+      "parentType": "wars",
+      "parentName": "War of the Breton Succession",
+      "parentProp": "P361"
     },
     {
       "id": "48092b6d380d",
@@ -16198,20 +16002,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "addeabc26f96",
-      "title": "Crécy campaign",
-      "year": 1346,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 9,
-      "qid": "Q2963047",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2963047",
-      "parentQid": "Q12551",
-      "parentType": "wars",
-      "parentName": "Hundred Years' War",
-      "parentProp": "P361"
-    },
-    {
       "id": "ce33231d3e4f",
       "title": "Battle of La Roche-Derrien",
       "year": 1347,
@@ -16219,7 +16009,11 @@
       "category": "war",
       "sitelinks": 11,
       "qid": "Q1575537",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1575537"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1575537",
+      "parentQid": "Q550172",
+      "parentType": "wars",
+      "parentName": "War of the Breton Succession",
+      "parentProp": "P361"
     },
     {
       "id": "d6609cd27a04",
@@ -16291,7 +16085,11 @@
       "category": "war",
       "sitelinks": 17,
       "qid": "Q2297338",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2297338"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2297338",
+      "parentQid": "Q550172",
+      "parentType": "wars",
+      "parentName": "War of the Breton Succession",
+      "parentProp": "P361"
     },
     {
       "id": "5d6e74f32614",
@@ -16302,10 +16100,10 @@
       "sitelinks": 9,
       "qid": "Q3655510",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3655510",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q4147501",
+      "parentType": "wars",
+      "parentName": "Byzantine Civil War of 1352–1357",
+      "parentProp": "P361"
     },
     {
       "id": "358cc0b76724",
@@ -16464,10 +16262,10 @@
       "sitelinks": 14,
       "qid": "Q624937",
       "sourceUrl": "https://www.wikidata.org/wiki/Q624937",
-      "parentQid": "Q756617",
-      "parentType": "countries",
-      "parentName": "Kingdom of Denmark",
-      "parentProp": "P710"
+      "parentQid": "Q317210",
+      "parentType": "wars",
+      "parentName": "Danish-Hanseatic War of 1361-1370",
+      "parentProp": "P361"
     },
     {
       "id": "1d3e5c25fe1e",
@@ -16478,10 +16276,10 @@
       "sitelinks": 11,
       "qid": "Q3503678",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3503678",
-      "parentQid": "Q34",
-      "parentType": "countries",
-      "parentName": "Sweden",
-      "parentProp": "P17"
+      "parentQid": "Q317210",
+      "parentType": "wars",
+      "parentName": "Danish-Hanseatic War of 1361-1370",
+      "parentProp": "P361"
     },
     {
       "id": "14eadc41b73f",
@@ -16505,7 +16303,11 @@
       "category": "war",
       "sitelinks": 26,
       "qid": "Q1062615",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1062615"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1062615",
+      "parentQid": "Q550172",
+      "parentType": "wars",
+      "parentName": "War of the Breton Succession",
+      "parentProp": "P361"
     },
     {
       "id": "c622459da0b0",
@@ -16606,10 +16408,10 @@
       "sitelinks": 10,
       "qid": "Q7509853",
       "sourceUrl": "https://www.wikidata.org/wiki/Q7509853",
-      "parentQid": "Q8462",
-      "parentType": "people",
-      "parentName": "Timur",
-      "parentProp": "P710"
+      "parentQid": "Q65121240",
+      "parentType": "wars",
+      "parentName": "Timurid conquests and invasions",
+      "parentProp": "P361"
     },
     {
       "id": "f98fb264d135",
@@ -16634,10 +16436,10 @@
       "sitelinks": 37,
       "qid": "Q939570",
       "sourceUrl": "https://www.wikidata.org/wiki/Q939570",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q107435543",
+      "parentType": "wars",
+      "parentName": "Serbian–Ottoman Wars",
+      "parentProp": "P361"
     },
     {
       "id": "e1561f30e8e7",
@@ -16772,20 +16574,6 @@
       "sitelinks": 10,
       "qid": "Q2705525",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2705525"
-    },
-    {
-      "id": "ece230d28b9a",
-      "title": "Siege of Moscow",
-      "year": 1382,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 20,
-      "qid": "Q2618099",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2618099",
-      "parentQid": "Q159",
-      "parentType": "countries",
-      "parentName": "Russia",
-      "parentProp": "P17"
     },
     {
       "id": "affe698f4e81",
@@ -16941,7 +16729,11 @@
       "category": "war",
       "sitelinks": 20,
       "qid": "Q661759",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q661759"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q661759",
+      "parentQid": "Q692606",
+      "parentType": "wars",
+      "parentName": "War between Switzerland and the House of Habsburg",
+      "parentProp": "P361"
     },
     {
       "id": "864e6c634b4b",
@@ -16956,20 +16748,6 @@
       "parentType": "countries",
       "parentName": "Russia",
       "parentProp": "P17"
-    },
-    {
-      "id": "04acbe242e9b",
-      "title": "Siege of Isfahan",
-      "year": 1387,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q21905295",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q21905295",
-      "parentQid": "Q484195",
-      "parentType": "countries",
-      "parentName": "Timurid Empire",
-      "parentProp": "P710"
     },
     {
       "id": "c343f85f4bca",
@@ -17046,20 +16824,6 @@
       "parentType": "countries",
       "parentName": "Golden Horde",
       "parentProp": "P710"
-    },
-    {
-      "id": "2d961d1d93d5",
-      "title": "Siege of Tarnovo",
-      "year": 1393,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 14,
-      "qid": "Q3394064",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3394064",
-      "parentQid": "Q3622689",
-      "parentType": "wars",
-      "parentName": "Bulgarian–Ottoman Wars",
-      "parentProp": "P361"
     },
     {
       "id": "d18408ea1bcb",
@@ -17150,9 +16914,9 @@
       "sitelinks": 55,
       "qid": "Q209387",
       "sourceUrl": "https://www.wikidata.org/wiki/Q209387",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
+      "parentQid": "Q6845343",
+      "parentType": "dynasties",
+      "parentName": "Mihrabanids",
       "parentProp": "P710"
     },
     {
@@ -17164,10 +16928,10 @@
       "sitelinks": 13,
       "qid": "Q6130091",
       "sourceUrl": "https://www.wikidata.org/wiki/Q6130091",
-      "parentQid": "Q187549",
-      "parentType": "institutions",
-      "parentName": "Knights Hospitaller",
-      "parentProp": "P710"
+      "parentQid": "Q65121240",
+      "parentType": "wars",
+      "parentName": "Timurid conquests and invasions",
+      "parentProp": "P361"
     },
     {
       "id": "937972138b60",
@@ -17323,7 +17087,11 @@
       "category": "war",
       "sitelinks": 8,
       "qid": "Q7533172",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7533172"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q7533172",
+      "parentQid": "Q5402282",
+      "parentType": "movements",
+      "parentName": "Moorish Gibraltar",
+      "parentProp": "P361"
     },
     {
       "id": "416fa721a67b",
@@ -17410,16 +17178,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "6c193a96aae0",
-      "title": "Ōei Invasion",
-      "year": 1419,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q701121",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q701121"
-    },
-    {
       "id": "7c5d9953fe97",
       "title": "Battle of Nekmíř",
       "year": 1419,
@@ -17500,20 +17258,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "17d3aead6438",
-      "title": "Siege of Constantinople",
-      "year": 1422,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 27,
-      "qid": "Q700886",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q700886",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
-      "parentProp": "P710"
-    },
-    {
       "id": "273608c4a889",
       "title": "Treaty of Melno",
       "year": 1422,
@@ -17532,10 +17276,10 @@
       "sitelinks": 14,
       "qid": "Q673411",
       "sourceUrl": "https://www.wikidata.org/wiki/Q673411",
-      "parentQid": "Q153529",
-      "parentType": "countries",
-      "parentName": "Duchy of Milan",
-      "parentProp": "P710"
+      "parentQid": "Q870077",
+      "parentType": "wars",
+      "parentName": "Transalpine campaigns of the Old Swiss Confederacy",
+      "parentProp": "P361"
     },
     {
       "id": "2247e74993fd",
@@ -17653,7 +17397,11 @@
       "category": "war",
       "sitelinks": 18,
       "qid": "Q1314054",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1314054"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1314054",
+      "parentQid": "Q392213",
+      "parentType": "wars",
+      "parentName": "Siege of Orléans",
+      "parentProp": "P361"
     },
     {
       "id": "1965cb9154a8",
@@ -17670,20 +17418,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "b7ca8c411bb3",
-      "title": "Siege of Paris",
-      "year": 1429,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q3485982",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3485982",
-      "parentQid": "Q12551",
-      "parentType": "wars",
-      "parentName": "Hundred Years' War",
-      "parentProp": "P361"
-    },
-    {
       "id": "307c1b8b4a58",
       "title": "Battle of Meung-sur-Loire",
       "year": 1429,
@@ -17692,20 +17426,6 @@
       "sitelinks": 11,
       "qid": "Q1618756",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1618756",
-      "parentQid": "Q12551",
-      "parentType": "wars",
-      "parentName": "Hundred Years' War",
-      "parentProp": "P361"
-    },
-    {
-      "id": "013d8e9a1bb3",
-      "title": "Siege of Compiègne",
-      "year": 1430,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 14,
-      "qid": "Q668577",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q668577",
       "parentQid": "Q12551",
       "parentType": "wars",
       "parentName": "Hundred Years' War",
@@ -18050,10 +17770,10 @@
       "sitelinks": 8,
       "qid": "Q2473814",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2473814",
-      "parentQid": "Q594890",
-      "parentType": "institutions",
-      "parentName": "Order of Alcántara",
-      "parentProp": "P710"
+      "parentQid": "Q56318696",
+      "parentType": "wars",
+      "parentName": "Castilian Civil War",
+      "parentProp": "P361"
     },
     {
       "id": "5cb3cce0dea2",
@@ -18426,16 +18146,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "c4a366c2ee1a",
-      "title": "Siege of Jajce",
-      "year": 1463,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 9,
-      "qid": "Q7510113",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7510113"
-    },
-    {
       "id": "9414a5726b38",
       "title": "Battle of Chikhori",
       "year": 1463,
@@ -18548,10 +18258,10 @@
       "sitelinks": 8,
       "qid": "Q2238843",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2238843",
-      "parentQid": "Q4712",
-      "parentType": "countries",
-      "parentName": "Duchy of Burgundy",
-      "parentProp": "P710"
+      "parentQid": "Q2330558",
+      "parentType": "wars",
+      "parentName": "Liège Wars",
+      "parentProp": "P361"
     },
     {
       "id": "bb7b5f02ddab",
@@ -18646,10 +18356,10 @@
       "sitelinks": 21,
       "qid": "Q2536997",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2536997",
-      "parentQid": "Q159",
-      "parentType": "countries",
-      "parentName": "Russia",
-      "parentProp": "P17"
+      "parentQid": "Q4304362",
+      "parentType": "wars",
+      "parentName": "Moscow-Novgorod War of 1471",
+      "parentProp": "P361"
     },
     {
       "id": "7accd8585028",
@@ -18660,10 +18370,10 @@
       "sitelinks": 15,
       "qid": "Q1638031",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1638031",
-      "parentQid": "Q34",
-      "parentType": "countries",
-      "parentName": "Sweden",
-      "parentProp": "P17"
+      "parentQid": "Q1277593",
+      "parentType": "wars",
+      "parentName": "Dano-Swedish War",
+      "parentProp": "P361"
     },
     {
       "id": "1450f174533b",
@@ -18806,10 +18516,10 @@
       "sitelinks": 14,
       "qid": "Q2533670",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2533670",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q2628122",
+      "parentType": "wars",
+      "parentName": "Moldavian–Ottoman Wars",
+      "parentProp": "P361"
     },
     {
       "id": "b95c0a6d7432",
@@ -18819,17 +18529,11 @@
       "category": "war",
       "sitelinks": 12,
       "qid": "Q2734129",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2734129"
-    },
-    {
-      "id": "78f346b3435c",
-      "title": "Siege of Krujë",
-      "year": 1477,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 9,
-      "qid": "Q2348220",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2348220"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2734129",
+      "parentQid": "Q282135",
+      "parentType": "wars",
+      "parentName": "War of the Castilian Succession",
+      "parentProp": "P361"
     },
     {
       "id": "5c6aaf475be6",
@@ -18840,10 +18544,10 @@
       "sitelinks": 11,
       "qid": "Q3772937",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3772937",
-      "parentQid": "Q45670",
-      "parentType": "countries",
-      "parentName": "Kingdom of Portugal",
-      "parentProp": "P710"
+      "parentQid": "Q282135",
+      "parentType": "wars",
+      "parentName": "War of the Castilian Succession",
+      "parentProp": "P361"
     },
     {
       "id": "0968b8ab545d",
@@ -18853,7 +18557,11 @@
       "category": "war",
       "sitelinks": 9,
       "qid": "Q472614",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q472614"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q472614",
+      "parentQid": "Q870077",
+      "parentType": "wars",
+      "parentName": "Transalpine campaigns of the Old Swiss Confederacy",
+      "parentProp": "P361"
     },
     {
       "id": "d67921df691e",
@@ -18901,7 +18609,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q1456533",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1456533"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1456533",
+      "parentQid": "Q2209960",
+      "parentType": "wars",
+      "parentName": "War of the Burgundian Succession",
+      "parentProp": "P361"
     },
     {
       "id": "a4b375bb684b",
@@ -19008,10 +18720,10 @@
       "sitelinks": 10,
       "qid": "Q670094",
       "sourceUrl": "https://www.wikidata.org/wiki/Q670094",
-      "parentQid": "Q153529",
-      "parentType": "countries",
-      "parentName": "Duchy of Milan",
-      "parentProp": "P710"
+      "parentQid": "Q870077",
+      "parentType": "wars",
+      "parentName": "Transalpine campaigns of the Old Swiss Confederacy",
+      "parentProp": "P361"
     },
     {
       "id": "154ae0dcbfb6",
@@ -19432,10 +19144,10 @@
       "sitelinks": 18,
       "qid": "Q2264459",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2264459",
-      "parentQid": "Q70972",
-      "parentType": "countries",
-      "parentName": "Kingdom of France",
-      "parentProp": "P710"
+      "parentQid": "Q9001174",
+      "parentType": "wars",
+      "parentName": "Second War of Naples",
+      "parentProp": "P361"
     },
     {
       "id": "8342d8e0a63e",
@@ -19501,7 +19213,11 @@
       "category": "war",
       "sitelinks": 11,
       "qid": "Q1106847",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1106847"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1106847",
+      "parentQid": "Q1107697",
+      "parentType": "wars",
+      "parentName": "Portuguese–Safavid wars",
+      "parentProp": "P361"
     },
     {
       "id": "2b11f9255f18",
@@ -19718,10 +19434,10 @@
       "sitelinks": 44,
       "qid": "Q745110",
       "sourceUrl": "https://www.wikidata.org/wiki/Q745110",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q134937344",
+      "parentType": "wars",
+      "parentName": "Ottoman–Persian wars",
+      "parentProp": "P361"
     },
     {
       "id": "d5eb4c05d95c",
@@ -19731,7 +19447,11 @@
       "category": "war",
       "sitelinks": 27,
       "qid": "Q1207310",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1207310"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1207310",
+      "parentQid": "Q2634927",
+      "parentType": "wars",
+      "parentName": "Muscovite-Lithuanian War of 1512-1522",
+      "parentProp": "P361"
     },
     {
       "id": "190faf39d9b1",
@@ -19855,7 +19575,11 @@
       "category": "war",
       "sitelinks": 13,
       "qid": "Q1131442",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1131442"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1131442",
+      "parentQid": "Q13695",
+      "parentType": "countries",
+      "parentName": "Tenochtitlan",
+      "parentProp": "title-match"
     },
     {
       "id": "7b8a06aeeec9",
@@ -20224,9 +19948,9 @@
       "sitelinks": 11,
       "qid": "Q2338569",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2338569",
-      "parentQid": "Q28573",
+      "parentQid": "Q766543",
       "parentType": "countries",
-      "parentName": "Inca Empire",
+      "parentName": "Hispanic Monarchy",
       "parentProp": "P710"
     },
     {
@@ -20280,20 +20004,6 @@
       "parentType": "people",
       "parentName": "Paul III",
       "parentProp": "P50"
-    },
-    {
-      "id": "37c31cf73487",
-      "title": "Siege of Buda",
-      "year": 1541,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 17,
-      "qid": "Q604587",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q604587",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
     },
     {
       "id": "3d9e9594d691",
@@ -20380,30 +20090,6 @@
       "parentProp": "P50"
     },
     {
-      "id": "fdba7f624dc6",
-      "title": "Siege of Nice",
-      "year": 1543,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 21,
-      "qid": "Q815184",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815184"
-    },
-    {
-      "id": "0644fde16168",
-      "title": "Siege of Esztergom",
-      "year": 1543,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q4207737",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q4207737",
-      "parentQid": "Q28",
-      "parentType": "countries",
-      "parentName": "Hungary",
-      "parentProp": "P17"
-    },
-    {
       "id": "bff9881de032",
       "title": "Treaty of Greenwich",
       "year": 1543,
@@ -20422,20 +20108,6 @@
       "sitelinks": 18,
       "qid": "Q2237484",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2237484",
-      "parentQid": "Q15542964",
-      "parentType": "wars",
-      "parentName": "Italian War of 1542–46 Un penesote",
-      "parentProp": "P361"
-    },
-    {
-      "id": "69ae8c1f7012",
-      "title": "Sieges of Boulogne",
-      "year": 1544,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q7885742",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7885742",
       "parentQid": "Q15542964",
       "parentType": "wars",
       "parentName": "Italian War of 1542–46 Un penesote",
@@ -20522,10 +20194,10 @@
       "sitelinks": 14,
       "qid": "Q3049873",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3049873",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q762191",
+      "parentType": "wars",
+      "parentName": "Ottoman–Portuguese conflicts of 1538–1560",
+      "parentProp": "P361"
     },
     {
       "id": "13f4839de482",
@@ -20566,34 +20238,6 @@
       "sourceUrl": "https://www.wikidata.org/wiki/Q703081"
     },
     {
-      "id": "85d312a91bed",
-      "title": "1552 Siege of Eger",
-      "year": 1552,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 20,
-      "qid": "Q3321519",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3321519",
-      "parentQid": "Q698985",
-      "parentType": "wars",
-      "parentName": "Ottoman Wars in Europe",
-      "parentProp": "P361"
-    },
-    {
-      "id": "abc6f6b924a2",
-      "title": "Siege of Kazan",
-      "year": 1552,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 18,
-      "qid": "Q2670327",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2670327",
-      "parentQid": "Q1949299",
-      "parentType": "wars",
-      "parentName": "Russo-Kazan Wars",
-      "parentProp": "P361"
-    },
-    {
       "id": "f024562cd464",
       "title": "Battle of Ponza",
       "year": 1552,
@@ -20616,23 +20260,9 @@
       "sitelinks": 11,
       "qid": "Q5037040",
       "sourceUrl": "https://www.wikidata.org/wiki/Q5037040",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
-      "parentProp": "P710"
-    },
-    {
-      "id": "925a18009633",
-      "title": "Siege of Temesvár",
-      "year": 1552,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q1317918",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1317918",
-      "parentQid": "Q698985",
+      "parentQid": "Q2935422",
       "parentType": "wars",
-      "parentName": "Ottoman Wars in Europe",
+      "parentName": "Ottoman campaign against Hormuz",
       "parentProp": "P361"
     },
     {
@@ -20726,20 +20356,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "ce48f2c3f8bd",
-      "title": "Battle of St. Quentin",
-      "year": 1557,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 17,
-      "qid": "Q2066129",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2066129",
-      "parentQid": "Q273348",
-      "parentType": "wars",
-      "parentName": "Italian Wars",
-      "parentProp": "P361"
-    },
-    {
       "id": "31f01051299f",
       "title": "Treaty of Cateau-Cambrésis",
       "year": 1559,
@@ -20819,7 +20435,11 @@
       "category": "war",
       "sitelinks": 27,
       "qid": "Q1086489",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1086489"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1086489",
+      "parentQid": "Q1362151",
+      "parentType": "wars",
+      "parentName": "First French War of Religion",
+      "parentProp": "P361"
     },
     {
       "id": "87b4b996dedf",
@@ -20843,7 +20463,11 @@
       "category": "politics",
       "sitelinks": 15,
       "qid": "Q1284627",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1284627"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1284627",
+      "parentQid": "Q1362151",
+      "parentType": "wars",
+      "parentName": "First French War of Religion",
+      "parentProp": "P361"
     },
     {
       "id": "2a29ccf5332e",
@@ -20863,7 +20487,11 @@
       "category": "war",
       "sitelinks": 11,
       "qid": "Q1041463",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1041463"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1041463",
+      "parentQid": "Q233542",
+      "parentType": "wars",
+      "parentName": "Second French War of Religion",
+      "parentProp": "P361"
     },
     {
       "id": "7b62bc824d47",
@@ -20874,10 +20502,10 @@
       "sitelinks": 11,
       "qid": "Q2350993",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2350993",
-      "parentQid": "Q70972",
-      "parentType": "countries",
-      "parentName": "Kingdom of France",
-      "parentProp": "P17"
+      "parentQid": "Q233542",
+      "parentType": "wars",
+      "parentName": "Second French War of Religion",
+      "parentProp": "P361"
     },
     {
       "id": "705643294ca1",
@@ -20892,20 +20520,6 @@
       "parentType": "wars",
       "parentName": "French Wars of Religion",
       "parentProp": "P361"
-    },
-    {
-      "id": "1b43ff0465ae",
-      "title": "Siege of Inabayama Castle",
-      "year": 1567,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q5962857",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q5962857",
-      "parentQid": "Q171411",
-      "parentType": "people",
-      "parentName": "Oda Nobunaga",
-      "parentProp": "P710"
     },
     {
       "id": "02962121c84a",
@@ -20963,7 +20577,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q2889912",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2889912"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2889912",
+      "parentQid": "Q766543",
+      "parentType": "countries",
+      "parentName": "Hispanic Monarchy",
+      "parentProp": "P710"
     },
     {
       "id": "adbfc5cf3696",
@@ -21087,34 +20705,6 @@
       "parentQid": "Q961430",
       "parentType": "wars",
       "parentName": "Ottoman–Venetian War of 1570–1573",
-      "parentProp": "P361"
-    },
-    {
-      "id": "a98591e142eb",
-      "title": "Siege of Mount Hiei",
-      "year": 1571,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q10748887",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q10748887",
-      "parentQid": "Q171411",
-      "parentType": "people",
-      "parentName": "Oda Nobunaga",
-      "parentProp": "P710"
-    },
-    {
-      "id": "6b0988b709dd",
-      "title": "St. Bartholomew's Day massacre",
-      "year": 1572,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 74,
-      "qid": "Q163891",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q163891",
-      "parentQid": "Q673175",
-      "parentType": "wars",
-      "parentName": "French Wars of Religion",
       "parentProp": "P361"
     },
     {
@@ -21390,10 +20980,10 @@
       "sitelinks": 12,
       "qid": "Q3099190",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3099190",
-      "parentQid": "Q179876",
-      "parentType": "countries",
-      "parentName": "Kingdom of England",
-      "parentProp": "P710"
+      "parentQid": "Q3298746",
+      "parentType": "wars",
+      "parentName": "War of the Portuguese Succession",
+      "parentProp": "P361"
     },
     {
       "id": "1ad7b21d5306",
@@ -21546,20 +21136,6 @@
       "parentType": "people",
       "parentName": "Yi Sun-sin",
       "parentProp": "P710"
-    },
-    {
-      "id": "24e68c42cba3",
-      "title": "Siege of Busan",
-      "year": 1592,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 15,
-      "qid": "Q497046",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q497046",
-      "parentQid": "Q28179",
-      "parentType": "countries",
-      "parentName": "Joseon",
-      "parentProp": "P17"
     },
     {
       "id": "bb6a7942ef22",
@@ -21738,10 +21314,10 @@
       "sitelinks": 19,
       "qid": "Q385677",
       "sourceUrl": "https://www.wikidata.org/wiki/Q385677",
-      "parentQid": "Q28179",
-      "parentType": "countries",
-      "parentName": "Joseon",
-      "parentProp": "P710"
+      "parentQid": "Q20443986",
+      "parentType": "wars",
+      "parentName": "Second Japanese Invasion of Korea",
+      "parentProp": "P361"
     },
     {
       "id": "7952b0c299ef",
@@ -21831,7 +21407,11 @@
       "category": "war",
       "sitelinks": 47,
       "qid": "Q234188",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q234188"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q234188",
+      "parentQid": "Q111730901",
+      "parentType": "wars",
+      "parentName": "Sekigahara Campaign",
+      "parentProp": "P361"
     },
     {
       "id": "4589b524dfe9",
@@ -21846,16 +21426,6 @@
       "parentType": "wars",
       "parentName": "Eighty Years' War",
       "parentProp": "P361"
-    },
-    {
-      "id": "60ed0dbfdf29",
-      "title": "Siege of Fushimi",
-      "year": 1600,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q3275284",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3275284"
     },
     {
       "id": "c7c263f1bd08",
@@ -22220,16 +21790,6 @@
       "sourceUrl": "https://www.wikidata.org/wiki/Q262522"
     },
     {
-      "id": "d9a0f98c131d",
-      "title": "Siege of Montauban",
-      "year": 1621,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q3072570",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3072570"
-    },
-    {
       "id": "271fd1529bd0",
       "title": "Battle of Mingolsheim",
       "year": 1622,
@@ -22238,10 +21798,10 @@
       "sitelinks": 15,
       "qid": "Q835585",
       "sourceUrl": "https://www.wikidata.org/wiki/Q835585",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q7126801",
+      "parentType": "wars",
+      "parentName": "Palatinate campaign",
+      "parentProp": "P361"
     },
     {
       "id": "d85ded1cebd2",
@@ -22252,10 +21812,10 @@
       "sitelinks": 15,
       "qid": "Q661764",
       "sourceUrl": "https://www.wikidata.org/wiki/Q661764",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q7126801",
+      "parentType": "wars",
+      "parentName": "Palatinate campaign",
+      "parentProp": "P361"
     },
     {
       "id": "5e091cc354a7",
@@ -22266,10 +21826,10 @@
       "sitelinks": 14,
       "qid": "Q1642290",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1642290",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q7126801",
+      "parentType": "wars",
+      "parentName": "Palatinate campaign",
+      "parentProp": "P361"
     },
     {
       "id": "3f302ff49407",
@@ -22280,23 +21840,9 @@
       "sitelinks": 12,
       "qid": "Q661686",
       "sourceUrl": "https://www.wikidata.org/wiki/Q661686",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
-    },
-    {
-      "id": "7eed104f0a2f",
-      "title": "Siege of Bergen op Zoom",
-      "year": 1622,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q1838038",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1838038",
-      "parentQid": "Q2487",
+      "parentQid": "Q7126801",
       "parentType": "wars",
-      "parentName": "Thirty Years' War",
+      "parentName": "Palatinate campaign",
       "parentProp": "P361"
     },
     {
@@ -22308,10 +21854,10 @@
       "sitelinks": 16,
       "qid": "Q708574",
       "sourceUrl": "https://www.wikidata.org/wiki/Q708574",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
-      "parentProp": "P710"
+      "parentQid": "Q7126801",
+      "parentType": "wars",
+      "parentName": "Palatinate campaign",
+      "parentProp": "P361"
     },
     {
       "id": "9b21254aae43",
@@ -22349,7 +21895,11 @@
       "category": "war",
       "sitelinks": 12,
       "qid": "Q1140266",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1140266"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1140266",
+      "parentQid": "Q377269",
+      "parentType": "wars",
+      "parentName": "Dutch–Portuguese War",
+      "parentProp": "P361"
     },
     {
       "id": "c2e95f91ff8c",
@@ -22405,20 +21955,6 @@
       "parentQid": "Q2985977",
       "parentType": "wars",
       "parentName": "Polish–Swedish War of 1626–1629",
-      "parentProp": "P361"
-    },
-    {
-      "id": "940cf0f4a759",
-      "title": "Siege of Stralsund",
-      "year": 1628,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 15,
-      "qid": "Q2612839",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2612839",
-      "parentQid": "Q2487",
-      "parentType": "wars",
-      "parentName": "Thirty Years' War",
       "parentProp": "P361"
     },
     {
@@ -22544,10 +22080,10 @@
       "sitelinks": 10,
       "qid": "Q2890640",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2890640",
-      "parentQid": "Q170072",
-      "parentType": "countries",
-      "parentName": "Dutch Republic",
-      "parentProp": "P710"
+      "parentQid": "Q19019163",
+      "parentType": "wars",
+      "parentName": "Dutch invasions of Brazil",
+      "parentProp": "P361"
     },
     {
       "id": "54e7a12889fd",
@@ -23057,7 +22593,11 @@
       "category": "war",
       "sitelinks": 12,
       "qid": "Q3504102",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3504102"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q3504102",
+      "parentQid": "Q377269",
+      "parentType": "wars",
+      "parentName": "Dutch–Portuguese War",
+      "parentProp": "P361"
     },
     {
       "id": "09e51db3e3fe",
@@ -23616,20 +23156,6 @@
       "sourceUrl": "https://www.wikidata.org/wiki/Q4551686"
     },
     {
-      "id": "4fd22fbbfe4a",
-      "title": "Siege of Lille",
-      "year": 1667,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q2613297",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2613297",
-      "parentQid": "Q25857",
-      "parentType": "wars",
-      "parentName": "War of Devolution",
-      "parentProp": "P361"
-    },
-    {
       "id": "0dfd407580ab",
       "title": "treaty of Aix-la-Chapelle",
       "year": 1668,
@@ -23759,20 +23285,6 @@
       "parentQid": "Q74298",
       "parentType": "wars",
       "parentName": "Polish–Ottoman War of 1672–1676",
-      "parentProp": "P361"
-    },
-    {
-      "id": "42aec1e0a321",
-      "title": "Siege of Maastricht",
-      "year": 1673,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 17,
-      "qid": "Q540121",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q540121",
-      "parentQid": "Q646322",
-      "parentType": "wars",
-      "parentName": "Franco-Dutch War",
       "parentProp": "P361"
     },
     {
@@ -24168,20 +23680,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "98176d68429c",
-      "title": "Battle of Buda",
-      "year": 1686,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 23,
-      "qid": "Q697654",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q697654",
-      "parentQid": "Q74623",
-      "parentType": "wars",
-      "parentName": "Great Turkish War",
-      "parentProp": "P361"
-    },
-    {
       "id": "b0816855113b",
       "title": "Philosophiæ Naturalis Principia Mathematica",
       "year": 1687,
@@ -24476,20 +23974,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "a6a569314e6e",
-      "title": "Siege of Namur",
-      "year": 1692,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q2617799",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2617799",
-      "parentQid": "Q152218",
-      "parentType": "wars",
-      "parentName": "Nine Years' War",
-      "parentProp": "P361"
-    },
-    {
       "id": "c2d8a5f84688",
       "title": "1692 Jamaica earthquake",
       "year": 1692,
@@ -24596,20 +24080,6 @@
       "parentType": "people",
       "parentName": "Maximilian II Emanuel, Elector of Bavaria",
       "parentProp": "P710"
-    },
-    {
-      "id": "a1b65012d89f",
-      "title": "Siege of Namur",
-      "year": 1695,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q577353",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q577353",
-      "parentQid": "Q152218",
-      "parentType": "wars",
-      "parentName": "Nine Years' War",
-      "parentProp": "P361"
     },
     {
       "id": "38e360cc9900",
@@ -24994,20 +24464,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "ad1e09c926f2",
-      "title": "Siege of Nöteborg",
-      "year": 1702,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q633067",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q633067",
-      "parentQid": "Q151616",
-      "parentType": "wars",
-      "parentName": "Great Northern War",
-      "parentProp": "P361"
-    },
-    {
       "id": "3cef093ea77f",
       "title": "Battle of Erastfer",
       "year": 1702,
@@ -25162,20 +24618,6 @@
       "sitelinks": 22,
       "qid": "Q696945",
       "sourceUrl": "https://www.wikidata.org/wiki/Q696945",
-      "parentQid": "Q150701",
-      "parentType": "wars",
-      "parentName": "War of the Spanish Succession",
-      "parentProp": "P361"
-    },
-    {
-      "id": "5624040320a2",
-      "title": "Capture of Gibraltar",
-      "year": 1704,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 20,
-      "qid": "Q694073",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q694073",
       "parentQid": "Q150701",
       "parentType": "wars",
       "parentName": "War of the Spanish Succession",
@@ -25876,20 +25318,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "572b19f30aea",
-      "title": "Siege of Tönning",
-      "year": 1714,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q464517",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q464517",
-      "parentQid": "Q151616",
-      "parentType": "wars",
-      "parentName": "Great Northern War",
-      "parentProp": "P361"
-    },
-    {
       "id": "6e4dfb630c58",
       "title": "Battle of Sheriffmuir",
       "year": 1715,
@@ -25930,30 +25358,6 @@
       "parentType": "wars",
       "parentName": "Great Northern War",
       "parentProp": "P361"
-    },
-    {
-      "id": "6a3c6381b5ef",
-      "title": "Christmas flood of 1717",
-      "year": 1717,
-      "precision": "year",
-      "category": "disaster",
-      "sitelinks": 19,
-      "qid": "Q499799",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q499799"
-    },
-    {
-      "id": "0b1b0f647308",
-      "title": "Triple Alliance",
-      "year": 1717,
-      "precision": "day",
-      "category": "politics",
-      "sitelinks": 18,
-      "qid": "Q283511",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q283511",
-      "parentQid": "Q161885",
-      "parentType": "countries",
-      "parentName": "Kingdom of Great Britain",
-      "parentProp": "P17"
     },
     {
       "id": "4990b1ccf933",
@@ -26006,9 +25410,9 @@
       "sitelinks": 11,
       "qid": "Q2053203",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2053203",
-      "parentQid": "Q12548",
-      "parentType": "countries",
-      "parentName": "Holy Roman Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -26047,7 +25451,11 @@
       "category": "politics",
       "sitelinks": 17,
       "qid": "Q699753",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q699753"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q699753",
+      "parentQid": "Q226103",
+      "parentType": "institutions",
+      "parentName": "Frederiksborg Palace",
+      "parentProp": "P276"
     },
     {
       "id": "5bd78144c7d1",
@@ -26099,7 +25507,11 @@
       "category": "war",
       "sitelinks": 16,
       "qid": "Q3296937",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3296937"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q3296937",
+      "parentQid": "Q18378977",
+      "parentType": "wars",
+      "parentName": "Campaigns of Nader Shah",
+      "parentProp": "P361"
     },
     {
       "id": "dbbeb0849a21",
@@ -26186,9 +25598,9 @@
       "sitelinks": 15,
       "qid": "Q1195251",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1195251",
-      "parentQid": "Q161885",
-      "parentType": "countries",
-      "parentName": "Kingdom of Great Britain",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -26263,7 +25675,11 @@
       "category": "politics",
       "sitelinks": 20,
       "qid": "Q697891",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q697891"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q697891",
+      "parentQid": "Q58389",
+      "parentType": "dynasties",
+      "parentName": "House of Bourbon",
+      "parentProp": "P710"
     },
     {
       "id": "e098e19c8b68",
@@ -26273,7 +25689,11 @@
       "category": "war",
       "sitelinks": 11,
       "qid": "Q18162675",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q18162675"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q18162675",
+      "parentQid": "Q18378977",
+      "parentType": "wars",
+      "parentName": "Campaigns of Nader Shah",
+      "parentProp": "P361"
     },
     {
       "id": "504bdd781cdc",
@@ -26298,24 +25718,10 @@
       "sitelinks": 16,
       "qid": "Q574881",
       "sourceUrl": "https://www.wikidata.org/wiki/Q574881",
-      "parentQid": "Q153136",
-      "parentType": "countries",
-      "parentName": "Habsburg monarchy",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
-    },
-    {
-      "id": "b7bea9261231",
-      "title": "Siege of Danzig",
-      "year": 1734,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 16,
-      "qid": "Q2354105",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2354105",
-      "parentQid": "Q212658",
-      "parentType": "wars",
-      "parentName": "War of the Polish Succession",
-      "parentProp": "P361"
     },
     {
       "id": "b81b13cdb5b1",
@@ -26411,7 +25817,11 @@
       "category": "war",
       "sitelinks": 21,
       "qid": "Q2736986",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2736986"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2736986",
+      "parentQid": "Q6957844",
+      "parentType": "wars",
+      "parentName": "Nadir Shah's invasion of India",
+      "parentProp": "P361"
     },
     {
       "id": "e19ca604e697",
@@ -26521,7 +25931,11 @@
       "category": "politics",
       "sitelinks": 20,
       "qid": "Q697891",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q697891"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q697891",
+      "parentQid": "Q58389",
+      "parentType": "dynasties",
+      "parentName": "House of Bourbon",
+      "parentProp": "P710"
     },
     {
       "id": "021feb2a0446",
@@ -26724,20 +26138,6 @@
       "sitelinks": 14,
       "qid": "Q571675",
       "sourceUrl": "https://www.wikidata.org/wiki/Q571675",
-      "parentQid": "Q32929",
-      "parentType": "wars",
-      "parentName": "War of the Austrian Succession",
-      "parentProp": "P361"
-    },
-    {
-      "id": "7872207b8eee",
-      "title": "Siege of Brussels",
-      "year": 1746,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q1924575",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1924575",
       "parentQid": "Q32929",
       "parentType": "wars",
       "parentName": "War of the Austrian Succession",
@@ -27268,20 +26668,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "19c1bba59f6f",
-      "title": "Siege of Olomouc",
-      "year": 1758,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q508088",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q508088",
-      "parentQid": "Q33143",
-      "parentType": "wars",
-      "parentName": "Seven Years' War",
-      "parentProp": "P361"
-    },
-    {
       "id": "893e0850b242",
       "title": "Battle of Cuddalore",
       "year": 1758,
@@ -27514,10 +26900,10 @@
       "sitelinks": 20,
       "qid": "Q688802",
       "sourceUrl": "https://www.wikidata.org/wiki/Q688802",
-      "parentQid": "Q38872",
-      "parentType": "countries",
-      "parentName": "Prussia",
-      "parentProp": "P17"
+      "parentQid": "Q37467350",
+      "parentType": "wars",
+      "parentName": "Third Silesian War",
+      "parentProp": "P361"
     },
     {
       "id": "a60963dbe55c",
@@ -27635,7 +27021,11 @@
       "category": "politics",
       "sitelinks": 20,
       "qid": "Q697891",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q697891"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q697891",
+      "parentQid": "Q58389",
+      "parentType": "dynasties",
+      "parentName": "House of Bourbon",
+      "parentProp": "P710"
     },
     {
       "id": "0b471c325fd9",
@@ -27646,9 +27036,9 @@
       "sitelinks": 19,
       "qid": "Q2628377",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2628377",
-      "parentQid": "Q70972",
-      "parentType": "countries",
-      "parentName": "Kingdom of France",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -27782,10 +27172,10 @@
       "sitelinks": 33,
       "qid": "Q2355467",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2355467",
-      "parentQid": "Q161885",
-      "parentType": "countries",
-      "parentName": "Kingdom of Great Britain",
-      "parentProp": "P710"
+      "parentQid": "Q65077587",
+      "parentType": "wars",
+      "parentName": "Bengal War",
+      "parentProp": "P361"
     },
     {
       "id": "1e3d38e75e82",
@@ -28158,10 +27548,10 @@
       "sitelinks": 11,
       "qid": "Q1779439",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1779439",
-      "parentQid": "Q161885",
-      "parentType": "countries",
-      "parentName": "Kingdom of Great Britain",
-      "parentProp": "P710"
+      "parentQid": "Q952774",
+      "parentType": "wars",
+      "parentName": "Invasion of Quebec (1775)",
+      "parentProp": "P361"
     },
     {
       "id": "81f1369c719e",
@@ -28270,9 +27660,9 @@
       "sitelinks": 18,
       "qid": "Q580765",
       "sourceUrl": "https://www.wikidata.org/wiki/Q580765",
-      "parentQid": "Q45670",
-      "parentType": "countries",
-      "parentName": "Kingdom of Portugal",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -28315,20 +27705,6 @@
       "parentQid": "Q161885",
       "parentType": "countries",
       "parentName": "Kingdom of Great Britain",
-      "parentProp": "P710"
-    },
-    {
-      "id": "a5523996c38b",
-      "title": "Siege of Fort Ticonderoga",
-      "year": 1777,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q1307876",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1307876",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
       "parentProp": "P710"
     },
     {
@@ -28420,9 +27796,9 @@
       "sitelinks": 15,
       "qid": "Q1923018",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1923018",
-      "parentQid": "Q45670",
-      "parentType": "countries",
-      "parentName": "Kingdom of Portugal",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -28538,10 +27914,10 @@
       "sitelinks": 17,
       "qid": "Q178912",
       "sourceUrl": "https://www.wikidata.org/wiki/Q178912",
-      "parentQid": "Q161885",
-      "parentType": "countries",
-      "parentName": "Kingdom of Great Britain",
-      "parentProp": "P710"
+      "parentQid": "Q26809259",
+      "parentType": "wars",
+      "parentName": "Anglo-Spanish War",
+      "parentProp": "P361"
     },
     {
       "id": "710513f46c0e",
@@ -28566,20 +27942,6 @@
       "sitelinks": 14,
       "qid": "Q1811438",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1811438",
-      "parentQid": "Q161885",
-      "parentType": "countries",
-      "parentName": "Kingdom of Great Britain",
-      "parentProp": "P710"
-    },
-    {
-      "id": "8811bec88a7f",
-      "title": "Siege of Yorktown",
-      "year": 1781,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 45,
-      "qid": "Q459447",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q459447",
       "parentQid": "Q161885",
       "parentType": "countries",
       "parentName": "Kingdom of Great Britain",
@@ -29202,10 +28564,10 @@
       "sitelinks": 16,
       "qid": "Q2264242",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2264242",
-      "parentQid": "Q6534",
-      "parentType": "wars",
-      "parentName": "French Revolution",
-      "parentProp": "P361"
+      "parentQid": "Q219825",
+      "parentType": "institutions",
+      "parentName": "National Convention",
+      "parentProp": "P50"
     },
     {
       "id": "6db9db9d6dad",
@@ -29313,20 +28675,6 @@
       "parentQid": "Q207318",
       "parentType": "wars",
       "parentName": "French Revolutionary Wars",
-      "parentProp": "P361"
-    },
-    {
-      "id": "7c781c0f99d2",
-      "title": "Siege of Mainz",
-      "year": 1793,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 14,
-      "qid": "Q558435",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q558435",
-      "parentQid": "Q18817",
-      "parentType": "wars",
-      "parentName": "War of the First Coalition",
       "parentProp": "P361"
     },
     {
@@ -29950,20 +29298,6 @@
       "sourceUrl": "https://www.wikidata.org/wiki/Q4553468"
     },
     {
-      "id": "788d65418cc5",
-      "title": "Siege of Mantua",
-      "year": 1797,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q815175",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815175",
-      "parentQid": "Q18817",
-      "parentType": "wars",
-      "parentName": "War of the First Coalition",
-      "parentProp": "P361"
-    },
-    {
       "id": "c7029c5ea6c6",
       "title": "Spithead and Nore mutinies",
       "year": 1797,
@@ -30092,20 +29426,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "bc1dcb13d075",
-      "title": "Siege of Acre",
-      "year": 1799,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 24,
-      "qid": "Q815109",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815109",
-      "parentQid": "Q253684",
-      "parentType": "wars",
-      "parentName": "French invasion of Egypt and Syria",
-      "parentProp": "P361"
-    },
-    {
       "id": "bbb11dec4156",
       "title": "Battle of Mount Tabor",
       "year": 1799,
@@ -30176,20 +29496,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "b73b94593b4d",
-      "title": "Siege of Seringapatam",
-      "year": 1799,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 16,
-      "qid": "Q815204",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815204",
-      "parentQid": "Q617782",
-      "parentType": "wars",
-      "parentName": "Fourth Anglo-Mysore War",
-      "parentProp": "P361"
-    },
-    {
       "id": "a368c0a420d2",
       "title": "Battle of Novi",
       "year": 1799,
@@ -30226,10 +29532,10 @@
       "sitelinks": 13,
       "qid": "Q370376",
       "sourceUrl": "https://www.wikidata.org/wiki/Q370376",
-      "parentQid": "Q161885",
-      "parentType": "countries",
-      "parentName": "Kingdom of Great Britain",
-      "parentProp": "P710"
+      "parentQid": "Q4141642",
+      "parentType": "wars",
+      "parentName": "Anglo-Russian invasion of Holland",
+      "parentProp": "P361"
     },
     {
       "id": "15e043f74ee4",
@@ -30296,9 +29602,9 @@
       "sitelinks": 22,
       "qid": "Q1259275",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1259275",
-      "parentQid": "Q58296",
-      "parentType": "countries",
-      "parentName": "French First Republic",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -30450,9 +29756,9 @@
       "sitelinks": 20,
       "qid": "Q1456423",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1456423",
-      "parentQid": "Q45670",
-      "parentType": "countries",
-      "parentName": "Kingdom of Portugal",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -30520,10 +29826,10 @@
       "sitelinks": 12,
       "qid": "Q432515",
       "sourceUrl": "https://www.wikidata.org/wiki/Q432515",
-      "parentQid": "Q174193",
-      "parentType": "countries",
-      "parentName": "United Kingdom of Great Britain and Ireland",
-      "parentProp": "P710"
+      "parentQid": "Q15282200",
+      "parentType": "wars",
+      "parentName": "Algeciras Campaign",
+      "parentProp": "P361"
     },
     {
       "id": "05f4d32663f6",
@@ -30581,7 +29887,11 @@
       "category": "politics",
       "sitelinks": 10,
       "qid": "Q2518823",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2518823"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2518823",
+      "parentQid": "Q112660052",
+      "parentType": "countries",
+      "parentName": "British India",
+      "parentProp": "P17"
     },
     {
       "id": "3a0ed0d54632",
@@ -30704,9 +30014,9 @@
       "sitelinks": 78,
       "qid": "Q171416",
       "sourceUrl": "https://www.wikidata.org/wiki/Q171416",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -30756,9 +30066,9 @@
       "sitelinks": 20,
       "qid": "Q1001479",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1001479",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31158,9 +30468,9 @@
       "sitelinks": 21,
       "qid": "Q155676",
       "sourceUrl": "https://www.wikidata.org/wiki/Q155676",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31172,9 +30482,9 @@
       "sitelinks": 18,
       "qid": "Q2427013",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2427013",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31200,9 +30510,9 @@
       "sitelinks": 14,
       "qid": "Q246200",
       "sourceUrl": "https://www.wikidata.org/wiki/Q246200",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31228,9 +30538,9 @@
       "sitelinks": 12,
       "qid": "Q209721",
       "sourceUrl": "https://www.wikidata.org/wiki/Q209721",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31242,9 +30552,9 @@
       "sitelinks": 11,
       "qid": "Q2890301",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2890301",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31256,9 +30566,9 @@
       "sitelinks": 11,
       "qid": "Q8244307",
       "sourceUrl": "https://www.wikidata.org/wiki/Q8244307",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31280,9 +30590,9 @@
       "sitelinks": 10,
       "qid": "Q2757656",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2757656",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31430,9 +30740,9 @@
       "sitelinks": 15,
       "qid": "Q601872",
       "sourceUrl": "https://www.wikidata.org/wiki/Q601872",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31552,9 +30862,9 @@
       "sitelinks": 11,
       "qid": "Q639285",
       "sourceUrl": "https://www.wikidata.org/wiki/Q639285",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31580,9 +30890,9 @@
       "sitelinks": 10,
       "qid": "Q601875",
       "sourceUrl": "https://www.wikidata.org/wiki/Q601875",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31664,9 +30974,9 @@
       "sitelinks": 21,
       "qid": "Q689471",
       "sourceUrl": "https://www.wikidata.org/wiki/Q689471",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31720,9 +31030,9 @@
       "sitelinks": 13,
       "qid": "Q1643008",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1643008",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31734,9 +31044,9 @@
       "sitelinks": 11,
       "qid": "Q586992",
       "sourceUrl": "https://www.wikidata.org/wiki/Q586992",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -31818,9 +31128,9 @@
       "sitelinks": 26,
       "qid": "Q708580",
       "sourceUrl": "https://www.wikidata.org/wiki/Q708580",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -32002,9 +31312,9 @@
       "sitelinks": 31,
       "qid": "Q276059",
       "sourceUrl": "https://www.wikidata.org/wiki/Q276059",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -32190,9 +31500,9 @@
       "sitelinks": 10,
       "qid": "Q2889928",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2889928",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -32422,9 +31732,9 @@
       "sitelinks": 15,
       "qid": "Q2885195",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2885195",
-      "parentQid": "Q71084",
-      "parentType": "countries",
-      "parentName": "First French Empire",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -32478,10 +31788,10 @@
       "sitelinks": 13,
       "qid": "Q1310755",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1310755",
-      "parentQid": "Q298",
-      "parentType": "countries",
-      "parentName": "Chile",
-      "parentProp": "P17"
+      "parentQid": "Q1620773",
+      "parentType": "movements",
+      "parentName": "Reconquest (Chile)",
+      "parentProp": "P361"
     },
     {
       "id": "73351e4371b0",
@@ -32618,10 +31928,10 @@
       "sitelinks": 95,
       "qid": "Q48314",
       "sourceUrl": "https://www.wikidata.org/wiki/Q48314",
-      "parentQid": "Q38872",
-      "parentType": "countries",
-      "parentName": "Prussia",
-      "parentProp": "P710"
+      "parentQid": "Q18643473",
+      "parentType": "wars",
+      "parentName": "Waterloo Campaign",
+      "parentProp": "P361"
     },
     {
       "id": "96b5e656c441",
@@ -32673,7 +31983,11 @@
       "category": "politics",
       "sitelinks": 23,
       "qid": "Q2003866",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2003866"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2003866",
+      "parentQid": "Q112660052",
+      "parentType": "countries",
+      "parentName": "British India",
+      "parentProp": "P17"
     },
     {
       "id": "63c91d19a044",
@@ -32707,7 +32021,11 @@
       "category": "politics",
       "sitelinks": 10,
       "qid": "Q896505",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q896505"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q896505",
+      "parentQid": "Q151624",
+      "parentType": "countries",
+      "parentName": "German Confederation",
+      "parentProp": "P17"
     },
     {
       "id": "22e8879c6e37",
@@ -32745,7 +32063,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q1757487",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1757487"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1757487",
+      "parentQid": "Q17021072",
+      "parentType": "wars",
+      "parentName": "Pemmican War",
+      "parentProp": "P361"
     },
     {
       "id": "b2701f88534c",
@@ -32836,10 +32158,10 @@
       "sitelinks": 25,
       "qid": "Q1150410",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1150410",
-      "parentQid": "Q739",
-      "parentType": "countries",
-      "parentName": "Colombia",
-      "parentProp": "P17"
+      "parentQid": "Q3063789",
+      "parentType": "wars",
+      "parentName": "Colombian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "c6ffdad19fad",
@@ -32878,9 +32200,9 @@
       "sitelinks": 33,
       "qid": "Q351722",
       "sourceUrl": "https://www.wikidata.org/wiki/Q351722",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P710"
     },
     {
@@ -32982,20 +32304,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "c062581a2ef2",
-      "title": "Siege of Tripolitsa",
-      "year": 1821,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q2590023",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2590023",
-      "parentQid": "Q182062",
-      "parentType": "movements",
-      "parentName": "Greek War of Independence",
-      "parentProp": "P361"
-    },
-    {
       "id": "072e93dc76d3",
       "title": "Chios massacre",
       "year": 1822,
@@ -33018,10 +32326,10 @@
       "sitelinks": 17,
       "qid": "Q1402751",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1402751",
-      "parentQid": "Q419",
-      "parentType": "countries",
-      "parentName": "Peru",
-      "parentProp": "P710"
+      "parentQid": "Q5334383",
+      "parentType": "wars",
+      "parentName": "Ecuadorian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "cbc4d7266772",
@@ -33070,10 +32378,10 @@
       "sitelinks": 15,
       "qid": "Q104541845",
       "sourceUrl": "https://www.wikidata.org/wiki/Q104541845",
-      "parentQid": "Q238809",
-      "parentType": "movements",
-      "parentName": "Liberal Triennium",
-      "parentProp": "P710"
+      "parentQid": "Q5887690",
+      "parentType": "wars",
+      "parentName": "Royalist War",
+      "parentProp": "P361"
     },
     {
       "id": "7ce1bb0a9a83",
@@ -33267,7 +32575,11 @@
       "category": "politics",
       "sitelinks": 20,
       "qid": "Q2639320",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2639320"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2639320",
+      "parentQid": "Q112660052",
+      "parentType": "countries",
+      "parentName": "British India",
+      "parentProp": "P17"
     },
     {
       "id": "35294e7b7e2f",
@@ -33905,7 +33217,11 @@
       "category": "politics",
       "sitelinks": 14,
       "qid": "Q838373",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q838373"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q838373",
+      "parentQid": "Q112660052",
+      "parentType": "countries",
+      "parentName": "British India",
+      "parentProp": "P17"
     },
     {
       "id": "5ff2186d86eb",
@@ -34054,9 +33370,9 @@
       "sitelinks": 14,
       "qid": "Q2890596",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2890596",
-      "parentQid": "Q832554",
-      "parentType": "movements",
-      "parentName": "Argentine Confederation",
+      "parentQid": "Q8680",
+      "parentType": "countries",
+      "parentName": "British Empire",
       "parentProp": "P710"
     },
     {
@@ -34096,20 +33412,6 @@
       "sitelinks": 18,
       "qid": "Q2090617",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2090617"
-    },
-    {
-      "id": "40969795f1fd",
-      "title": "Battle of Monterrey",
-      "year": 1846,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 17,
-      "qid": "Q1628057",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1628057",
-      "parentQid": "Q6683",
-      "parentType": "wars",
-      "parentName": "Mexican-American War",
-      "parentProp": "P361"
     },
     {
       "id": "3d5433843997",
@@ -34196,20 +33498,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "9804d53f5d0f",
-      "title": "Siege of Veracruz",
-      "year": 1847,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 15,
-      "qid": "Q2745368",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2745368",
-      "parentQid": "Q6683",
-      "parentType": "wars",
-      "parentName": "Mexican-American War",
-      "parentProp": "P361"
-    },
-    {
       "id": "3a7c9274d476",
       "title": "Battle of Buena Vista",
       "year": 1847,
@@ -34287,7 +33575,11 @@
       "category": "war",
       "sitelinks": 28,
       "qid": "Q48202",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q48202"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q48202",
+      "parentQid": "Q920894",
+      "parentType": "wars",
+      "parentName": "First Italian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "c98fc0f6e635",
@@ -34339,7 +33631,11 @@
       "category": "war",
       "sitelinks": 13,
       "qid": "Q938724",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q938724"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q938724",
+      "parentQid": "Q920894",
+      "parentType": "wars",
+      "parentName": "First Italian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "c68bed918cd0",
@@ -34349,7 +33645,11 @@
       "category": "war",
       "sitelinks": 12,
       "qid": "Q580417",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q580417"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q580417",
+      "parentQid": "Q920894",
+      "parentType": "wars",
+      "parentName": "First Italian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "532e3be4a215",
@@ -34359,7 +33659,11 @@
       "category": "war",
       "sitelinks": 11,
       "qid": "Q2219615",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2219615"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2219615",
+      "parentQid": "Q920894",
+      "parentType": "wars",
+      "parentName": "First Italian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "d96408fd0bb6",
@@ -34397,7 +33701,11 @@
       "category": "war",
       "sitelinks": 29,
       "qid": "Q837787",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q837787"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q837787",
+      "parentQid": "Q920894",
+      "parentType": "wars",
+      "parentName": "First Italian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "1c0c8b5adb34",
@@ -34660,20 +33968,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "84eab65a916d",
-      "title": "Siege of Petropavlovsk",
-      "year": 1854,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 20,
-      "qid": "Q815197",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815197",
-      "parentQid": "Q254106",
-      "parentType": "wars",
-      "parentName": "Crimean War",
-      "parentProp": "P361"
-    },
-    {
       "id": "262329d35dac",
       "title": "Grattan massacre",
       "year": 1854,
@@ -34682,23 +33976,9 @@
       "sitelinks": 13,
       "qid": "Q1543656",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1543656",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P710"
-    },
-    {
-      "id": "92105afbcc48",
-      "title": "Siege of Silistra (1854)",
-      "year": 1854,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q815207",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815207",
-      "parentQid": "Q254106",
+      "parentQid": "Q3778746",
       "parentType": "wars",
-      "parentName": "Crimean War",
+      "parentName": "Sioux Wars",
       "parentProp": "P361"
     },
     {
@@ -34808,20 +34088,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "d7ada055b80f",
-      "title": "Siege of Kars",
-      "year": 1855,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 16,
-      "qid": "Q815157",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815157",
-      "parentQid": "Q254106",
-      "parentType": "wars",
-      "parentName": "Crimean War",
-      "parentProp": "P361"
-    },
-    {
       "id": "e3a367f28342",
       "title": "Battle of Kinburn",
       "year": 1855,
@@ -34848,20 +34114,6 @@
       "parentType": "people",
       "parentName": "John Bowring",
       "parentProp": "P138"
-    },
-    {
-      "id": "d76c71f25492",
-      "title": "Siege of Taganrog",
-      "year": 1855,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q2590545",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2590545",
-      "parentQid": "Q254106",
-      "parentType": "wars",
-      "parentName": "Crimean War",
-      "parentProp": "P361"
     },
     {
       "id": "67583c02907b",
@@ -35372,20 +34624,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "01192f46aa35",
-      "title": "Siege of Lexington",
-      "year": 1861,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q1149680",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1149680",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P710"
-    },
-    {
       "id": "e3ed6a1a5289",
       "title": "1861 Italian general election",
       "year": 1861,
@@ -35690,20 +34928,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "820ed6c5e3a6",
-      "title": "Siege of Corinth",
-      "year": 1862,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 15,
-      "qid": "Q1362021",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1362021",
-      "parentQid": "Q8676",
-      "parentType": "wars",
-      "parentName": "American Civil War",
-      "parentProp": "P361"
-    },
-    {
       "id": "792f6a4ede2c",
       "title": "Battle of Chantilly",
       "year": 1862,
@@ -35942,20 +35166,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "3198ddb16009",
-      "title": "Battle of Arkansas Post",
-      "year": 1863,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q761031",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q761031",
-      "parentQid": "Q8676",
-      "parentType": "wars",
-      "parentName": "American Civil War",
-      "parentProp": "P361"
-    },
-    {
       "id": "93596fe62d3b",
       "title": "Battle of Big Black River Bridge",
       "year": 1863,
@@ -36020,9 +35230,9 @@
       "sitelinks": 43,
       "qid": "Q610272",
       "sourceUrl": "https://www.wikidata.org/wiki/Q610272",
-      "parentQid": "Q39",
-      "parentType": "countries",
-      "parentName": "Switzerland",
+      "parentQid": "Q3399982",
+      "parentType": "movements",
+      "parentName": "Kingdom of Spain",
       "parentProp": "P112"
     },
     {
@@ -36062,10 +35272,10 @@
       "sitelinks": 25,
       "qid": "Q2164344",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2164344",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P17"
+      "parentQid": "Q2602070",
+      "parentType": "wars",
+      "parentName": "Colorado War",
+      "parentProp": "P361"
     },
     {
       "id": "fb67540d09d7",
@@ -36354,20 +35564,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "bb69fc04e94b",
-      "title": "Franklin–Nashville campaign",
-      "year": 1864,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q2522212",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2522212",
-      "parentQid": "Q8676",
-      "parentType": "wars",
-      "parentName": "American Civil War",
-      "parentProp": "P361"
-    },
-    {
       "id": "52c9ffec1cd6",
       "title": "St-Hilaire train disaster",
       "year": 1864,
@@ -36535,7 +35731,11 @@
       "category": "war",
       "sitelinks": 25,
       "qid": "Q48163",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q48163"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q48163",
+      "parentQid": "Q1248722",
+      "parentType": "wars",
+      "parentName": "Third Italian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "d4af6ef15646",
@@ -37064,20 +36264,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "fc6e3f7f8a44",
-      "title": "Siege of Metz",
-      "year": 1870,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 23,
-      "qid": "Q688847",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q688847",
-      "parentQid": "Q46083",
-      "parentType": "wars",
-      "parentName": "Franco-Prussian War",
-      "parentProp": "P361"
-    },
-    {
       "id": "a002e524b21e",
       "title": "Battle of Mars-la-Tour",
       "year": 1870,
@@ -37267,7 +36453,11 @@
       "category": "politics",
       "sitelinks": 27,
       "qid": "Q331905",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q331905"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q331905",
+      "parentQid": "Q1322181",
+      "parentType": "countries",
+      "parentName": "Government of Meiji Japan",
+      "parentProp": "P17"
     },
     {
       "id": "d57dc84127c4",
@@ -38770,10 +37960,10 @@
       "sitelinks": 50,
       "qid": "Q108413",
       "sourceUrl": "https://www.wikidata.org/wiki/Q108413",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P17"
+      "parentQid": "Q5557072",
+      "parentType": "wars",
+      "parentName": "Ghost Dance War",
+      "parentProp": "P361"
     },
     {
       "id": "6ff859967883",
@@ -39134,20 +38324,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "d884294ccdb2",
-      "title": "Anglo-Zanzibar War",
-      "year": 1896,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 74,
-      "qid": "Q170850",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q170850",
-      "parentQid": "Q8680",
-      "parentType": "countries",
-      "parentName": "British Empire",
-      "parentProp": "P710"
-    },
-    {
       "id": "69219d58a642",
       "title": "Battle of Adwa",
       "year": 1896,
@@ -39253,7 +38429,11 @@
       "category": "disaster",
       "sitelinks": 16,
       "qid": "Q738843",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q738843"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q738843",
+      "parentQid": "Q112660052",
+      "parentType": "countries",
+      "parentName": "British India",
+      "parentProp": "P17"
     },
     {
       "id": "5451eaa47ef8",
@@ -39418,20 +38598,6 @@
       "parentType": "wars",
       "parentName": "Spanish–American War",
       "parentProp": "P361"
-    },
-    {
-      "id": "4a4fea807357",
-      "title": "Bava-Beccaris Massacre",
-      "year": 1898,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q687490",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q687490",
-      "parentQid": "Q172579",
-      "parentType": "countries",
-      "parentName": "Kingdom of Italy",
-      "parentProp": "P17"
     },
     {
       "id": "dddcb84c6f47",
@@ -39892,10 +39058,10 @@
       "sitelinks": 14,
       "qid": "Q178842",
       "sourceUrl": "https://www.wikidata.org/wiki/Q178842",
-      "parentQid": "Q43287",
-      "parentType": "countries",
-      "parentName": "German Empire",
-      "parentProp": "P710"
+      "parentQid": "Q16512674",
+      "parentType": "wars",
+      "parentName": "Herero Wars",
+      "parentProp": "P361"
     },
     {
       "id": "ebf44be3dba1",
@@ -40846,20 +40012,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "cebcbc896461",
-      "title": "Siege of Antwerp",
-      "year": 1914,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 28,
-      "qid": "Q426099",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q426099",
-      "parentQid": "Q31",
-      "parentType": "countries",
-      "parentName": "Belgium",
-      "parentProp": "P17"
-    },
-    {
       "id": "2c4d850540a5",
       "title": "Battle of Gumbinnen",
       "year": 1914,
@@ -41050,16 +40202,6 @@
       "parentType": "countries",
       "parentName": "United Kingdom of Great Britain and Ireland",
       "parentProp": "P710"
-    },
-    {
-      "id": "1360333a1a1a",
-      "title": "Ottoman-German Alliance",
-      "year": 1914,
-      "precision": "day",
-      "category": "politics",
-      "sitelinks": 18,
-      "qid": "Q261982",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q261982"
     },
     {
       "id": "3985ec95b868",
@@ -41382,20 +40524,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "4a551dd98564",
-      "title": "Great Retreat",
-      "year": 1915,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 23,
-      "qid": "Q688339",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q688339",
-      "parentQid": "Q361",
-      "parentType": "wars",
-      "parentName": "World War I",
-      "parentProp": "P361"
-    },
-    {
       "id": "2b060bc5b62d",
       "title": "Battle of Loos",
       "year": 1915,
@@ -41418,10 +40546,10 @@
       "sitelinks": 21,
       "qid": "Q5260701",
       "sourceUrl": "https://www.wikidata.org/wiki/Q5260701",
-      "parentQid": "Q12560",
-      "parentType": "countries",
-      "parentName": "Ottoman Empire",
-      "parentProp": "P276"
+      "parentQid": "Q80034",
+      "parentType": "crises",
+      "parentName": "Armenian Genocide",
+      "parentProp": "P361"
     },
     {
       "id": "49c05ebc8f11",
@@ -41656,20 +40784,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "2006841090e5",
-      "title": "Ovče Pole Offensive",
-      "year": 1915,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q2457686",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2457686",
-      "parentQid": "Q841559",
-      "parentType": "wars",
-      "parentName": "Serbian campaign",
-      "parentProp": "P361"
-    },
-    {
       "id": "2c395a507508",
       "title": "The 20 Hunchakian gallows",
       "year": 1915,
@@ -41734,20 +40848,6 @@
       "sitelinks": 24,
       "qid": "Q298614",
       "sourceUrl": "https://www.wikidata.org/wiki/Q298614",
-      "parentQid": "Q361",
-      "parentType": "wars",
-      "parentName": "World War I",
-      "parentProp": "P361"
-    },
-    {
-      "id": "9ace13e81f1c",
-      "title": "Lake Naroch Offensive",
-      "year": 1916,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 23,
-      "qid": "Q525934",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q525934",
       "parentQid": "Q361",
       "parentType": "wars",
       "parentName": "World War I",
@@ -42281,20 +41381,6 @@
       "parentQid": "Q18937",
       "parentType": "wars",
       "parentName": "Mesopotamian campaign",
-      "parentProp": "P361"
-    },
-    {
-      "id": "8860ff4db0e7",
-      "title": "Toplica insurrection",
-      "year": 1917,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q1107316",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1107316",
-      "parentQid": "Q841559",
-      "parentType": "wars",
-      "parentName": "Serbian campaign",
       "parentProp": "P361"
     },
     {
@@ -43040,10 +42126,10 @@
       "sitelinks": 12,
       "qid": "Q1720027",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1720027",
-      "parentQid": "Q191",
-      "parentType": "countries",
-      "parentName": "Estonia",
-      "parentProp": "P17"
+      "parentQid": "Q1127302",
+      "parentType": "wars",
+      "parentName": "Estonian War of Independence",
+      "parentProp": "P361"
     },
     {
       "id": "f6a843a4c13c",
@@ -43454,20 +42540,6 @@
       "parentType": "countries",
       "parentName": "Poland",
       "parentProp": "P17"
-    },
-    {
-      "id": "37783a8c7b63",
-      "title": "Bukhara operation",
-      "year": 1920,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q4100487",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q4100487",
-      "parentQid": "Q79911",
-      "parentType": "wars",
-      "parentName": "Russian Civil War",
-      "parentProp": "P361"
     },
     {
       "id": "de55ac7287a9",
@@ -44216,10 +43288,10 @@
       "sitelinks": 12,
       "qid": "Q4871705",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4871705",
-      "parentQid": "Q851",
-      "parentType": "countries",
-      "parentName": "Saudi Arabia",
-      "parentProp": "P17"
+      "parentQid": "Q7427167",
+      "parentType": "wars",
+      "parentName": "Saudi conquest of Hejaz",
+      "parentProp": "P361"
     },
     {
       "id": "91a2a3ce2160",
@@ -44661,20 +43733,6 @@
       "parentQid": "Q237",
       "parentType": "countries",
       "parentName": "Vatican City",
-      "parentProp": "P17"
-    },
-    {
-      "id": "a3b415dcaeaa",
-      "title": "Wall Street crash of 1929",
-      "year": 1929,
-      "precision": "prec9",
-      "category": "economy",
-      "sitelinks": 67,
-      "qid": "Q201684",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q201684",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
       "parentProp": "P17"
     },
     {
@@ -45447,7 +44505,7 @@
       "qid": "Q698231",
       "sourceUrl": "https://www.wikidata.org/wiki/Q698231",
       "parentQid": "Q137816",
-      "parentType": "movements",
+      "parentType": "countries",
       "parentName": "Taiwan under Japanese rule",
       "parentProp": "P17"
     },
@@ -45562,20 +44620,6 @@
       "parentType": "countries",
       "parentName": "United Kingdom",
       "parentProp": "P17"
-    },
-    {
-      "id": "1af9026eb1d9",
-      "title": "Siege of the Alcázar",
-      "year": 1936,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 21,
-      "qid": "Q815108",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q815108",
-      "parentQid": "Q10859",
-      "parentType": "wars",
-      "parentName": "Spanish Civil War",
-      "parentProp": "P361"
     },
     {
       "id": "4cee3cdb198c",
@@ -46510,20 +45554,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "4beaad3b86f4",
-      "title": "Battle of Lwów",
-      "year": 1939,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q3636512",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3636512",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
       "id": "2a33aed58d5c",
       "title": "Battle of Petsamo",
       "year": 1939,
@@ -46720,10 +45750,10 @@
       "sitelinks": 76,
       "qid": "Q134301",
       "sourceUrl": "https://www.wikidata.org/wiki/Q134301",
-      "parentQid": "Q15180",
-      "parentType": "countries",
-      "parentName": "Soviet Union",
-      "parentProp": "P17"
+      "parentQid": "Q7571798",
+      "parentType": "crises",
+      "parentName": "Soviet repressions of Polish citizens",
+      "parentProp": "P361"
     },
     {
       "id": "2e5e87eb32ca",
@@ -46737,20 +45767,6 @@
       "parentQid": "Q7318",
       "parentType": "countries",
       "parentName": "Nazi Germany",
-      "parentProp": "P710"
-    },
-    {
-      "id": "23f77f6f392b",
-      "title": "Dunkirk evacuation",
-      "year": 1940,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 56,
-      "qid": "Q911972",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q911972",
-      "parentQid": "Q16",
-      "parentType": "countries",
-      "parentName": "Canada",
       "parentProp": "P710"
     },
     {
@@ -46982,20 +45998,6 @@
       "sitelinks": 17,
       "qid": "Q2638412",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2638412",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
-      "id": "e05e6512e53e",
-      "title": "Siege of Calais",
-      "year": 1940,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 17,
-      "qid": "Q2219890",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2219890",
       "parentQid": "Q362",
       "parentType": "wars",
       "parentName": "World War II",
@@ -47320,10 +46322,10 @@
       "sitelinks": 88,
       "qid": "Q52418",
       "sourceUrl": "https://www.wikidata.org/wiki/Q52418",
-      "parentQid": "Q152325",
-      "parentType": "people",
-      "parentName": "Isoroku Yamamoto",
-      "parentProp": "P710"
+      "parentQid": "Q524272",
+      "parentType": "wars",
+      "parentName": "South-East Asian theater of World War II",
+      "parentProp": "P361"
     },
     {
       "id": "b43dbd9f3fa3",
@@ -47340,20 +46342,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "254106c06c14",
-      "title": "Battle of Greece",
-      "year": 1941,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 42,
-      "qid": "Q2888837",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2888837",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
       "id": "b00d80c2adde",
       "title": "Battle of Smolensk",
       "year": 1941,
@@ -47362,10 +46350,10 @@
       "sitelinks": 40,
       "qid": "Q162357",
       "sourceUrl": "https://www.wikidata.org/wiki/Q162357",
-      "parentQid": "Q15180",
-      "parentType": "countries",
-      "parentName": "Soviet Union",
-      "parentProp": "P710"
+      "parentQid": "Q83055",
+      "parentType": "wars",
+      "parentName": "Operation Barbarossa",
+      "parentProp": "P361"
     },
     {
       "id": "b76b0ef957f0",
@@ -47424,20 +46412,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "b4f16a5d62cc",
-      "title": "Defense of Brest Fortress",
-      "year": 1941,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 30,
-      "qid": "Q611789",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q611789",
-      "parentQid": "Q189266",
-      "parentType": "wars",
-      "parentName": "Eastern Front",
-      "parentProp": "P361"
-    },
-    {
       "id": "8b393da8564f",
       "title": "Battle of Guam",
       "year": 1941,
@@ -47452,20 +46426,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "b6985fb3f436",
-      "title": "Operation Battleaxe",
-      "year": 1941,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 26,
-      "qid": "Q682399",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q682399",
-      "parentQid": "Q218678",
-      "parentType": "wars",
-      "parentName": "North African campaign",
-      "parentProp": "P361"
-    },
-    {
       "id": "0258cec9a5d4",
       "title": "Sinking of Prince of Wales and Repulse",
       "year": 1941,
@@ -47474,10 +46434,10 @@
       "sitelinks": 25,
       "qid": "Q700569",
       "sourceUrl": "https://www.wikidata.org/wiki/Q700569",
-      "parentQid": "Q145",
-      "parentType": "countries",
-      "parentName": "United Kingdom",
-      "parentProp": "P710"
+      "parentQid": "Q524272",
+      "parentType": "wars",
+      "parentName": "South-East Asian theater of World War II",
+      "parentProp": "P361"
     },
     {
       "id": "07d42494a285",
@@ -47560,30 +46520,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "c5b6d875daab",
-      "title": "Operation Brevity",
-      "year": 1941,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 22,
-      "qid": "Q764714",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q764714",
-      "parentQid": "Q625798",
-      "parentType": "wars",
-      "parentName": "Western Desert campaign",
-      "parentProp": "P361"
-    },
-    {
-      "id": "afeb4783bdad",
-      "title": "Battle of Borneo",
-      "year": 1941,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 21,
-      "qid": "Q339159",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q339159"
-    },
-    {
       "id": "5da0cd6bc42d",
       "title": "Kamianets-Podilskyi Massacre",
       "year": 1941,
@@ -47591,7 +46527,11 @@
       "category": "war",
       "sitelinks": 20,
       "qid": "Q481526",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q481526"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q481526",
+      "parentQid": "Q2763",
+      "parentType": "crises",
+      "parentName": "The Holocaust",
+      "parentProp": "P361"
     },
     {
       "id": "6170ed345d09",
@@ -47699,7 +46639,11 @@
       "category": "war",
       "sitelinks": 16,
       "qid": "Q2343764",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2343764"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2343764",
+      "parentQid": "Q313442",
+      "parentType": "wars",
+      "parentName": "Operation Silver Fox",
+      "parentProp": "P361"
     },
     {
       "id": "5d1b086b6eca",
@@ -47710,10 +46654,10 @@
       "sitelinks": 15,
       "qid": "Q704248",
       "sourceUrl": "https://www.wikidata.org/wiki/Q704248",
-      "parentQid": "Q145",
-      "parentType": "countries",
-      "parentName": "United Kingdom",
-      "parentProp": "P710"
+      "parentQid": "Q2888837",
+      "parentType": "wars",
+      "parentName": "Battle of Greece",
+      "parentProp": "P361"
     },
     {
       "id": "bd839a3b71bc",
@@ -47911,7 +46855,11 @@
       "category": "war",
       "sitelinks": 12,
       "qid": "Q106880623",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q106880623"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q106880623",
+      "parentQid": "Q2763",
+      "parentType": "crises",
+      "parentName": "The Holocaust",
+      "parentProp": "P361"
     },
     {
       "id": "8a5335d72913",
@@ -47936,20 +46884,6 @@
       "sitelinks": 12,
       "qid": "Q3360277",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3360277"
-    },
-    {
-      "id": "2196952488ee",
-      "title": "Operation Flipper",
-      "year": 1941,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q2737158",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2737158",
-      "parentQid": "Q625798",
-      "parentType": "wars",
-      "parentName": "Western Desert campaign",
-      "parentProp": "P361"
     },
     {
       "id": "8ba44d64e579",
@@ -48022,20 +46956,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "1ee3483ebe0f",
-      "title": "Operation Skorpion",
-      "year": 1941,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q2756836",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2756836",
-      "parentQid": "Q625798",
-      "parentType": "wars",
-      "parentName": "Western Desert campaign",
-      "parentProp": "P361"
-    },
-    {
       "id": "121ef254d883",
       "title": "Battle of Palmyra",
       "year": 1941,
@@ -48044,10 +46964,10 @@
       "sitelinks": 10,
       "qid": "Q4671597",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4671597",
-      "parentQid": "Q858",
-      "parentType": "countries",
-      "parentName": "Syria",
-      "parentProp": "P17"
+      "parentQid": "Q770698",
+      "parentType": "wars",
+      "parentName": "Syria–Lebanon campaign",
+      "parentProp": "P361"
     },
     {
       "id": "215709647bdc",
@@ -48106,20 +47026,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "5bc20c6569be",
-      "title": "Operation Abstention",
-      "year": 1941,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q599648",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q599648",
-      "parentQid": "Q702176",
-      "parentType": "wars",
-      "parentName": "Battle of the Mediterranean",
-      "parentProp": "P361"
-    },
-    {
       "id": "53a0b5f0fb4c",
       "title": "Operation Anklet",
       "year": 1941,
@@ -48132,16 +47038,6 @@
       "parentType": "wars",
       "parentName": "World War II",
       "parentProp": "P361"
-    },
-    {
-      "id": "a4e554f571b6",
-      "title": "Operation Platinum Fox",
-      "year": 1941,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q2310242",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2310242"
     },
     {
       "id": "e834267a68d5",
@@ -48162,10 +47058,10 @@
       "sitelinks": 10,
       "qid": "Q7859884",
       "sourceUrl": "https://www.wikidata.org/wiki/Q7859884",
-      "parentQid": "Q36",
-      "parentType": "countries",
-      "parentName": "Poland",
-      "parentProp": "P17"
+      "parentQid": "Q2763",
+      "parentType": "crises",
+      "parentName": "The Holocaust",
+      "parentProp": "P361"
     },
     {
       "id": "63df8acaffda",
@@ -48179,20 +47075,6 @@
       "parentQid": "Q189266",
       "parentType": "wars",
       "parentName": "Eastern Front",
-      "parentProp": "P361"
-    },
-    {
-      "id": "e9201971d674",
-      "title": "Operation Torch",
-      "year": 1942,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 52,
-      "qid": "Q194132",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q194132",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
       "parentProp": "P361"
     },
     {
@@ -48252,20 +47134,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "9a9a827002da",
-      "title": "Operation Mars",
-      "year": 1942,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 32,
-      "qid": "Q311787",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q311787",
-      "parentQid": "Q189266",
-      "parentType": "wars",
-      "parentName": "Eastern Front",
-      "parentProp": "P361"
-    },
-    {
       "id": "c86a7f76d2e7",
       "title": "Battle of the Java Sea",
       "year": 1942,
@@ -48288,10 +47156,10 @@
       "sitelinks": 30,
       "qid": "Q161033",
       "sourceUrl": "https://www.wikidata.org/wiki/Q161033",
-      "parentQid": "Q159",
-      "parentType": "countries",
-      "parentName": "Russia",
-      "parentProp": "P17"
+      "parentQid": "Q151860",
+      "parentType": "wars",
+      "parentName": "Siege of Leningrad",
+      "parentProp": "P361"
     },
     {
       "id": "f27d14958b91",
@@ -48386,10 +47254,10 @@
       "sitelinks": 26,
       "qid": "Q690197",
       "sourceUrl": "https://www.wikidata.org/wiki/Q690197",
-      "parentQid": "Q142",
-      "parentType": "countries",
-      "parentName": "France",
-      "parentProp": "P17"
+      "parentQid": "Q691565",
+      "parentType": "wars",
+      "parentName": "Case Anton",
+      "parentProp": "P361"
     },
     {
       "id": "e34cddebc64a",
@@ -48483,7 +47351,11 @@
       "category": "war",
       "sitelinks": 19,
       "qid": "Q1572785",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1572785"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q1572785",
+      "parentQid": "Q524272",
+      "parentType": "wars",
+      "parentName": "South-East Asian theater of World War II",
+      "parentProp": "P361"
     },
     {
       "id": "4bac5f661ef8",
@@ -48494,20 +47366,6 @@
       "sitelinks": 19,
       "qid": "Q704361",
       "sourceUrl": "https://www.wikidata.org/wiki/Q704361"
-    },
-    {
-      "id": "55a49f81b0b4",
-      "title": "Operation Biting",
-      "year": 1942,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 19,
-      "qid": "Q304403",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q304403",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
     },
     {
       "id": "e4b624deaaec",
@@ -48871,7 +47729,11 @@
       "category": "war",
       "sitelinks": 10,
       "qid": "Q2080058",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2080058"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q2080058",
+      "parentQid": "Q194132",
+      "parentType": "wars",
+      "parentName": "Operation Torch",
+      "parentProp": "P361"
     },
     {
       "id": "2fd17d7805c7",
@@ -48886,20 +47748,6 @@
       "parentType": "wars",
       "parentName": "World War II",
       "parentProp": "P361"
-    },
-    {
-      "id": "7da597a4b0be",
-      "title": "Operation Uranus",
-      "year": 1943,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 43,
-      "qid": "Q155008",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q155008",
-      "parentQid": "Q124617",
-      "parentType": "people",
-      "parentName": "Georgy Zhukov",
-      "parentProp": "P710"
     },
     {
       "id": "46f78ff7b71f",
@@ -49102,20 +47950,6 @@
       "parentType": "countries",
       "parentName": "Nazi Germany",
       "parentProp": "P710"
-    },
-    {
-      "id": "445435700fdb",
-      "title": "Foibe massacres",
-      "year": 1943,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 20,
-      "qid": "Q1294142",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q1294142",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
     },
     {
       "id": "548d7e107894",
@@ -49442,20 +48276,6 @@
       "parentProp": "P276"
     },
     {
-      "id": "9f0eb224e865",
-      "title": "deportation of the Kalmyks",
-      "year": 1943,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q4158587",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q4158587",
-      "parentQid": "Q15180",
-      "parentType": "countries",
-      "parentName": "Soviet Union",
-      "parentProp": "P17"
-    },
-    {
       "id": "fd5d6c098454",
       "title": "1943 Gibraltar B-24 crash",
       "year": 1943,
@@ -49560,20 +48380,6 @@
       "sitelinks": 11,
       "qid": "Q13599277",
       "sourceUrl": "https://www.wikidata.org/wiki/Q13599277"
-    },
-    {
-      "id": "2863abbb8890",
-      "title": "Operation Retribution",
-      "year": 1943,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q7097460",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7097460",
-      "parentQid": "Q852365",
-      "parentType": "wars",
-      "parentName": "Tunisia campaign",
-      "parentProp": "P361"
     },
     {
       "id": "2bcc51c66edd",
@@ -49695,20 +48501,6 @@
       "parentQid": "Q362",
       "parentType": "wars",
       "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
-      "id": "04c4b4eaf0f7",
-      "title": "Operation Dragoon",
-      "year": 1944,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 42,
-      "qid": "Q221111",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q221111",
-      "parentQid": "Q702176",
-      "parentType": "wars",
-      "parentName": "Battle of the Mediterranean",
       "parentProp": "P361"
     },
     {
@@ -49866,20 +48658,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "2304e37e6915",
-      "title": "Leningrad–Novgorod Offensive",
-      "year": 1944,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 25,
-      "qid": "Q692065",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q692065",
-      "parentQid": "Q189266",
-      "parentType": "wars",
-      "parentName": "Eastern Front",
-      "parentProp": "P361"
-    },
-    {
       "id": "74a996a7f1d6",
       "title": "Battle for Narva",
       "year": 1944,
@@ -49964,20 +48742,6 @@
       "parentProp": "P361"
     },
     {
-      "id": "cf69a087e077",
-      "title": "Raid on Drvar",
-      "year": 1944,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 21,
-      "qid": "Q931125",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q931125",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
       "id": "a69df86c22f4",
       "title": "Operation Hailstone",
       "year": 1944,
@@ -50009,7 +48773,11 @@
       "category": "war",
       "sitelinks": 18,
       "qid": "Q691968",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q691968"
+      "sourceUrl": "https://www.wikidata.org/wiki/Q691968",
+      "parentQid": "Q14324536",
+      "parentType": "wars",
+      "parentName": "Proskurov–Chernovtsy Offensive",
+      "parentProp": "P361"
     },
     {
       "id": "78d6d9a11ba8",
@@ -50026,20 +48794,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "1299988b11df",
-      "title": "Operation Lüttich",
-      "year": 1944,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 18,
-      "qid": "Q698220",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q698220",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
       "id": "3877b6d0a90b",
       "title": "Battle of San Marino",
       "year": 1944,
@@ -50052,20 +48806,6 @@
       "parentType": "countries",
       "parentName": "United Kingdom",
       "parentProp": "P710"
-    },
-    {
-      "id": "733ae9f8dc8e",
-      "title": "Operation Totalize",
-      "year": 1944,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 17,
-      "qid": "Q714280",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q714280",
-      "parentQid": "Q142",
-      "parentType": "countries",
-      "parentName": "France",
-      "parentProp": "P17"
     },
     {
       "id": "183a3dfce486",
@@ -50082,20 +48822,6 @@
       "parentProp": "P17"
     },
     {
-      "id": "e242ea7b67de",
-      "title": "Operation Bluecoat",
-      "year": 1944,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 16,
-      "qid": "Q714293",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q714293",
-      "parentQid": "Q142",
-      "parentType": "countries",
-      "parentName": "France",
-      "parentProp": "P17"
-    },
-    {
       "id": "402c363d9d44",
       "title": "Operation Tanne Ost",
       "year": 1944,
@@ -50108,20 +48834,6 @@
       "parentType": "wars",
       "parentName": "Lapland War",
       "parentProp": "P361"
-    },
-    {
-      "id": "209cfab6bb07",
-      "title": "Operation Tractable",
-      "year": 1944,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 16,
-      "qid": "Q683912",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q683912",
-      "parentQid": "Q142",
-      "parentType": "countries",
-      "parentName": "France",
-      "parentProp": "P17"
     },
     {
       "id": "349c6b1f6061",
@@ -50256,20 +48968,6 @@
       "sourceUrl": "https://www.wikidata.org/wiki/Q17989657"
     },
     {
-      "id": "cd673a99c24c",
-      "title": "Operation Queen",
-      "year": 1944,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 13,
-      "qid": "Q885019",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q885019",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
       "id": "f01d7507ec8c",
       "title": "Vilnius Offensive",
       "year": 1944,
@@ -50306,30 +49004,6 @@
       "sitelinks": 12,
       "qid": "Q4348033",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4348033"
-    },
-    {
-      "id": "e982e7bdfc8d",
-      "title": "Gumbinnen Operation",
-      "year": 1944,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q4152048",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q4152048"
-    },
-    {
-      "id": "4e36797a1536",
-      "title": "Operation Atlantic",
-      "year": 1944,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 12,
-      "qid": "Q2165196",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2165196",
-      "parentQid": "Q142",
-      "parentType": "countries",
-      "parentName": "France",
-      "parentProp": "P17"
     },
     {
       "id": "c30a3dc0fc70",
@@ -50472,10 +49146,10 @@
       "sitelinks": 10,
       "qid": "Q4871715",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4871715",
-      "parentQid": "Q145",
-      "parentType": "countries",
-      "parentName": "United Kingdom",
-      "parentProp": "P710"
+      "parentQid": "Q1756029",
+      "parentType": "wars",
+      "parentName": "Operation Tonga",
+      "parentProp": "P361"
     },
     {
       "id": "5c73503e790e",
@@ -50542,16 +49216,6 @@
       "sitelinks": 10,
       "qid": "Q3257552",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3257552"
-    },
-    {
-      "id": "ddcdcb99daee",
-      "title": "Operation Astonia",
-      "year": 1944,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q3054171",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3054171"
     },
     {
       "id": "73f220560838",
@@ -50798,20 +49462,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "596bdd55f480",
-      "title": "Operation Spring Awakening",
-      "year": 1945,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 35,
-      "qid": "Q155995",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q155995",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
       "id": "6343712eae2e",
       "title": "Bombing of Tokyo",
       "year": 1945,
@@ -50904,10 +49554,10 @@
       "sitelinks": 26,
       "qid": "Q1360624",
       "sourceUrl": "https://www.wikidata.org/wiki/Q1360624",
-      "parentQid": "Q152025",
-      "parentType": "people",
-      "parentName": "Bernard Montgomery",
-      "parentProp": "P710"
+      "parentQid": "Q697403",
+      "parentType": "wars",
+      "parentName": "Operation Plunder",
+      "parentProp": "P361"
     },
     {
       "id": "8f255e047eaf",
@@ -50924,20 +49574,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "febd1748aeb8",
-      "title": "Operation Plunder",
-      "year": 1945,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 25,
-      "qid": "Q697403",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q697403",
-      "parentQid": "Q152025",
-      "parentType": "people",
-      "parentName": "Bernard Montgomery",
-      "parentProp": "P710"
-    },
-    {
       "id": "9d538782ae98",
       "title": "Kuril Islands landing operation",
       "year": 1945,
@@ -50946,10 +49582,10 @@
       "sitelinks": 24,
       "qid": "Q709370",
       "sourceUrl": "https://www.wikidata.org/wiki/Q709370",
-      "parentQid": "Q188712",
-      "parentType": "countries",
-      "parentName": "Empire of Japan",
-      "parentProp": "P17"
+      "parentQid": "Q220602",
+      "parentType": "wars",
+      "parentName": "Soviet–Japanese War",
+      "parentProp": "P361"
     },
     {
       "id": "b68495cb9f75",
@@ -51071,20 +49707,6 @@
       "parentQid": "Q362",
       "parentType": "wars",
       "parentName": "World War II",
-      "parentProp": "P361"
-    },
-    {
-      "id": "c3931deafb89",
-      "title": "Operation Solstice",
-      "year": 1945,
-      "precision": "month",
-      "category": "war",
-      "sitelinks": 18,
-      "qid": "Q638112",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q638112",
-      "parentQid": "Q189266",
-      "parentType": "wars",
-      "parentName": "Eastern Front",
       "parentProp": "P361"
     },
     {
@@ -51232,10 +49854,10 @@
       "sitelinks": 13,
       "qid": "Q83780345",
       "sourceUrl": "https://www.wikidata.org/wiki/Q83780345",
-      "parentQid": "Q36",
-      "parentType": "countries",
-      "parentName": "Poland",
-      "parentProp": "P17"
+      "parentQid": "Q7341",
+      "parentType": "institutions",
+      "parentName": "Auschwitz",
+      "parentProp": "P276"
     },
     {
       "id": "bb68385ff5ed",
@@ -51400,20 +50022,6 @@
       "parentType": "countries",
       "parentName": "Japan",
       "parentProp": "P17"
-    },
-    {
-      "id": "155842bb42de",
-      "title": "Operation Tiderace",
-      "year": 1945,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 11,
-      "qid": "Q7097635",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7097635",
-      "parentQid": "Q362",
-      "parentType": "wars",
-      "parentName": "World War II",
-      "parentProp": "P361"
     },
     {
       "id": "39456e06491d",
@@ -52058,10 +50666,10 @@
       "sitelinks": 31,
       "qid": "Q3350154",
       "sourceUrl": "https://www.wikidata.org/wiki/Q3350154",
-      "parentQid": "Q1775277",
-      "parentType": "countries",
-      "parentName": "Dominion of India",
-      "parentProp": "P17"
+      "parentQid": "Q1381516",
+      "parentType": "institutions",
+      "parentName": "Gandhi Smriti",
+      "parentProp": "P276"
     },
     {
       "id": "82e7b548bd8b",
@@ -52116,20 +50724,6 @@
       "parentProp": "P710"
     },
     {
-      "id": "b0a85f76bcb8",
-      "title": "Operation Danny",
-      "year": 1948,
-      "precision": "year",
-      "category": "war",
-      "sitelinks": 17,
-      "qid": "Q2916659",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q2916659",
-      "parentQid": "Q49092",
-      "parentType": "wars",
-      "parentName": "1948 Arab–Israeli War",
-      "parentProp": "P361"
-    },
-    {
       "id": "1ed4c56b9c92",
       "title": "1948 South African general election",
       "year": 1948,
@@ -52142,20 +50736,6 @@
       "parentType": "countries",
       "parentName": "South Africa",
       "parentProp": "P17"
-    },
-    {
-      "id": "fc514308b60f",
-      "title": "Operation Kraai",
-      "year": 1948,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 16,
-      "qid": "Q7891770",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q7891770",
-      "parentQid": "Q1332160",
-      "parentType": "wars",
-      "parentName": "Indonesian National Revolution",
-      "parentProp": "P361"
     },
     {
       "id": "cd9852f71607",
@@ -52208,10 +50788,10 @@
       "sitelinks": 14,
       "qid": "Q2091313",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2091313",
-      "parentQid": "Q801",
-      "parentType": "countries",
-      "parentName": "Israel",
-      "parentProp": "P17"
+      "parentQid": "Q2915580",
+      "parentType": "wars",
+      "parentName": "Operation Hiram",
+      "parentProp": "P361"
     },
     {
       "id": "f751bbc09d50",
@@ -52334,20 +50914,10 @@
       "sitelinks": 10,
       "qid": "Q4702339",
       "sourceUrl": "https://www.wikidata.org/wiki/Q4702339",
-      "parentQid": "Q801",
-      "parentType": "countries",
-      "parentName": "Israel",
-      "parentProp": "P17"
-    },
-    {
-      "id": "5ce98e5a95d6",
-      "title": "Safsaf massacre",
-      "year": 1948,
-      "precision": "day",
-      "category": "war",
-      "sitelinks": 10,
-      "qid": "Q3297456",
-      "sourceUrl": "https://www.wikidata.org/wiki/Q3297456"
+      "parentQid": "Q13220089",
+      "parentType": "crises",
+      "parentName": "1948 Palestinian exodus",
+      "parentProp": "P361"
     },
     {
       "id": "a2038e108212",
@@ -52804,10 +51374,10 @@
       "sitelinks": 115,
       "qid": "Q2513",
       "sourceUrl": "https://www.wikidata.org/wiki/Q2513",
-      "parentQid": "Q30",
-      "parentType": "countries",
-      "parentName": "United States",
-      "parentProp": "P495"
+      "parentQid": "Q1540619",
+      "parentType": "institutions",
+      "parentName": "Space Telescope Science Institute",
+      "parentProp": "P137"
     },
     {
       "id": "b3ea6fcb32fb",
@@ -52838,6 +51408,6 @@
       "parentProp": "P17"
     }
   ],
-  "linkedEvents": 3196,
-  "totalEvents": 4005
+  "linkedEvents": 3171,
+  "totalEvents": 3872
 }
