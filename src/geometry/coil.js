@@ -247,12 +247,14 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
     // into 5 separate sub-braids).
     const rawHash = p._idHash !== undefined ? p._idHash : hashCode(p.id || p.name || "");
     const mixed = mix32(rawHash);
-    const uRad = (mixed & 0xfff) / 4095;            // 12 independent bits → radial core distance
-    const uAng = ((mixed >>> 12) & 0xfff) / 4095;   // 12 independent bits → braid cross-section angle
-    const braidRadius = bandPx * Math.sqrt(uRad);   // uniform disk cross-section (dense core, soft edge)
+    const uRad = (mixed & 0xfff) / 4095;             // 12 independent bits → radial core distance
+    const uAng = ((mixed >>> 12) & 0xfff) / 4095;    // 12 independent bits → braid cross-section angle
+    const uTwist = ((mixed >>> 24) & 0xff) / 255;    // 8 independent bits → organic twist-rate drift
+    const braidRadius = bandPx * Math.pow(uRad, 0.72); // loose, airy feathered cross-section
     const braidAngle = uAng * 2 * Math.PI;
+    const braidTwistScale = 0.65 + 0.70 * uTwist;
     const rho = braidRadius * Math.cos(braidAngle);
-    const cohortPhase = 0;                          // keep true birth/death alignment (no prong stagger)
+    const cohortPhase = 0;                           // keep true birth/death alignment (no prong stagger)
     const era = getEra(p.birth);
 
     strands.push({
@@ -262,6 +264,7 @@ export function peopleStrands(people, tStart, tEnd, bandPx = SPREAD) {
       cohortPhase,
       braidRadius,
       braidAngle,
+      braidTwistScale,
       era,
       // Person metadata for picking + tooltip (B-4)
       person: {

@@ -22,8 +22,8 @@ describe("config", () => {
     expect(DENSITY_GAIN).toBe(170);
   });
 
-  it("exports SPREAD = 20", () => {
-    expect(SPREAD).toBe(20);
+  it("exports SPREAD = 48", () => {
+    expect(SPREAD).toBe(48);
   });
 
   it("exports BUDGET = 60_000", () => {
